@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- `KoreEditor`, texto con formato que guarda HTML o markdown, y `KoreProse` para publicarlo. `sanitizeHtml`, `markdownToHtml` y `htmlToMarkdown` sirven también en Node.
 - Formularios, cuarto grupo: `KoreRepeater`, `KoreKeyValue` y `KoreFloatLabel`. `KoreNumber` sin botones ya no centra el número.
 - Formularios, tercer grupo: `KoreMaskable`, `KoreInputOtp`, `KoreTagInput`, `KoreRange`, `KoreRating`, `KoreColorPicker` y `KoreUpload`, con `createUploader()` y `KoreUploadError`.
 - Formularios, segundo grupo: `KoreDatepicker` y `KoreTimePicker`, con su sección `form.datepicker` en la configuración.

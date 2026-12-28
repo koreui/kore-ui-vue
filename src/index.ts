@@ -18,6 +18,7 @@ export { default as KoreCheckbox } from './components/KoreCheckbox.vue';
 export { default as KoreCheckboxGroup } from './components/KoreCheckboxGroup.vue';
 export { default as KoreColorPicker, type KoreSwatch } from './components/KoreColorPicker.vue';
 export { default as KoreDatepicker } from './components/KoreDatepicker.vue';
+export { default as KoreEditor, type KoreEditorImage, type KoreEditorTool } from './components/KoreEditor.vue';
 export { default as KoreField } from './components/KoreField.vue';
 export { default as KoreFloatLabel } from './components/KoreFloatLabel.vue';
 export { default as KoreIcon } from './components/KoreIcon.vue';
@@ -27,6 +28,7 @@ export { default as KoreKeyValue, type KorePair } from './components/KoreKeyValu
 export { default as KoreMaskable } from './components/KoreMaskable.vue';
 export { default as KoreNumber } from './components/KoreNumber.vue';
 export { default as KorePassword } from './components/KorePassword.vue';
+export { default as KoreProse } from './components/KoreProse.vue';
 export { default as KoreRadio } from './components/KoreRadio.vue';
 export { default as KoreRadioGroup } from './components/KoreRadioGroup.vue';
 export { default as KoreRange } from './components/KoreRange.vue';
@@ -43,6 +45,8 @@ export { default as KoreTimePicker } from './components/KoreTimePicker.vue';
 export { default as KoreToaster } from './components/KoreToaster.vue';
 export { default as KoreToggle } from './components/KoreToggle.vue';
 export { default as KoreUpload, type KoreExistingFile } from './components/KoreUpload.vue';
+export { htmlToMarkdown, markdownToHtml } from './utils/markdown';
+export { sanitizeHtml, type KoreRichFormat } from './utils/rich-text';
 export { createUploader, KoreUploadError, type KoreUploadContext, type KoreUploaderOptions } from './utils/upload';
 export type { KoreUploadItem, KoreUploadStatus } from './composables/upload-queue';
 

@@ -58,6 +58,7 @@ Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
 | `form.maskable` | `{ slotChar: '_', autoClear: false, emitFormatted: false }` | Máscaras |
 | `form.colorPicker` | `{ columns: 8, allowCustom: true }` | |
 | `form.repeater` | `{ min: 0, max: null }` | Filas de `KoreRepeater` |
+| `form.editor` | `{ toolbar: […], minHeight: '12rem', maxHeight: null, debounce: 0 }` | [Editor](form/editor.md) |
 | `form.upload` | `{ maxSize: null, autoUpload: true, parallel: 3, retryable: false, maxRetries: 3, retryDelay: 2000 }` | Archivos. `maxSize` en MB |
 | `form.password` | `{ toggleable: true, strength: false, minLength: 8 }` | Botón de ver y medidor |
 | `form.textarea` | `{ rows: 4 }` | |

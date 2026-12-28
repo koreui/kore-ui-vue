@@ -226,6 +226,13 @@ export const en: KoreMessages = {
         "row_removed": "Row removed",
         "duplicate_row": "Duplicate row",
         "key_duplicate": "Duplicate key",
-        "key_missing": "The key is missing"
+        "key_missing": "The key is missing",
+        "editor_code": "Code",
+        "editor_justify": "Justify",
+        "editor_indent": "Increase level",
+        "editor_outdent": "Decrease level",
+        "editor_open_link": "Open link",
+        "editor_bad_url": "That address is not valid",
+        "editor_image_too_big": "The image is larger than :max."
     }
 };

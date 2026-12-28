@@ -1,6 +1,7 @@
 import { inject, type Component, type InjectionKey } from 'vue';
 import { en } from './locale/en';
 import { es, type KoreMessages } from './locale/es';
+import type { KoreEditorTool } from './components/KoreEditor.vue';
 
 export type KoreSize = 'sm' | 'md' | 'lg';
 export type KoreColor = 'primary' | 'secondary' | 'success' | 'warning' | 'destructive' | 'info';
@@ -48,6 +49,14 @@ export interface KoreConfig {
             emitFormatted: boolean;
         };
         colorPicker: { columns: number; allowCustom: boolean };
+        editor: {
+            toolbar: readonly KoreEditorTool[];
+            minHeight: string;
+            /** `null` crece sin límite. */
+            maxHeight: string | null;
+            /** Milisegundos. */
+            debounce: number;
+        };
         /** Filas mínimas y máximas; `null`, sin máximo. */
         repeater: { min: number; max: number | null };
         upload: {
@@ -117,6 +126,16 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             },
             maskable: { slotChar: '_', autoClear: false, emitFormatted: false, ...options.form?.maskable },
             colorPicker: { columns: 8, allowCustom: true, ...options.form?.colorPicker },
+            editor: {
+                toolbar: [
+                    'bold', 'italic', 'underline', 'strike', '|', 'h2', 'h3', '|', 'ul', 'ol', 'quote', 'pre', '|',
+                    'left', 'center', 'right', '|', 'link', 'unlink', 'image', '|', 'clear', 'undo', 'redo', 'fullscreen',
+                ],
+                minHeight: '12rem',
+                maxHeight: null,
+                debounce: 0,
+                ...options.form?.editor,
+            },
             repeater: { min: 0, max: null, ...options.form?.repeater },
             upload: { maxSize: null, autoUpload: true, parallel: 3, retryable: false, maxRetries: 3, retryDelay: 2000, ...options.form?.upload },
         },

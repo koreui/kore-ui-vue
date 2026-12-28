@@ -224,7 +224,14 @@ export const es = {
         "row_removed": "Fila eliminada",
         "duplicate_row": "Duplicar fila",
         "key_duplicate": "Clave repetida",
-        "key_missing": "Falta la clave"
+        "key_missing": "Falta la clave",
+        "editor_code": "Código",
+        "editor_justify": "Justificar",
+        "editor_indent": "Aumentar nivel",
+        "editor_outdent": "Reducir nivel",
+        "editor_open_link": "Abrir enlace",
+        "editor_bad_url": "Esa dirección no es válida",
+        "editor_image_too_big": "La imagen supera :max."
     }
 };
 

@@ -48,7 +48,14 @@
         "row_removed": "Fila eliminada",
         "duplicate_row": "Duplicar fila",
         "key_duplicate": "Clave repetida",
-        "key_missing": "Falta la clave"
+        "key_missing": "Falta la clave",
+        "editor_code": "Código",
+        "editor_justify": "Justificar",
+        "editor_indent": "Aumentar nivel",
+        "editor_outdent": "Reducir nivel",
+        "editor_open_link": "Abrir enlace",
+        "editor_bad_url": "Esa dirección no es válida",
+        "editor_image_too_big": "La imagen supera :max."
     },
     "en": {
         "more": ":count more",
@@ -99,6 +106,13 @@
         "row_removed": "Row removed",
         "duplicate_row": "Duplicate row",
         "key_duplicate": "Duplicate key",
-        "key_missing": "The key is missing"
+        "key_missing": "The key is missing",
+        "editor_code": "Code",
+        "editor_justify": "Justify",
+        "editor_indent": "Increase level",
+        "editor_outdent": "Decrease level",
+        "editor_open_link": "Open link",
+        "editor_bad_url": "That address is not valid",
+        "editor_image_too_big": "The image is larger than :max."
     }
 }
