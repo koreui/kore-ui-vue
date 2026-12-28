@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- Presentación y datos: `KoreAlert`, `KoreAvatar`, `KoreAvatarGroup`, `KoreBadge`, `KoreBoolean`, `KoreButtonGroup`, `KoreCard`, `KoreChip`, `KoreClipboard`, `KoreDescriptions`, `KoreDivider`, `KoreEmptyState`, `KoreKbd`, `KoreLoading`, `KorePageLoading` con `usePageLoading()`, `KorePagination`, `KoreProgress`, `KoreProgressCircle`, `KoreResult`, `KoreSkeleton` y sus siluetas, `KoreStats`, `KoreTable` y `KoreTimeline`.
+- `createKoreUi({ link })`: con el `Link` de Inertia, todo lo que tiene `href` navega sin recargar, también `KoreButton`.
+- `ui.look`: borde, sombra, relleno y densidad de todas las superficies.
 - `KoreEditor`, texto con formato que guarda HTML o markdown, y `KoreProse` para publicarlo. `sanitizeHtml`, `markdownToHtml` y `htmlToMarkdown` sirven también en Node.
 - Formularios, cuarto grupo: `KoreRepeater`, `KoreKeyValue` y `KoreFloatLabel`. `KoreNumber` sin botones ya no centra el número.
 - Formularios, tercer grupo: `KoreMaskable`, `KoreInputOtp`, `KoreTagInput`, `KoreRange`, `KoreRating`, `KoreColorPicker` y `KoreUpload`, con `createUploader()` y `KoreUploadError`.

@@ -19,6 +19,7 @@ Esa hoja ya le dice a Tailwind dónde están las clases de la librería: no hace
 app.use(createKoreUi({
     locale: 'es',
     icons: { check: Check },
+    link: Link, // El de Inertia: lo que tenga `href` navega sin recargar.
 }));
 ```
 
@@ -52,6 +53,8 @@ Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
 | `motion` | `true` | `false` apaga el movimiento en toda la aplicación |
 | `ui.size`, `form.size` | `'md'` | Tamaño por defecto |
 | `ui.button` | `{ variant: 'solid', color: 'primary' }` | Aspecto por defecto del botón |
+| `link` | `'a'` | Con qué se pinta lo que tiene `href`. Con el `Link` de Inertia, navega sin recargar |
+| `ui.look` | `{ bordered, shadow, padding, compact }` | [Aspecto común](ui/look.md). `ui.<componente>` cambia uno solo |
 | `form.select` | `{ debounce: 300, minSearch: 2 }` | Búsqueda remota |
 | `form.number` | `{ currency: 'USD', locale: 'es', precision: null }` | Moneda y manera de escribir los números. `locale` sigue al idioma: con `en`, `'en'` |
 | `form.datepicker` | `{ locale: 'es', startOfWeek: 1, timeFormat: '24' }` | Fecha y hora. `locale` sigue al de los números |

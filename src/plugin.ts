@@ -3,6 +3,7 @@ import { KORE_CONFIG, resolveConfig, type KoreConfig, type KoreOptions } from '.
 import { createConfirmStore, KORE_CONFIRM, type ConfirmStore } from './composables/confirm';
 import { createLayerStack, KORE_LAYERS } from './composables/layers';
 import { createModalStore, KORE_MODALS, type ModalStore } from './composables/modal';
+import { createPageLoadingStore, KORE_PAGE_LOADING, type PageLoadingStore } from './composables/page-loading';
 import { createToastStore, KORE_TOASTS, type ToastStore } from './composables/toast';
 
 export interface KoreUi {
@@ -12,6 +13,7 @@ export interface KoreUi {
     toast: ToastStore;
     confirm: ConfirmStore;
     modal: ModalStore;
+    pageLoading: PageLoadingStore;
 }
 
 /**
@@ -26,6 +28,7 @@ export function createKoreUi(options: KoreOptions = {}): KoreUi {
     const toast = createToastStore(config);
     const confirm = createConfirmStore(config);
     const modal = createModalStore();
+    const pageLoading = createPageLoadingStore();
     const layers = createLayerStack();
 
     return {
@@ -33,11 +36,13 @@ export function createKoreUi(options: KoreOptions = {}): KoreUi {
         toast,
         confirm,
         modal,
+        pageLoading,
         install(app) {
             app.provide(KORE_CONFIG, config);
             app.provide(KORE_TOASTS, toast);
             app.provide(KORE_CONFIRM, confirm);
             app.provide(KORE_MODALS, modal);
+            app.provide(KORE_PAGE_LOADING, pageLoading);
             app.provide(KORE_LAYERS, layers);
 
             // Toda la aplicación sin movimiento, igual que `'motion' => false` en Blade.

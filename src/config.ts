@@ -2,6 +2,7 @@ import { inject, type Component, type InjectionKey } from 'vue';
 import { en } from './locale/en';
 import { es, type KoreMessages } from './locale/es';
 import type { KoreEditorTool } from './components/KoreEditor.vue';
+import type { KoreBadgeVariant, KoreTone } from './utils/palette';
 
 export type KoreSize = 'sm' | 'md' | 'lg';
 export type KoreColor = 'primary' | 'secondary' | 'success' | 'warning' | 'destructive' | 'info';
@@ -12,13 +13,44 @@ export type KoreToastPosition =
     | 'top-left' | 'top-center' | 'top-right'
     | 'bottom-left' | 'bottom-center' | 'bottom-right';
 
+/** Banderas de aspecto. `null` es «no opino». */
+export type KoreLook = {
+    bordered: boolean | null;
+    shadow: boolean | null;
+    padding: boolean | null;
+    compact: boolean | null;
+};
+
 /** Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica. */
 export interface KoreConfig {
     messages: KoreMessages;
     icons: Record<string, Component>;
+    /** Con qué se pinta lo que tiene `href`. Con el `Link` de Inertia, navega sin recargar. */
+    link: Component | string;
     /** `false` apaga el movimiento en toda la aplicación. */
     motion: boolean;
-    ui: { size: KoreSize; button: { variant: KoreButtonVariant; color: KoreColor } };
+    ui: {
+        size: KoreSize;
+        /** El aspecto de todas las superficies a la vez. */
+        look: KoreLook;
+        button: { variant: KoreButtonVariant; color: KoreColor };
+        alert: { variant: KoreBadgeVariant };
+        avatar: { shape: 'circle' | 'square' };
+        badge: { variant: KoreBadgeVariant };
+        boolean: { trueIcon: KoreIconSource | null; falseIcon: KoreIconSource | null; trueColor: KoreTone; falseColor: KoreTone };
+        card: Pick<KoreLook, 'bordered' | 'shadow' | 'padding'>;
+        chip: { variant: KoreBadgeVariant };
+        clipboard: { variant: 'input' | 'inline' | 'icon' };
+        descriptions: { columns: 1 | 2 | 3; layout: 'horizontal' | 'vertical'; bordered: boolean | null };
+        divider: { type: 'solid' | 'dashed' | 'dotted' };
+        loading: { type: 'spinner' | 'dots' | 'pulse' };
+        pageLoading: { type: 'spinner' | 'dots' | 'pulse'; blur: boolean; text: string | null };
+        progress: { size: KoreSize; color: KoreTone | 'auto' };
+        skeleton: { animation: 'shimmer' | 'pulse' | 'none' };
+        stats: Pick<KoreLook, 'bordered' | 'shadow' | 'padding'> & { variant: 'default' | 'compact'; animated: boolean };
+        table: Pick<KoreLook, 'bordered' | 'shadow' | 'compact'> & { density: 'compact' | 'normal' | 'relaxed' };
+        timeline: { variant: 'left' | 'right' | 'alternate' };
+    };
     form: {
         size: KoreSize;
         select: { debounce: number; minSearch: number };
@@ -87,7 +119,8 @@ export interface KoreConfig {
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends Record<string, unknown> ? DeepPartial<T[K]> : T[K] };
 
-export type KoreOptions = DeepPartial<Omit<KoreConfig, 'messages' | 'icons'>> & {
+export type KoreOptions = DeepPartial<Omit<KoreConfig, 'messages' | 'icons' | 'link'>> & {
+    link?: Component | string;
     /** Paquete de textos. De fábrica, español. */
     locale?: 'es' | 'en' | KoreMessages;
     /** Textos sueltos que sustituyen a los del paquete. */
@@ -103,13 +136,32 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             form: { ...base.form, ...options.messages?.form },
             ui: { ...base.ui, ...options.messages?.ui },
             confirm: { ...base.confirm, ...options.messages?.confirm },
+            datatable: { ...base.datatable, ...options.messages?.datatable },
             vue: { ...base.vue, ...options.messages?.vue },
         },
         icons: options.icons ?? {},
+        link: options.link ?? 'a',
         motion: options.motion ?? true,
         ui: {
             size: options.ui?.size ?? 'md',
+            look: { bordered: null, shadow: null, padding: null, compact: null, ...options.ui?.look },
             button: { variant: 'solid', color: 'primary', ...options.ui?.button },
+            alert: { variant: 'soft', ...options.ui?.alert },
+            avatar: { shape: 'circle', ...options.ui?.avatar },
+            badge: { variant: 'soft', ...options.ui?.badge },
+            boolean: { trueIcon: null, falseIcon: null, trueColor: 'success', falseColor: 'destructive', ...options.ui?.boolean },
+            card: { bordered: null, shadow: null, padding: null, ...options.ui?.card },
+            chip: { variant: 'soft', ...options.ui?.chip },
+            clipboard: { variant: 'input', ...options.ui?.clipboard },
+            descriptions: { columns: 1, layout: 'horizontal', bordered: null, ...options.ui?.descriptions },
+            divider: { type: 'solid', ...options.ui?.divider },
+            loading: { type: 'spinner', ...options.ui?.loading },
+            pageLoading: { type: 'spinner', blur: true, text: null, ...options.ui?.pageLoading },
+            progress: { size: 'md', color: 'primary', ...options.ui?.progress },
+            skeleton: { animation: 'shimmer', ...options.ui?.skeleton },
+            stats: { variant: 'default', animated: true, bordered: null, shadow: null, padding: null, ...options.ui?.stats },
+            table: { density: 'normal', bordered: null, shadow: null, compact: null, ...options.ui?.table },
+            timeline: { variant: 'left', ...options.ui?.timeline },
         },
         form: {
             size: options.form?.size ?? 'md',

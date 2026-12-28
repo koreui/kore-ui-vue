@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, shallowRef, useSlots, type Component } from 'vue';
+import { useLinkTag } from '../composables/link';
 import { useKoreConfig, type KoreButtonVariant, type KoreColor, type KoreIconSource, type KoreSize } from '../config';
 import KoreIcon from './KoreIcon.vue';
 import KoreSpinner from './KoreSpinner.vue';
@@ -11,7 +12,7 @@ const props = withDefaults(
         iconRight?: KoreIconSource;
         href?: string;
         target?: string;
-        /** Con qué se pinta en lugar de `<a>` o `<button>`: `:as="Link"` para navegar con Inertia. */
+        /** Con qué se pinta en lugar de un `<button>` o del enlace de `createKoreUi({ link })`. */
         as?: string | Component;
         size?: KoreSize;
         variant?: KoreButtonVariant;
@@ -119,7 +120,8 @@ const SIZES = {
     lg: { base: 'text-base py-2.5 gap-2', text: 'px-5', icon: 'px-2.5', svg: 'size-6 p-0.5' },
 };
 
-const tag = computed(() => props.as ?? (props.href ? 'a' : 'button'));
+const linkTag = useLinkTag();
+const tag = computed(() => props.as ?? (props.href ? linkTag(props.href, props.target) : 'button'));
 const isDisabled = computed(() => props.disabled || isLoading.value);
 const sizing = computed(() => SIZES[props.size ?? config.ui.size]);
 // Un botón que solo lleva icono es cuadrado.

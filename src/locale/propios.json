@@ -55,7 +55,12 @@
         "editor_outdent": "Reducir nivel",
         "editor_open_link": "Abrir enlace",
         "editor_bad_url": "Esa dirección no es válida",
-        "editor_image_too_big": "La imagen supera :max."
+        "editor_image_too_big": "La imagen supera :max.",
+        "no_value": "Sin valor",
+        "trend_up": "Sube",
+        "trend_down": "Baja",
+        "copy_failed": "No se pudo copiar",
+        "content": "Contenido"
     },
     "en": {
         "more": ":count more",
@@ -113,6 +118,11 @@
         "editor_outdent": "Decrease level",
         "editor_open_link": "Open link",
         "editor_bad_url": "That address is not valid",
-        "editor_image_too_big": "The image is larger than :max."
+        "editor_image_too_big": "The image is larger than :max.",
+        "no_value": "No value",
+        "trend_up": "Up",
+        "trend_down": "Down",
+        "copy_failed": "Could not copy",
+        "content": "Content"
     }
 }

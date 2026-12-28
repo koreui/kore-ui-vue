@@ -29,7 +29,9 @@ function donde(patron: RegExp, lista = archivos): string[] {
 
 describe('coherencia visual', () => {
     it('sombras, radios, duraciones y foco salen del sistema', () => {
-        expect(donde(/(?<![\w-])(shadow-(xs|sm|md|lg|xl|2xl)|rounded(-(sm|md|lg|xl|2xl|3xl))?|duration-\d+|focus(-visible)?:(ring|outline)[\w-]*)(?=[\s'"`])/g)).toEqual([]);
+        // Es el nombre de una prop, no la clase.
+        const permitidos = ['components/KoreSkeleton.vue: rounded'];
+        expect(donde(/(?<![\w-])(shadow-(xs|sm|md|lg|xl|2xl)|rounded(-(sm|md|lg|xl|2xl|3xl))?|duration-\d+|focus(-visible)?:(ring|outline)[\w-]*)(?=[\s'"`])/g).filter((c) => !permitidos.includes(c))).toEqual([]);
     });
 
     it('ningún color de la paleta de Tailwind', () => {
@@ -54,7 +56,7 @@ describe('coherencia visual', () => {
     });
 
     it('ninguna clase se construye a trozos: Tailwind no la vería', () => {
-        expect(donde(/(?:bg|text|border|shadow|rounded|size|p[xytblr]?|m[xytblr]?|w|h)-(?:kore-)?\$\{/g)).toEqual([]);
+        expect(donde(/(?<!\w)(?:bg|text|border|shadow|rounded|size|p[xytblr]?|m[xytblr]?|w|h)-(?:kore-)?\$\{/g)).toEqual([]);
     });
 });
 

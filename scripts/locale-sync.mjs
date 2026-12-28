@@ -17,7 +17,7 @@ if (!existsSync(paquete)) {
     process.exit(0);
 }
 
-// Los grupos que ya usan componentes portados. Al portar el datatable, añadirlo aquí.
+// Los grupos que ya usan componentes portados.
 const php = `
 function env($k, $d = null) { return $d; }
 function base_path($p = '') { return $p; }
@@ -26,8 +26,9 @@ function app_path($p = '') { return $p; }
 $c = require 'config/kore-ui.php';
 $e = require 'lang/en/kore-ui.php';
 echo json_encode([
-    'es' => ['form' => $c['form']['translations'], 'ui' => $c['ui']['translations']],
-    'en' => ['form' => $e['form'], 'ui' => $e['ui']],
+    'es' => ['form' => $c['form']['translations'], 'ui' => $c['ui']['translations'],
+        'datatable' => $c['datatable']['translations'] + ['empty' => $c['datatable']['empty_text']]],
+    'en' => ['form' => $e['form'], 'ui' => $e['ui'], 'datatable' => $e['datatable'] + ['empty' => $e['loose']['datatable.empty_text']]],
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 `;
 
