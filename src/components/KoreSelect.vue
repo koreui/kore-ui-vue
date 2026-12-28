@@ -700,7 +700,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
 
         <div v-else v-bind="splitAttrs($attrs).rest" ref="root" class="relative">
             <template v-if="name">
-                <input v-for="(value, i) in formValues" :key="i" type="hidden" :name="formName" :value :disabled />
+                <input v-for="(value, i) in formValues" :key="i" type="hidden" :name="formName" :value :disabled :form="($attrs.form as string | undefined)" />
             </template>
 
             <!-- Los botones de quitar no pueden ir dentro de otro botón: es HTML

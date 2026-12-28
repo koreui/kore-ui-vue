@@ -188,7 +188,11 @@ export const es = {
         "type_to_confirm": "Escribe «:text» para confirmar",
         "action_error": "No se pudo completar la acción",
         "sheet_height": "Altura del panel",
-        "characters": ":count de :max caracteres"
+        "characters": ":count de :max caracteres",
+        "caps_lock": "Bloq Mayús está activado",
+        "strength": "Seguridad de la contraseña:",
+        "rule_passed": "cumplida",
+        "rule_pending": "pendiente"
     }
 };
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
-import { computed, onScopeDispose, shallowRef, useAttrs, useTemplateRef, watch } from 'vue';
-import { useDomValue } from '../composables/dom-value';
+import { computed, useAttrs, useTemplateRef } from 'vue';
 import { CONTROL_ICON_SIZE, CONTROL_SIZE, useField, type KoreFieldProps } from '../composables/field';
+import { useTextValue } from '../composables/text-value';
 import { useKoreConfig, type KoreIconSource } from '../config';
 import { replaceText } from '../utils/text';
 import KoreField from './KoreField.vue';
@@ -34,7 +34,14 @@ defineOptions({ inheritAttrs: false });
 
 const [model, modifiers] = defineModel<string | number | null, 'trim' | 'number'>();
 
-const slots = defineSlots<{ prefix?(): unknown; suffix?(): unknown }>();
+const slots = defineSlots<{
+    prefix?(): unknown;
+    suffix?(): unknown;
+    /** Dentro del campo, a la derecha: un botón propio. */
+    end?(): unknown;
+    /** Bajo el campo, antes del error o la ayuda. */
+    below?(): unknown;
+}>();
 const emit = defineEmits<{ clear: [] }>();
 
 const config = useKoreConfig();
@@ -44,74 +51,17 @@ const input = useTemplateRef('input');
 
 const PADDING_LEFT = { sm: 'pl-8', md: 'pl-10', lg: 'pl-11' };
 const PADDING_RIGHT = { sm: 'pr-8', md: 'pr-10', lg: 'pr-11' };
+const PADDING_RIGHT_TWO = { sm: 'pr-12', md: 'pr-14', lg: 'pr-16' };
 const ADDON = { sm: 'px-2 text-xs', md: 'px-3 text-sm', lg: 'px-3.5 text-base' };
 
-// Lo que se ve. Con `debounce` va por delante del v-model.
-const text = shallowRef(String(model.value ?? ''));
-let timer: ReturnType<typeof setTimeout> | undefined;
-
-function normalize(value: string): string | number {
-    const limpio = modifiers.trim ? value.trim() : value;
-    if (!modifiers.number || limpio === '') return limpio;
-    const numero = Number(limpio);
-    return Number.isNaN(numero) ? limpio : numero;
-}
-
-watch(model, (value) => {
-    // El eco de lo que se acaba de teclear: reescribirlo convertiría «1.0» en «1»
-    // a media palabra y movería el cursor.
-    if (timer === undefined && value === normalize(text.value)) return;
-    clearTimeout(timer);
-    timer = undefined;
-    text.value = String(value ?? '');
-});
-
-function onInput(event: Event): void {
-    text.value = (event.target as HTMLInputElement).value;
-    // Con un teclado japonés o chino, el texto a medio componer no es un valor.
-    if ((event as InputEvent).isComposing) return;
-    clearTimeout(timer);
-    if (props.debounce) timer = setTimeout(commit, props.debounce);
-    else commit();
-}
-
-function commit(): void {
-    clearTimeout(timer);
-    timer = undefined;
-    model.value = normalize(text.value);
-}
-
-/** Envía ya lo que estuviera esperando. */
-function flush(): void {
-    if (timer !== undefined) commit();
-}
-
-/** Al salir del campo sí se muestra el valor ya normalizado. */
-function onChange(): void {
-    flush();
-    text.value = String(normalize(text.value));
-}
-
-onScopeDispose(() => clearTimeout(timer));
-
-const initial = model.value;
-const vDomValue = useDomValue<HTMLInputElement>({
-    state: () => text.value,
-    read: (el) => el.value,
-    adopt(el) {
-        text.value = el.value;
-        commit();
-    },
-    restore() {
-        clearTimeout(timer);
-        timer = undefined;
-        text.value = String(initial ?? '');
-        model.value = initial;
-    },
+const { text, onInput, onChange, write, flush, vDomValue } = useTextValue<HTMLInputElement>(model, {
+    ...modifiers,
+    debounce: () => props.debounce,
 });
 
 const maxlength = computed(() => Number(attrs.maxlength) || null);
-const count = computed(() => [...text.value].length);
+// Con límite se cuenta como `maxlength`, donde un emoji son dos.
+const count = computed(() => (maxlength.value ? text.value.length : [...text.value].length));
 const counterText = computed(() =>
     maxlength.value
         ? replaceText(config.messages.vue.characters, { count: count.value, max: maxlength.value })
@@ -121,14 +71,15 @@ const counterText = computed(() =>
 // Con prefijo o sufijo, el campo es el GRUPO: él lleva borde, sombra y halo de
 // foco, y el <input> de dentro va desnudo.
 const grouped = computed(() => Boolean(props.prefix || props.suffix || slots.prefix || slots.suffix));
-const hasRight = computed(() => Boolean(props.iconRight || props.clearable || props.loading));
+const rightItems = computed(
+    () => [props.clearable, props.iconRight || props.loading, slots.end].filter(Boolean).length,
+);
 const canClear = computed(
     () => props.clearable && !props.disabled && !props.readonly && text.value !== '',
 );
 
 function clear(): void {
-    text.value = '';
-    commit();
+    write('');
     emit('clear');
     input.value?.focus();
 }
@@ -170,7 +121,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                             : 'kore-control',
                         CONTROL_SIZE[size],
                         icon && PADDING_LEFT[size],
-                        hasRight && PADDING_RIGHT[size],
+                        rightItems > 0 && (rightItems > 1 ? PADDING_RIGHT_TWO[size] : PADDING_RIGHT[size]),
                     ]"
                     @input="onInput"
                     @compositionend="onInput"
@@ -178,7 +129,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                     @keydown.enter="flush"
                 />
 
-                <div v-if="hasRight" class="absolute inset-y-0 right-0 flex items-center pr-3 gap-1">
+                <div v-if="rightItems" class="absolute inset-y-0 right-0 flex items-center pr-3 gap-1">
                     <button
                         v-if="clearable"
                         v-show="canClear"
@@ -191,6 +142,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                     </button>
                     <KoreSpinner v-if="loading" :class="CONTROL_ICON_SIZE[size]" class="text-kore-muted-fg" />
                     <KoreIcon v-else-if="iconRight" :name="iconRight" :class="CONTROL_ICON_SIZE[size]" class="text-kore-muted-fg pointer-events-none" />
+                    <slot name="end" />
                 </div>
             </div>
 
@@ -198,5 +150,6 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
         </div>
 
         <p v-if="counter" data-kore-counter class="mt-1 text-right text-xs text-kore-muted-fg tabular-nums">{{ counterText }}</p>
+        <slot name="below" />
     </KoreField>
 </template>

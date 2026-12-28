@@ -165,11 +165,11 @@ describe('KoreInput', () => {
         expect(input.element.value).toBe('1');
     });
 
-    it('cuenta caracteres, con y sin máximo, y un emoji es uno', async () => {
+    it('cuenta caracteres; con máximo, como los cuenta `maxlength`', async () => {
         const { wrapper } = montar(KoreInput, { props: { modelValue: 'a👍', counter: true, maxlength: 10 } });
 
-        expect(wrapper.get('[data-kore-counter]').text()).toBe('2 de 10 caracteres');
-        expect(montar(KoreInput, { props: { modelValue: 'abc', counter: true } }).wrapper.get('[data-kore-counter]').text()).toBe('3');
+        expect(wrapper.get('[data-kore-counter]').text()).toBe('3 de 10 caracteres');
+        expect(montar(KoreInput, { props: { modelValue: 'ab👍', counter: true } }).wrapper.get('[data-kore-counter]').text()).toBe('3');
     });
 
     it('cargando muestra el giro en lugar del icono y lo anuncia', () => {

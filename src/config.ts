@@ -21,6 +21,16 @@ export interface KoreConfig {
     form: {
         size: KoreSize;
         select: { debounce: number; minSearch: number };
+        textarea: { rows: number };
+        password: { toggleable: boolean; strength: boolean; minLength: number };
+        number: {
+            /** Código ISO 4217. */
+            currency: string;
+            /** Etiqueta BCP 47 con la que se escriben los números: `es-MX`, `de-DE`. */
+            locale: string;
+            /** Decimales. `null` los deduce de la moneda o del `step`. */
+            precision: number | null;
+        };
     };
     overlay: { closeOnClickAway: boolean; closeOnEscape: boolean; backdropBlur: boolean };
     toast: {
@@ -65,6 +75,10 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
         form: {
             size: options.form?.size ?? 'md',
             select: { debounce: 300, minSearch: 2, ...options.form?.select },
+            textarea: { rows: 4, ...options.form?.textarea },
+            password: { toggleable: true, strength: false, minLength: 8, ...options.form?.password },
+            // Fijo y no el del navegador: el servidor no lo conoce y el SSR pintaría otro texto.
+            number: { currency: 'USD', locale: base === en ? 'en' : 'es', precision: null, ...options.form?.number },
         },
         overlay: { closeOnClickAway: true, closeOnEscape: true, backdropBlur: false, ...options.overlay },
         toast: {

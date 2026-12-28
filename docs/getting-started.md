@@ -53,6 +53,9 @@ Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
 | `ui.size`, `form.size` | `'md'` | Tamaño por defecto |
 | `ui.button` | `{ variant: 'solid', color: 'primary' }` | Aspecto por defecto del botón |
 | `form.select` | `{ debounce: 300, minSearch: 2 }` | Búsqueda remota |
+| `form.number` | `{ currency: 'USD', locale: 'es', precision: null }` | Moneda y manera de escribir los números. `locale` sigue al idioma: con `en`, `'en'` |
+| `form.password` | `{ toggleable: true, strength: false, minLength: 8 }` | Botón de ver y medidor |
+| `form.textarea` | `{ rows: 4 }` | |
 | `overlay` | `{ closeOnClickAway: true, closeOnEscape: true, backdropBlur: false }` | Modales |
 | `toast` | `{ position: 'top-right', timeout: 5, maxVisible: 5, … }` | Toasts |
 | `confirm` | `{ size: 'md', closeOnEscape: true, closeOnClickAway: false }` | Confirmaciones |

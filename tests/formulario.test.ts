@@ -6,7 +6,9 @@ import { Form } from '@inertiajs/vue3';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, ref, type VNode } from 'vue';
-import { createKoreUi, KoreInput, KoreSelect } from '../src';
+import {
+    createKoreUi, KoreCheckbox, KoreCheckboxGroup, KoreInput, KoreNumber, KorePassword, KoreRadio, KoreRadioGroup, KoreSelect, KoreTextarea, KoreToggle,
+} from '../src';
 
 const opciones = [1, 2, 3].map((value) => ({ value, label: `Opción ${value}` }));
 const espera = () => new Promise((resolve) => setTimeout(resolve, 10));
@@ -85,4 +87,68 @@ describe('<Form> de Inertia', () => {
         expect(wrapper.get('input').element.value).toBe('ini');
         expect(wrapper.get('select').element.value).toBe('1');
     });
+});
+
+/** Cada campo con su valor inicial y uno distinto. */
+const campos: [string, any, object, any, any][] = [
+    ['textarea', KoreTextarea, {}, 'ini', 'otro'],
+    ['password', KorePassword, {}, 'ini', 'otro'],
+    ['number', KoreNumber, { step: 0.5 }, 12.5, 7],
+    ['number en moneda', KoreNumber, { mode: 'currency' }, 1234.5, null],
+    ['checkbox marcada', KoreCheckbox, {}, true, false],
+    ['checkbox sin marcar', KoreCheckbox, {}, false, true],
+    ['toggle', KoreToggle, {}, true, false],
+    ['radios', KoreRadioGroup, { options: ['a', 'b', 'c'] }, 'b', 'a'],
+    ['radios sin elegir', KoreRadioGroup, { options: ['a', 'b', 'c'] }, null, 'c'],
+    ['casillas', KoreCheckboxGroup, { options: ['a', 'b', 'c'] }, ['a', 'b'], ['c']],
+    ['casillas vacías', KoreCheckboxGroup, { options: ['a', 'b', 'c'] }, [], ['a', 'c']],
+];
+
+/** Lo que se ve: el texto o las casillas marcadas. */
+const visto = () =>
+    wrapper.findAll<HTMLInputElement>('input:not([type=hidden]), textarea').map(({ element: e }) => (['checkbox', 'radio'].includes(e.type) ? e.checked : e.value));
+
+describe.each(campos)('reinicio de %s', (_, componente, props, inicial, otro) => {
+    const conValor = (valor: any) => h(componente, { ...props, name: 'x', modelValue: valor.value, 'onUpdate:modelValue': (v: any) => (valor.value = v) });
+
+    it('el del navegador devuelve valor y aspecto, haya cambiado o no', async () => {
+        const valor = ref<any>(inicial);
+        pintar(() => h('form', [conValor(valor)]));
+        const antes = visto();
+        (wrapper.element as HTMLFormElement).reset();
+        await espera();
+        expect([valor.value, visto()]).toEqual([inicial, antes]);
+
+        valor.value = otro;
+        await espera();
+        expect(visto()).not.toEqual(antes);
+        (wrapper.element as HTMLFormElement).reset();
+        await espera();
+        expect([valor.value, visto()]).toEqual([inicial, antes]);
+    });
+
+    it('el de <Form> de Inertia, también', async () => {
+        const valor = ref<any>(inicial);
+        let form: any;
+        pintar(() => h(Form as any, { action: '/x', method: 'post' }, { default: (slot: any) => ((form = slot), [conValor(valor)]) }));
+        await espera();
+        const antes = visto();
+        valor.value = otro;
+        await espera();
+        form.reset();
+        await espera();
+        // Sin nada marcado, un radio no distingue `null` de «sin elegir».
+        expect([Array.isArray(valor.value) ? [...valor.value].sort() : valor.value, visto()]).toEqual([inicial, antes]);
+    });
+});
+
+it('radios sueltos: el reinicio vuelve al inicial', async () => {
+    const valor = ref<any>('b');
+    pintar(() => h('form', ['a', 'b'].map((v) => h(KoreRadio as any, { name: 'r', value: v, modelValue: valor.value, 'onUpdate:modelValue': (n: any) => (valor.value = n) }))));
+    wrapper.get<HTMLInputElement>('input').element.click();
+    await espera();
+    expect(valor.value).toBe('a');
+    (wrapper.element as HTMLFormElement).reset();
+    await espera();
+    expect([valor.value, visto()]).toEqual(['b', [false, true]]);
 });

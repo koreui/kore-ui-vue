@@ -98,7 +98,7 @@ export function normalizeItem(item: unknown, keys: SelectOptionKeys, id: string)
     const text = (key?: string) => (key && fields[key] != null ? String(fields[key]) : undefined);
     const value = (fields[keys.optionValue] ?? null) as KoreSelectValue | null;
     if (process.env.NODE_ENV !== 'production' && !(keys.optionValue in fields)) {
-        console.warn(`[kore-ui] KoreSelect: una opción no tiene la clave «${keys.optionValue}». Revisa optionValue.`);
+        console.warn(`[kore-ui] Una opción no tiene la clave «${keys.optionValue}». Revisa optionValue.`);
     }
 
     return {

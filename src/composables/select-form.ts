@@ -44,7 +44,8 @@ export function useSelectForm(settings: {
     onMounted(() => {
         const root = settings.root.value;
         painted = settings.values();
-        form = root?.closest('form') ?? null;
+        // Con `form="id"` los inputs son de un formulario que no los contiene.
+        form = root?.querySelector<HTMLInputElement>('input[type="hidden"]')?.form ?? root?.closest('form') ?? null;
         if (!root || !form) return;
         form.addEventListener('reset', onFormReset);
         observer = new MutationObserver(onMutation);

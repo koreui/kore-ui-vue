@@ -190,6 +190,10 @@ export const en: KoreMessages = {
         "type_to_confirm": "Type «:text» to confirm",
         "action_error": "The action could not be completed",
         "sheet_height": "Panel height",
-        "characters": ":count of :max characters"
+        "characters": ":count of :max characters",
+        "caps_lock": "Caps Lock is on",
+        "strength": "Password strength:",
+        "rule_passed": "met",
+        "rule_pending": "not met"
     }
 };

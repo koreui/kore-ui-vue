@@ -26,7 +26,7 @@
 | `disabled`, `readonly`, `required` | `boolean` | `false` | |
 | `animated` | `boolean` | `true` | |
 
-Cualquier otro atributo (`placeholder`, `autocomplete`, `class`…) va al `<input>`. `v-model` admite `.trim` y `.number`. Slots: `prefix` y `suffix`. Evento: `clear`. Desde una ref: `focus()`, `select()`, `flush()` e `input`.
+Cualquier otro atributo (`placeholder`, `autocomplete`, `class`…) va al `<input>`. `v-model` admite `.trim` y `.number`. Slots: `prefix`, `suffix`, `end` (dentro del campo, a la derecha) y `below` (bajo el campo, antes del error). Evento: `clear`. Desde una ref: `focus()`, `select()`, `flush()` e `input`.
 
 ## Novedades frente a kore-ui
 
@@ -39,7 +39,7 @@ Cualquier otro atributo (`placeholder`, `autocomplete`, `class`…) va al `<inpu
 ```
 
 - `debounce` no espera al pulsar Intro ni al salir del campo, así que un formulario nunca se envía con el valor anterior.
-- `loading`, `counter` y los slots `prefix` y `suffix`.
+- `loading`, `counter` y los slots.
 
 ## Diferencias con el original
 

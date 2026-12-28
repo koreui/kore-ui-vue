@@ -20,7 +20,8 @@ export function provideKoreErrors(errors: MaybeRefOrGetter<KoreErrorBag>): void 
 export function useKoreErrors(): (name: string | undefined) => string | null {
     const errors = inject(KORE_ERRORS, null);
 
-    return (name) => (errors && name ? errorFor(toValue(errors), name) : null);
+    // `etiquetas[]` es como se envía el campo; el error llega como `etiquetas`.
+    return (name) => (errors && name ? errorFor(toValue(errors), name.replace(/\[\]$/, '')) : null);
 }
 
 /**

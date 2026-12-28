@@ -34,7 +34,7 @@ interface Activa {
 const activas: Activa[] = [];
 
 export function focusableWithin(root: HTMLElement): HTMLElement[] {
-    return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => {
+    const found = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => {
         // `:disabled` cubre también lo que está dentro de un <fieldset disabled>, y
         // `tabIndex` las pestañas o celdas que se recorren con flechas.
         if (el.tabIndex < 0 || el.matches(':disabled') || el.closest('[inert]')) return false;
@@ -42,7 +42,14 @@ export function focusableWithin(root: HTMLElement): HTMLElement[] {
         // offsetParent descarta lo oculto; los `fixed` no lo tienen aunque se vean.
         return visibility !== 'hidden' && (el.offsetParent !== null || position === 'fixed');
     });
+    return found.filter((el) => !isRadio(el) || el === stopOf(found.filter((other) => isRadio(other) && other.name === el.name && other.form === el.form) as HTMLInputElement[]));
 }
+
+const isRadio = (el: HTMLElement): el is HTMLInputElement => el instanceof HTMLInputElement && el.type === 'radio' && el.name !== '';
+
+/** Para el tabulador, los radios de un mismo nombre son una sola parada: el marcado o, sin ninguno, por el que se haya entrado. */
+const stopOf = (group: HTMLInputElement[]): HTMLInputElement | undefined =>
+    group.find((radio) => radio === document.activeElement) ?? group.find((radio) => radio.checked) ?? group[0];
 
 export function createFocusTrap(root: HTMLElement): FocusTrap {
     let yo: Activa | null = null;

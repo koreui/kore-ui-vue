@@ -29,8 +29,11 @@ export interface KoreFieldState {
     motion: ComputedRef<'off' | undefined>;
 }
 
-/** Id, tamaño, error y `aria-describedby` de un campo. Todos los formularios pasan por aquí. */
-export function useField(props: KoreFieldProps): KoreFieldState {
+/**
+ * Id, tamaño, error y `aria-describedby` de un campo. Todos los formularios pasan por aquí.
+ * `extraIds` son otros textos que describen el campo: una descripción, una lista de reglas.
+ */
+export function useField(props: KoreFieldProps, extraIds: () => string[] = () => []): KoreFieldState {
     const config = useKoreConfig();
     const errorOf = useKoreErrors();
     const generado = useId();
@@ -52,7 +55,7 @@ export function useField(props: KoreFieldProps): KoreFieldState {
         // Se suma al del consumidor: si uno pisara al otro, se perdería el error o su texto.
         describedBy: computed(() => {
             const propio = hasError.value ? `${fieldId.value}-error` : props.hint ? `${fieldId.value}-hint` : undefined;
-            return [attrs['aria-describedby'], propio].filter(Boolean).join(' ') || undefined;
+            return [attrs['aria-describedby'], ...extraIds(), propio].filter(Boolean).join(' ') || undefined;
         }),
         motion: computed(() => (props.animated === false ? 'off' : undefined)),
     };
