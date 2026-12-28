@@ -1,0 +1,65 @@
+{
+    "name": "@kore-ui/vue",
+    "version": "0.1.0",
+    "private": true,
+    "description": "KoreUi para Vue 3 e Inertia: los mismos componentes y tokens, sin Livewire ni Alpine",
+    "license": "MIT",
+    "type": "module",
+    "sideEffects": [
+        "**/*.css"
+    ],
+    "files": [
+        "dist",
+        "docs",
+        "theme"
+    ],
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        },
+        "./inertia": {
+            "types": "./dist/inertia/index.d.ts",
+            "import": "./dist/inertia.js"
+        },
+        "./theme.css": "./theme/index.css"
+    },
+    "scripts": {
+        "build": "vite build && vue-tsc -p tsconfig.build.json && node scripts/dts-extensions.mjs",
+        "dev": "vite build --watch",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "types:check": "vue-tsc --noEmit",
+        "theme:sync": "node scripts/theme-sync.mjs",
+        "theme:check": "node scripts/theme-sync.mjs --check",
+        "locale:sync": "node scripts/locale-sync.mjs",
+        "locale:check": "node scripts/locale-sync.mjs --check",
+        "prepack": "npm run theme:check && npm run locale:check && npm run build"
+    },
+    "peerDependencies": {
+        "@inertiajs/vue3": "^3.0.0",
+        "vue": "^3.5.0"
+    },
+    "peerDependenciesMeta": {
+        "@inertiajs/vue3": {
+            "optional": true
+        }
+    },
+    "dependencies": {
+        "@floating-ui/dom": "^1.8.1",
+        "@lucide/vue": "^1.96.0"
+    },
+    "devDependencies": {
+        "@inertiajs/vue3": "^3.12.0",
+        "@types/node": "^24.0.0",
+        "@vitejs/plugin-vue": "^6.1.2",
+        "@vue/server-renderer": "^3.5.48",
+        "@vue/test-utils": "^2.6.0",
+        "jsdom": "^31.3.0",
+        "typescript": "^5.9.3",
+        "vite": "^8.4.6",
+        "vitest": "^5.1.2",
+        "vue": "^3.5.48",
+        "vue-tsc": "^3.4.5"
+    }
+}

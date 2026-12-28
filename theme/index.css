@@ -1,0 +1,6 @@
+/* La única hoja que importa el consumidor. kore-theme.css es una copia exacta
+   de la del paquete Blade (npm run theme:sync); aquí solo se añade de dónde
+   saca Tailwind las clases de los componentes. */
+@import './kore-theme.css';
+
+@source '../dist';

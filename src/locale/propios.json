@@ -1,0 +1,32 @@
+{
+    "es": {
+        "more": ":count más",
+        "undo": "Deshacer",
+        "retry": "Reintentar",
+        "select_all": "Seleccionar todo",
+        "deselect_all": "Quitar todo",
+        "load_more": "Cargar más",
+        "load_error": "No se pudo cargar",
+        "min_search": "Escribe al menos :min caracteres",
+        "max_reached": "Máximo :max",
+        "type_to_confirm": "Escribe «:text» para confirmar",
+        "action_error": "No se pudo completar la acción",
+        "sheet_height": "Altura del panel",
+        "characters": ":count de :max caracteres"
+    },
+    "en": {
+        "more": ":count more",
+        "undo": "Undo",
+        "retry": "Retry",
+        "select_all": "Select all",
+        "deselect_all": "Clear all",
+        "load_more": "Load more",
+        "load_error": "Could not load",
+        "min_search": "Type at least :min characters",
+        "max_reached": "Maximum :max",
+        "type_to_confirm": "Type «:text» to confirm",
+        "action_error": "The action could not be completed",
+        "sheet_height": "Panel height",
+        "characters": ":count of :max characters"
+    }
+}

@@ -1,0 +1,77 @@
+/**
+ * Colocación de paneles flotantes. Portado de kore-ui/resources/js/utils/floating.js.
+ */
+import { autoUpdate, computePosition, flip, offset, shift, type Placement } from '@floating-ui/dom';
+
+export interface FloatingOptions {
+    placement?: Placement;
+    offset?: number;
+    /** El panel mide lo mismo que su disparador. */
+    sameWidth?: boolean;
+    fixedWidth?: number;
+    /** El ancla ha dejado de pintarse (una pestaña que cambia, un acordeón que se cierra). */
+    onClose?: () => void;
+}
+
+export interface FloatingHandle {
+    update(): void;
+    stop(): void;
+}
+
+export function startFloating(reference: HTMLElement, floating: HTMLElement, opts: FloatingOptions = {}): FloatingHandle {
+    // El panel vive teleportado a <body>, fuera de cualquier contenedor con
+    // `data-kore-motion`: hereda aquí si se mueve o no de donde está su disparador.
+    const contexto = reference.closest<HTMLElement>('[data-kore-motion]');
+    if (contexto) floating.dataset.koreMotion = contexto.dataset.koreMotion;
+    else delete floating.dataset.koreMotion;
+
+    // La primera vez, la entrada ya ha empezado con la duración de siempre.
+    if (floating.dataset.koreMotion === 'off') {
+        floating.getAnimations?.().forEach((animacion) => animacion.finish());
+    }
+
+    floating.style.position = 'fixed';
+    // Invisible hasta tener coordenadas, para que no parpadee en la esquina.
+    floating.style.visibility = 'hidden';
+    if (opts.fixedWidth) floating.style.width = `${opts.fixedWidth}px`;
+
+    let positioned = false;
+    let closed = false;
+
+    const update = (): void => {
+        const anclaPerdida = !reference.isConnected || reference.getClientRects().length === 0;
+
+        // Solo tras haberse colocado una vez: antes no hay nada que cerrar.
+        if (positioned && !closed && anclaPerdida) {
+            closed = true;
+            floating.style.visibility = 'hidden';
+            opts.onClose?.();
+            return;
+        }
+
+        if (opts.sameWidth) floating.style.width = `${reference.getBoundingClientRect().width}px`;
+
+        void computePosition(reference, floating, {
+            placement: opts.placement ?? 'bottom-start',
+            middleware: [offset(opts.offset ?? 4), flip(), shift({ padding: 8 })],
+            strategy: 'fixed',
+        }).then(({ x, y }) => {
+            if (closed) return;
+            Object.assign(floating.style, { left: `${x}px`, top: `${y}px`, bottom: 'auto', right: 'auto' });
+            if (!positioned) {
+                floating.style.visibility = '';
+                positioned = true;
+            }
+        });
+    };
+
+    const cleanup = autoUpdate(reference, floating, update);
+
+    return {
+        update,
+        stop() {
+            closed = true;
+            cleanup();
+        },
+    };
+}

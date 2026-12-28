@@ -1,0 +1,3030 @@
+@theme inline {
+  --color-kore-primary: var(--kore-primary);
+  --color-kore-primary-fg: var(--kore-primary-fg);
+  --color-kore-secondary: var(--kore-secondary);
+  --color-kore-secondary-fg: var(--kore-secondary-fg);
+  --color-kore-accent: var(--kore-accent);
+  --color-kore-accent-fg: var(--kore-accent-fg);
+  --color-kore-destructive: var(--kore-destructive);
+  --color-kore-destructive-fg: var(--kore-destructive-fg);
+  --color-kore-destructive-text: var(--kore-destructive-text);
+  --color-kore-success: var(--kore-success);
+  --color-kore-success-fg: var(--kore-success-fg);
+  --color-kore-success-text: var(--kore-success-text);
+  --color-kore-warning: var(--kore-warning);
+  --color-kore-warning-fg: var(--kore-warning-fg);
+  --color-kore-warning-text: var(--kore-warning-text);
+  --color-kore-info: var(--kore-info);
+  --color-kore-info-fg: var(--kore-info-fg);
+  --color-kore-info-text: var(--kore-info-text);
+  --color-kore-primary-text: var(--kore-primary-text);
+  --color-kore-bg: var(--kore-bg);
+  --color-kore-fg: var(--kore-fg);
+  --color-kore-backdrop: var(--kore-backdrop);
+  --color-kore-muted: var(--kore-muted);
+  --color-kore-muted-fg: var(--kore-muted-fg);
+  --color-kore-border: var(--kore-border);
+  --color-kore-input: var(--kore-input);
+  --color-kore-ring: var(--kore-ring);
+  --color-kore-surface: var(--kore-surface);
+  --color-kore-surface-fg: var(--kore-surface-fg);
+  --color-kore-chart-1: var(--kore-chart-1);
+  --color-kore-chart-2: var(--kore-chart-2);
+  --color-kore-chart-3: var(--kore-chart-3);
+  --color-kore-chart-4: var(--kore-chart-4);
+  --color-kore-chart-5: var(--kore-chart-5);
+  --color-kore-chart-6: var(--kore-chart-6);
+  --color-kore-chart-7: var(--kore-chart-7);
+  --color-kore-chart-8: var(--kore-chart-8);
+
+  --color-kore-seq-1: var(--kore-seq-1);
+  --color-kore-seq-2: var(--kore-seq-2);
+  --color-kore-seq-3: var(--kore-seq-3);
+  --color-kore-seq-4: var(--kore-seq-4);
+  --color-kore-seq-5: var(--kore-seq-5);
+  --color-kore-seq-6: var(--kore-seq-6);
+  --color-kore-seq-7: var(--kore-seq-7);
+
+  --color-kore-ord-1: var(--kore-ord-1);
+  --color-kore-ord-2: var(--kore-ord-2);
+  --color-kore-ord-3: var(--kore-ord-3);
+  --color-kore-ord-4: var(--kore-ord-4);
+  --color-kore-ord-5: var(--kore-ord-5);
+  --color-kore-ord-6: var(--kore-ord-6);
+  --color-kore-ord-7: var(--kore-ord-7);
+  --radius-kore-sm: var(--kore-radius-sm);
+  --radius-kore-md: var(--kore-radius-md);
+  --radius-kore-lg: var(--kore-radius-lg);
+  --radius-kore-xl: var(--kore-radius-xl);
+
+  --color-kore-field: var(--kore-field);
+  --color-kore-input-hover: var(--kore-input-hover);
+
+  --shadow-kore-xs: var(--kore-shadow-xs);
+  --shadow-kore-sm: var(--kore-shadow-sm);
+  --shadow-kore-md: var(--kore-shadow-md);
+  --shadow-kore-lg: var(--kore-shadow-lg);
+  --shadow-kore-xl: var(--kore-shadow-xl);
+  --shadow-kore-solid: var(--kore-shadow-solid);
+
+  --ease-kore-out: var(--kore-ease-out);
+  --ease-kore-in: var(--kore-ease-in);
+  --ease-kore-in-out: var(--kore-ease-in-out);
+  --ease-kore-spring: var(--kore-spring-easing);
+}
+
+@layer base {
+  :root {
+    --kore-spring-easing: linear(
+      0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%,
+      0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%,
+      1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1
+    );
+    --kore-spring-duration: 500ms;
+    --kore-primary: oklch(0.55 0.25 250);
+    --kore-primary-fg: oklch(0.98 0 0);
+    /* Ver la nota de --kore-warning-text, más abajo: el mismo problema y la
+       misma solución, extendida al resto de la paleta. */
+    --kore-primary-text: oklch(0.47 0.25 250);
+    --kore-secondary: oklch(0.96 0.006 260);
+    --kore-secondary-fg: oklch(0.21 0.02 260);
+    --kore-accent: oklch(0.945 0.008 260);
+    --kore-accent-fg: oklch(0.21 0.02 260);
+    --kore-destructive: oklch(0.58 0.25 27);
+    --kore-destructive-fg: oklch(0.98 0 0);
+    --kore-destructive-text: oklch(0.45 0.25 27);
+    --kore-success: oklch(0.62 0.19 145);
+    --kore-success-fg: oklch(0.98 0 0);
+    --kore-success-text: oklch(0.47 0.19 145);
+    --kore-warning: oklch(0.75 0.18 85);
+    --kore-warning-fg: oklch(0.20 0 0);
+    /* Tono más oscuro para usar el color COMO TEXTO sobre fondos claros o
+       tintados (AA). El color base es demasiado claro para leerse encima de un
+       un fondo del mismo color al diez por ciento.
+
+       Esta nota estaba solo en `warning`, y el resto de la paleta se quedó sin
+       su token: medido en un navegador, `success` daba 3,01 e `info` 3,24 sobre
+       su propio fondo al diez por ciento —peor que el 2,07 del warning que
+       motivó este token—. Las luminosidades de abajo están calibradas midiendo,
+       no a ojo: cada una es la primera que pasa 4,5 sobre el fondo al 10 % y al
+       20 % (que es el que usan las iniciales del avatar). El método reproduce
+       exactamente el 0.52 que ya tenía `warning`.
+
+       3.0: un punto menos en los cinco. El fondo de página dejó de ser blanco
+       puro (0.985), y sobre él el tinte queda algo más oscuro: las iniciales
+       del avatar se quedaban en 4,45. */
+    --kore-warning-text: oklch(0.51 0.13 85);
+    --kore-info: oklch(0.62 0.15 250);
+    --kore-info-fg: oklch(0.98 0 0);
+    --kore-info-text: oklch(0.49 0.15 250);
+    /* Los neutros llevan un tinte: el mismo matiz del primario (260) con un croma
+       tan bajo que nadie lo ve como «azul», pero suficiente para que el gris deje
+       de ser el gris de fotocopia de un croma cero al lado de un primario
+       saturado. Solo cambia el croma: las luminosidades —y con ellas todos los
+       contrastes medidos más arriba— son las de siempre.
+
+       El fondo de página ya no es blanco puro: una superficie (tarjeta, tabla,
+       panel) tiene que poder separarse de él sin depender solo del borde. */
+    --kore-bg: oklch(0.985 0.002 260);
+    --kore-fg: oklch(0.17 0.012 260);
+    /* El velo que oscurece la página bajo un overlay. Token propio y NO
+       --kore-fg: el color de texto se invierte con el tema, así que en modo
+       oscuro el velo salía casi blanco e ILUMINABA la página en lugar de
+       atenuarla —el fondo quedaba más claro que el propio modal—. Un backdrop
+       oscurece en los dos temas por definición. */
+    --kore-backdrop: oklch(0.15 0 0);
+    --kore-muted: oklch(0.965 0.004 260);
+    /* 0.52 y no 0.55: sobre --kore-muted (no sobre blanco) el 0.55 se quedaba en
+       4,3. Con el fondo de página ya no blanco, el texto secundario se lee casi
+       siempre sobre un gris. */
+    --kore-muted-fg: oklch(0.52 0.014 260);
+    --kore-border: oklch(0.92 0.005 260);
+    /* El borde de un control es un punto más oscuro que el de una superficie: un
+       campo tiene que leerse como algo en lo que se escribe, no como una caja. */
+    --kore-input: oklch(0.885 0.007 260);
+    --kore-input-hover: oklch(0.80 0.012 260);
+    --kore-ring: oklch(0.55 0.25 250);
+    --kore-surface: oklch(1 0 0);
+    --kore-surface-fg: oklch(0.17 0.012 260);
+    /* El fondo de un campo. Token propio porque --kore-bg ya no vale: con la
+       página en gris muy claro, un campo dentro de una tarjeta blanca saldría
+       más oscuro que la tarjeta. */
+    --kore-field: oklch(1 0 0);
+    --kore-pin-shadow: rgb(0 0 0 / 0.10);
+
+    /* ── Elevación ───────────────────────────────────────────────────────────────
+       Cinco niveles, y cada sombra son DOS capas: una corta y nítida que pega el
+       elemento a su superficie, y una larga y difusa que dice a qué altura está.
+       Una sola capa es lo que hace que una sombra parezca un borrón gris.
+
+       El color no es negro: es el neutro tintado, mezclado con transparente. Una
+       sombra negra sobre un fondo con tinte lo ensucia.
+
+         xs  controles (campo, botón con borde)
+         sm  superficies en reposo (tarjeta, tabla)
+         md  superficies que responden (tarjeta enlazada al pasar, elemento arrastrado)
+         lg  paneles flotantes (menú, lista de un select, calendario, tooltip)
+         xl  lo que tapa la página (modal, drawer, spotlight) */
+    --kore-shadow-tint: oklch(0.25 0.04 260);
+    --kore-shadow-xs: 0 1px 2px 0 color-mix(in oklab, var(--kore-shadow-tint) 6%, transparent);
+    --kore-shadow-sm:
+      0 1px 2px 0 color-mix(in oklab, var(--kore-shadow-tint) 6%, transparent),
+      0 1px 3px 0 color-mix(in oklab, var(--kore-shadow-tint) 5%, transparent);
+    --kore-shadow-md:
+      0 2px 4px -1px color-mix(in oklab, var(--kore-shadow-tint) 6%, transparent),
+      0 6px 14px -3px color-mix(in oklab, var(--kore-shadow-tint) 9%, transparent);
+    --kore-shadow-lg:
+      0 3px 6px -2px color-mix(in oklab, var(--kore-shadow-tint) 6%, transparent),
+      0 14px 28px -6px color-mix(in oklab, var(--kore-shadow-tint) 14%, transparent);
+    --kore-shadow-xl:
+      0 8px 14px -6px color-mix(in oklab, var(--kore-shadow-tint) 8%, transparent),
+      0 28px 56px -12px color-mix(in oklab, var(--kore-shadow-tint) 24%, transparent);
+    /* El brillo de un píxel en el canto superior de un botón sólido. Es lo que
+       hace que se lea como una pieza con volumen y no como un rectángulo de color. */
+    --kore-shadow-solid:
+      inset 0 1px 0 0 oklch(1 0 0 / 0.16),
+      0 1px 2px 0 color-mix(in oklab, var(--kore-shadow-tint) 14%, transparent);
+
+    /* ── Movimiento ──────────────────────────────────────────────────────────────
+       Tres duraciones y nada más. Antes había seis repartidas por las plantillas
+       (75, 100, 150, 200, 300 y 500 ms) sin criterio de cuál iba dónde.
+
+         fast  lo que responde al puntero o al foco: color, borde, sombra, pulsación
+         base  lo que aparece o cambia de estado: paneles, interruptor, pestaña
+         slow  lo que desplaza contenido: modal, drawer, acordeón
+
+       TODO lo que se mueve en la librería lee estos tokens. Por eso apagar el
+       movimiento es poner tres variables a cero —ver `[data-kore-motion="off"]`—
+       y no una lista de excepciones que alguien olvidará ampliar. */
+    --kore-duration-fast: 120ms;
+    --kore-duration-base: 180ms;
+    --kore-duration-slow: 280ms;
+    /* Salida rápida y frenada larga: el elemento responde en el primer frame y
+       se asienta sin rebote. */
+    --kore-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --kore-ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --kore-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    /* Cuánto se encoge un botón al pulsarlo, y desde qué escala entra un panel. */
+    --kore-press-scale: 0.975;
+    --kore-pop-scale: 0.96;
+
+    /* La palomita y el guion de una casilla. Son `url()` porque una imagen de
+       fondo no puede leer un color de otro token: quien cambie
+       --kore-primary-fg cambia también estas dos. */
+    --kore-check-icon: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M4 8.4l2.6 2.6L12 5.4'/%3e%3c/svg%3e");
+    --kore-check-indeterminate-icon: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M4.5 8h7'/%3e%3c/svg%3e");
+
+    /* ── Altura de los controles ─────────────────────────────────────────────────
+       Un campo, un select y un botón del mismo tamaño miden lo mismo: es lo que
+       permite ponerlos en una fila sin que uno baile. La mayoría llega a esta
+       altura por su relleno; los que envuelven contenido de alto variable —el
+       campo de etiquetas, el select nativo— la toman de aquí como mínimo. */
+    --kore-control-sm: 1.875rem;
+    --kore-control-md: 2.375rem;
+    --kore-control-lg: 2.875rem;
+
+    /* ── Foco ─────────────────────────────────────────────────────────────────── */
+    --kore-ring-width: 2px;
+    --kore-ring-offset: 2px;
+    /* El halo de un campo enfocado: el color del anillo, muy diluido. */
+    --kore-ring-halo: color-mix(in oklab, var(--kore-ring) 22%, transparent);
+    --kore-ring-halo-destructive: color-mix(in oklab, var(--kore-destructive) 22%, transparent);
+
+    /* Paleta CATEGÓRICA de datos. No confundir con los tokens semánticos de arriba:
+       --kore-success significa "esto va bien". Si lo usas para la serie 2 de un gráfico,
+       le estás diciendo al lector que la serie 2 va bien. Los colores de estado están
+       reservados y no se reutilizan como "serie 4".
+
+       El ORDEN no es decorativo: es el mecanismo de seguridad frente al daltonismo. Se
+       derivó enumerando las 5.040 permutaciones posibles (con el azul de --kore-primary
+       fijo en el slot 1) y quedándose con la que maximiza el peor par ADYACENTE bajo
+       protanopia y deuteranopia. Peor par adyacente: ΔE 56.0 en claro, 49.2 en oscuro
+       (el mínimo exigible es 12). Los 8 pasan además la banda de luminosidad, el suelo
+       de croma y el contraste ≥ 3:1 contra su superficie.
+
+       Asignar SIEMPRE en orden, y nunca ciclar: la novena serie no existe, es "Otros".
+
+       ⚠️ En scatter/burbujas/small multiples cualquier par puede quedar adyacente, así
+       que hay que distinguir los 8 entre sí — y ahí la paleta solo aguanta 5 series
+       (blue, amber, teal, red, green). Con 6 o más, magenta y teal colapsan al mismo
+       color bajo deuteranopia (ΔE 2.4). */
+    --kore-chart-1: oklch(0.55 0.20 250);   /* azul    — el tono de --kore-primary */
+    --kore-chart-2: oklch(0.66 0.16 75);    /* ámbar */
+    --kore-chart-3: oklch(0.60 0.12 195);   /* teal */
+    --kore-chart-4: oklch(0.66 0.17 45);    /* naranja */
+    --kore-chart-5: oklch(0.62 0.20 345);   /* magenta */
+    --kore-chart-6: oklch(0.57 0.20 27);    /* rojo    — el tono de --kore-destructive */
+    --kore-chart-7: oklch(0.50 0.20 292);   /* violeta */
+    --kore-chart-8: oklch(0.55 0.14 150);   /* verde */
+
+    /* ── Rampa SECUENCIAL — para una MAGNITUD ────────────────────────────────────────
+       Un heatmap, un treemap: el color ES el valor.
+
+       Un solo tono, con la luminosidad y el croma subiendo a la vez. Un solo tono porque
+       el ojo ordena bien por claridad y fatal por matiz: un arcoíris (el «jet» de toda la
+       vida) obliga al lector a consultar la leyenda para CADA celda, y además inventa
+       fronteras donde el dato es continuo.
+
+       Siete escalones, y no más: por encima de siete el ojo deja de distinguirlos, y ya
+       no es una escala — es un degradado bonito.
+
+       ⚠️ El color se CUANTIZA, jamás se interpola en PHP. El servidor reparte el valor en
+       buckets y emite `data-bucket="4"`; el color lo pone el CSS. Así el gráfico sigue
+       repintándose solo al cambiar de tema, sin ejecutar una línea de JavaScript — que es
+       el invariante que ordena todo el módulo. Interpolar en el servidor lo rompería:
+       el color volvería a viajar como valor. */
+    --kore-seq-1: oklch(0.96 0.02 250);
+    --kore-seq-2: oklch(0.91 0.05 250);
+    --kore-seq-3: oklch(0.84 0.09 250);
+    --kore-seq-4: oklch(0.75 0.13 250);
+    --kore-seq-5: oklch(0.66 0.17 250);
+    --kore-seq-6: oklch(0.56 0.19 250);
+    --kore-seq-7: oklch(0.45 0.18 250);
+
+    /* ── Rampa ORDINAL — para un ORDEN ───────────────────────────────────────────────
+       Un embudo: las etapas van en fila, y cambiar el orden cambia el significado.
+
+       No es lo mismo que la secuencial, aunque se parezcan. Aquí **el color no codifica
+       el valor** —eso ya lo hace la geometría, el ancho del trapecio—: solo dice «esto va
+       en una secuencia». Por eso es más apagada y de otro tono: si un embudo y un heatmap
+       comparten página, no pueden leerse como la misma codificación.
+
+       Y por eso un embudo con la paleta CATEGÓRICA está mal: la categórica dice «estas
+       cosas son distintas», no «estas cosas van en este orden». */
+    --kore-ord-1: oklch(0.88 0.05 195);
+    --kore-ord-2: oklch(0.81 0.07 195);
+    --kore-ord-3: oklch(0.74 0.09 195);
+    --kore-ord-4: oklch(0.67 0.11 195);
+    --kore-ord-5: oklch(0.60 0.12 195);
+    --kore-ord-6: oklch(0.52 0.11 195);
+    --kore-ord-7: oklch(0.44 0.10 195);
+
+    /* sm: marcas pequeñas (casilla, chip de etiqueta) · md: controles ·
+       lg: superficies y paneles · xl: lo que tapa la página (modal, hoja). */
+    --kore-radius-sm: 0.25rem;
+    --kore-radius-md: 0.4375rem;
+    --kore-radius-lg: 0.625rem;
+    --kore-radius-xl: 0.875rem;
+
+    /* App shell. El ancho vive en una custom property (y no en clases de Tailwind)
+       porque el servidor lo decide leyendo la cookie: así el primer paint ya sale
+       correcto y Alpine solo cambia un atributo, sin salto de layout. */
+    --kore-sidebar-width: 16rem;
+    --kore-sidebar-width-collapsed: 4rem;
+    --kore-sidebar-duration: 200ms;
+    --kore-sidebar-accent-width: 3px;
+    --kore-navbar-height: 4rem;
+    --kore-sidebar-z: 40;
+    --kore-navbar-z: 30;
+    --kore-sidebar-backdrop-z: 39;
+  }
+
+  .dark, [data-theme="dark"] {
+    --kore-primary: oklch(0.70 0.20 250);
+    --kore-primary-fg: oklch(0.15 0 0);
+    /* En oscuro el color base ya se lee bien sobre su propio tinte (6,58
+       medido), así que el token existe por coherencia de la API y vale lo
+       mismo. */
+    --kore-primary-text: oklch(0.70 0.20 250);
+    --kore-secondary: oklch(0.25 0.01 260);
+    --kore-secondary-fg: oklch(0.92 0.005 260);
+    --kore-accent: oklch(0.27 0.012 260);
+    --kore-accent-fg: oklch(0.94 0.005 260);
+    --kore-destructive: oklch(0.55 0.25 27);
+    --kore-destructive-fg: oklch(0.98 0 0);
+    /* En oscuro hay que SUBIR la luminosidad, no bajarla: el fondo tintado es
+       oscuro. Medido: el color base daba 3,83. */
+    --kore-destructive-text: oklch(0.64 0.25 27);
+    --kore-success: oklch(0.58 0.19 145);
+    --kore-success-fg: oklch(0.98 0 0);
+    --kore-success-text: oklch(0.61 0.19 145);
+    --kore-warning: oklch(0.70 0.18 85);
+    --kore-warning-fg: oklch(0.20 0 0);
+    /* On dark surfaces the tinted bg is dark, so warning text must be lighter. */
+    --kore-warning-text: oklch(0.84 0.15 85);
+    --kore-info: oklch(0.58 0.15 250);
+    --kore-info-fg: oklch(0.98 0 0);
+    --kore-info-text: oklch(0.62 0.15 250);
+    --kore-bg: oklch(0.13 0.005 260);
+    --kore-fg: oklch(0.94 0.005 260);
+    /* Más oscuro que en claro, no más claro: la página ya es oscura y el velo
+       tiene que seguir separándola del overlay. */
+    --kore-backdrop: oklch(0.05 0 0);
+    --kore-muted: oklch(0.21 0.006 260);
+    --kore-muted-fg: oklch(0.68 0.012 260);
+    --kore-border: oklch(0.26 0.008 260);
+    --kore-input: oklch(0.31 0.01 260);
+    --kore-input-hover: oklch(0.42 0.014 260);
+    --kore-ring: oklch(0.70 0.20 250);
+    /* La luminosidad NO se toca: la paleta de gráficos de abajo está validada
+       contra esta superficie exacta. Solo gana el tinte. */
+    --kore-surface: oklch(0.17 0.006 260);
+    --kore-surface-fg: oklch(0.94 0.005 260);
+    /* En oscuro el campo se HUNDE en su superficie en vez de flotar sobre ella. */
+    --kore-field: oklch(0.145 0.005 260);
+    --kore-pin-shadow: rgb(0 0 0 / 0.55);
+
+    /* En oscuro una sombra apenas se ve —no hay luz que quitar—, así que la
+       altura la da sobre todo el borde. Las sombras siguen ahí, más densas y en
+       negro, para separar un panel flotante de lo que tiene debajo. */
+    --kore-shadow-tint: oklch(0 0 0);
+    --kore-shadow-xs: 0 1px 2px 0 oklch(0 0 0 / 0.30);
+    --kore-shadow-sm: 0 1px 2px 0 oklch(0 0 0 / 0.35), 0 1px 3px 0 oklch(0 0 0 / 0.25);
+    --kore-shadow-md: 0 2px 4px -1px oklch(0 0 0 / 0.35), 0 6px 14px -3px oklch(0 0 0 / 0.40);
+    --kore-shadow-lg: 0 3px 6px -2px oklch(0 0 0 / 0.40), 0 14px 28px -6px oklch(0 0 0 / 0.55);
+    --kore-shadow-xl: 0 8px 14px -6px oklch(0 0 0 / 0.45), 0 28px 56px -12px oklch(0 0 0 / 0.70);
+    --kore-shadow-solid: inset 0 1px 0 0 oklch(1 0 0 / 0.20), 0 1px 2px 0 oklch(0 0 0 / 0.40);
+    /* El primario en oscuro es claro y su texto, oscuro: la palomita blanca del
+       tema claro se quedaba sin contraste. */
+    --kore-check-icon: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='none' stroke='%23161616' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M4 8.4l2.6 2.6L12 5.4'/%3e%3c/svg%3e");
+    --kore-check-indeterminate-icon: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='none' stroke='%23161616' stroke-width='2' stroke-linecap='round' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M4.5 8h7'/%3e%3c/svg%3e");
+    --kore-ring-halo: color-mix(in oklab, var(--kore-ring) 30%, transparent);
+    --kore-ring-halo-destructive: color-mix(in oklab, var(--kore-destructive) 35%, transparent);
+
+    /* Los mismos 8 tonos, re-escalonados para la banda oscura (L 0.48–0.67). NO es la
+       paleta clara "aclarada": es una paleta SELECCIONADA y validada contra la superficie
+       oscura real (--kore-surface = oklch(0.17 0 0) = #0f0f0f). Los 8 pasan las cuatro
+       comprobaciones y el peor par adyacente da ΔE 49.2. */
+    --kore-chart-1: oklch(0.66 0.16 250);   /* azul */
+    --kore-chart-2: oklch(0.66 0.14 75);    /* ámbar */
+    --kore-chart-3: oklch(0.65 0.11 195);   /* teal */
+    --kore-chart-4: oklch(0.62 0.15 45);    /* naranja */
+    --kore-chart-5: oklch(0.66 0.17 345);   /* magenta */
+    --kore-chart-6: oklch(0.64 0.17 27);    /* rojo */
+    --kore-chart-7: oklch(0.63 0.17 292);   /* violeta */
+    --kore-chart-8: oklch(0.62 0.13 150);   /* verde */
+
+    /* Las rampas, INVERTIDAS en su recorrido de luminosidad — no «aclaradas».
+       En claro, el valor bajo es casi el papel y el alto es tinta oscura. En oscuro no se
+       puede hacer lo mismo: el valor bajo tiene que ser casi el fondo (oscuro) y el alto,
+       luminoso. Si se aclarara la rampa clara sin más, el valor MÁS BAJO sería el color
+       más llamativo de la pantalla y el heatmap se leería del revés. */
+    --kore-seq-1: oklch(0.28 0.04 250);
+    --kore-seq-2: oklch(0.36 0.07 250);
+    --kore-seq-3: oklch(0.45 0.11 250);
+    --kore-seq-4: oklch(0.54 0.14 250);
+    --kore-seq-5: oklch(0.63 0.16 250);
+    --kore-seq-6: oklch(0.73 0.15 250);
+    --kore-seq-7: oklch(0.83 0.12 250);
+
+    --kore-ord-1: oklch(0.38 0.05 195);
+    --kore-ord-2: oklch(0.45 0.07 195);
+    --kore-ord-3: oklch(0.52 0.09 195);
+    --kore-ord-4: oklch(0.59 0.10 195);
+    --kore-ord-5: oklch(0.66 0.11 195);
+    --kore-ord-6: oklch(0.73 0.10 195);
+    --kore-ord-7: oklch(0.80 0.09 195);
+  }
+}
+
+/* ==========================================================================
+   Fundamentos — las piezas de aspecto que comparten todos los componentes
+   ==========================================================================
+
+   Cada plantilla repetía por su cuenta la misma media docena de decisiones: cómo
+   se ve el foco, cuánto dura una transición, qué sombra lleva un panel. Repetidas
+   a mano en setenta archivos, habían dejado de ser la misma decisión: el foco era
+   `focus:` en unos y `focus-visible:` en otros, y había seis duraciones.
+
+   Ahora cada decisión vive UNA vez, aquí, y las plantillas la nombran. Cambiar
+   el aspecto de la librería es cambiar un token; y que dos componentes se vean
+   distinto ha dejado de ser posible por descuido.
+
+   Son `@utility` y no clases sueltas para que entren en la capa de utilidades de
+   Tailwind: así una clase que el consumidor pase por `class=""` sigue ganando.
+   ========================================================================== */
+
+/* ── Transiciones ─────────────────────────────────────────────────────────────
+   La lista de propiedades es explícita, y no `all`: con `all` también se anima
+   el `width` de un sidebar o el `height` de un acordeón que tienen su propia
+   transición, y las dos se pisan. */
+@utility kore-transition {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, scale, translate, rotate, transform, filter;
+  transition-duration: var(--kore-duration-fast);
+  transition-timing-function: var(--kore-ease-out);
+}
+
+@utility kore-transition-base {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, scale, translate, rotate, transform, filter;
+  transition-duration: var(--kore-duration-base);
+  transition-timing-function: var(--kore-ease-out);
+}
+
+@utility kore-transition-slow {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, scale, translate, rotate, transform, filter;
+  transition-duration: var(--kore-duration-slow);
+  transition-timing-function: var(--kore-ease-out);
+}
+
+/* Solo la duración y la curva, para acompañar a una `transition-[propiedad]` de
+   Tailwind: `transition-[grid-template-rows] kore-duration-slow`. */
+@utility kore-duration-fast {
+  transition-duration: var(--kore-duration-fast);
+  transition-timing-function: var(--kore-ease-out);
+}
+
+@utility kore-duration-base {
+  transition-duration: var(--kore-duration-base);
+  transition-timing-function: var(--kore-ease-out);
+}
+
+@utility kore-duration-slow {
+  transition-duration: var(--kore-duration-slow);
+  transition-timing-function: var(--kore-ease-out);
+}
+
+/* ── Foco ─────────────────────────────────────────────────────────────────────
+   `outline`, no `box-shadow`: el anillo de Tailwind es una sombra, y una sombra
+   desaparece en el modo de alto contraste de Windows —justo donde más falta
+   hace— y además le quita el sitio a la sombra de elevación del elemento.
+
+   Solo con `:focus-visible`: un clic de ratón no deja un anillo pintado. */
+@utility kore-focus {
+  outline: var(--kore-ring-width) solid transparent;
+  outline-offset: var(--kore-ring-offset);
+
+  &:focus-visible {
+    outline-color: var(--kore-ring);
+  }
+}
+
+/* Para lo que vive pegado a un borde (una fila de menú, una celda, una pestaña):
+   un anillo por fuera se recortaría con el `overflow` del contenedor. */
+@utility kore-focus-inset {
+  outline: var(--kore-ring-width) solid transparent;
+  outline-offset: calc(var(--kore-ring-width) * -1);
+
+  &:focus-visible {
+    outline-color: var(--kore-ring);
+  }
+}
+
+/* El mismo anillo cuando el foco lo tiene un hijo: la pista de un interruptor
+   cuya casilla nativa está oculta, por ejemplo. */
+@utility kore-focus-within {
+  outline: var(--kore-ring-width) solid transparent;
+  outline-offset: var(--kore-ring-offset);
+
+  &:has(:focus-visible) {
+    outline-color: var(--kore-ring);
+  }
+}
+
+/* ── Campo ────────────────────────────────────────────────────────────────────
+   El aspecto de TODO lo que se rellena: input, textarea, el disparador de un
+   select, el contenedor de un tag-input. Un solo sitio, para que un campo de
+   fecha y uno de texto no puedan diferir en un píxel de borde.
+
+   El foco de un campo no es un anillo separado: es el propio borde que toma el
+   color y un halo diluido alrededor. Con `:focus-within` sirve igual para el
+   `<input>` (que se contiene a sí mismo) y para un envoltorio con el input
+   dentro. */
+@utility kore-control {
+  background-color: var(--kore-field);
+  color: var(--kore-fg);
+  border: 1px solid var(--kore-input);
+  border-radius: var(--kore-radius-md);
+  box-shadow: var(--kore-shadow-xs);
+  outline: none;
+  transition-property: border-color, box-shadow, background-color, color;
+  transition-duration: var(--kore-duration-fast);
+  transition-timing-function: var(--kore-ease-out);
+
+  &::placeholder {
+    color: var(--kore-muted-fg);
+  }
+
+  &:hover {
+    border-color: var(--kore-input-hover);
+  }
+
+  &:focus-within {
+    border-color: var(--kore-ring);
+    box-shadow: 0 0 0 3px var(--kore-ring-halo);
+  }
+
+  /* Tres maneras de decir «inválido», porque no todos los campos son un
+     `<input>`: el atributo ARIA donde lo hay, y la clase para el disparador de
+     un select o el envoltorio de un campo compuesto. */
+  &:is([aria-invalid="true"], [data-invalid], .kore-invalid) {
+    border-color: var(--kore-destructive);
+  }
+
+  &:is([aria-invalid="true"], [data-invalid], .kore-invalid):focus-within {
+    box-shadow: 0 0 0 3px var(--kore-ring-halo-destructive);
+  }
+
+  &:is(:disabled, [data-disabled]) {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+    border-color: var(--kore-input);
+  }
+}
+
+/* ── Casilla y radio ──────────────────────────────────────────────────────────
+   La casilla nativa, redibujada. Vive aquí y no en la plantilla porque la usan
+   seis sitios además de `<x-kore::checkbox>` —la selección de filas de la
+   tabla, el árbol, el transfer— y cada uno la pintaba a su manera, o no la
+   pintaba: la de la tabla era la del navegador.
+
+   La palomita viaja en un token y no en una clase arbitraria de Tailwind: eran
+   700 bytes de SVG repetidos en el HTML de CADA casilla. */
+@utility kore-checkmark {
+  appearance: none;
+  flex-shrink: 0;
+  cursor: pointer;
+  border: 1px solid var(--kore-input);
+  border-radius: var(--kore-radius-sm);
+  background-color: var(--kore-field);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-shadow: var(--kore-shadow-xs);
+  outline: var(--kore-ring-width) solid transparent;
+  outline-offset: var(--kore-ring-offset);
+  transition-property: background-color, border-color, box-shadow, outline-color;
+  transition-duration: var(--kore-duration-fast);
+  transition-timing-function: var(--kore-ease-out);
+
+  &:hover {
+    border-color: var(--kore-input-hover);
+  }
+
+  &:focus-visible {
+    outline-color: var(--kore-ring);
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--kore-destructive);
+  }
+
+  &:checked,
+  &:indeterminate {
+    background-color: var(--kore-primary);
+    border-color: var(--kore-primary);
+    box-shadow: none;
+  }
+
+  &:checked {
+    background-image: var(--kore-check-icon);
+  }
+
+  &:indeterminate {
+    background-image: var(--kore-check-indeterminate-icon);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+/* El punto del radio es un degradado y no un borde grueso: con el borde, el
+   círculo de dentro cambiaba de tamaño según el del control y no se podía
+   animar. Así además toma el color de --kore-primary-fg sin token aparte. */
+@utility kore-radiomark {
+  appearance: none;
+  flex-shrink: 0;
+  cursor: pointer;
+  border: 1px solid var(--kore-input);
+  border-radius: 9999px;
+  background-color: var(--kore-field);
+  background-image: radial-gradient(circle, var(--kore-primary-fg) 0 34%, transparent 38%);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 0% 0%;
+  box-shadow: var(--kore-shadow-xs);
+  outline: var(--kore-ring-width) solid transparent;
+  outline-offset: var(--kore-ring-offset);
+  transition-property: background-color, background-size, border-color, box-shadow, outline-color;
+  transition-duration: var(--kore-duration-base);
+  transition-timing-function: var(--kore-ease-out);
+
+  &:hover {
+    border-color: var(--kore-input-hover);
+  }
+
+  &:focus-visible {
+    outline-color: var(--kore-ring);
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--kore-destructive);
+  }
+
+  &:checked {
+    background-color: var(--kore-primary);
+    border-color: var(--kore-primary);
+    background-size: 100% 100%;
+    box-shadow: none;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+/* ── Panel flotante ───────────────────────────────────────────────────────────
+   Menú, lista de un select, calendario, selector de hora o de color: lo que se
+   abre por encima de la página y se cierra al salir. */
+@utility kore-panel {
+  background-color: var(--kore-surface);
+  color: var(--kore-surface-fg);
+  border: 1px solid var(--kore-border);
+  border-radius: var(--kore-radius-lg);
+  box-shadow: var(--kore-shadow-lg);
+}
+
+/* La entrada y la salida de algo que Alpine muestra con `x-show`, SIN directivas
+   `x-transition`.
+
+   Cómo funciona. `x-show` solo pone y quita `display: none` en el `style` del
+   elemento. Con `transition-behavior: allow-discrete` el navegador mantiene el
+   elemento pintado mientras dura la transición de salida, y `@starting-style`
+   le da el estado desde el que entra. El selector de atributo es lo que
+   distingue «cerrándose» de «abierto» sin que nadie añada una clase.
+
+   Por qué así y no con `x-transition`. Eran seis atributos por panel —unos 540
+   bytes— que Alpine tenía que leer, registrar y ejecutar en cada uno. En una
+   tabla con un menú por fila eso era un décimo del HTML de la página.
+
+   Donde `allow-discrete` no exista, el panel aparece y desaparece sin fundido:
+   degradación aceptable, no un fallo.
+
+   `scale`, y no `transform: scale()`: los paneles flotantes se colocan con
+   `left`/`top`, pero el consumidor puede traer su propio `transform`. */
+@utility kore-pop {
+  transition-property: opacity, scale, display, overlay;
+  transition-duration: var(--kore-duration-base);
+  transition-timing-function: var(--kore-ease-out);
+  transition-behavior: allow-discrete;
+
+  @starting-style {
+    opacity: 0;
+    scale: var(--kore-pop-scale);
+  }
+
+  &[style*="display: none"] {
+    opacity: 0;
+    scale: var(--kore-pop-scale);
+    /* La salida es más corta que la entrada: lo que se va no tiene que
+       despedirse. */
+    transition-duration: var(--kore-duration-fast);
+    transition-timing-function: var(--kore-ease-in);
+    pointer-events: none;
+  }
+}
+
+/* Lo mismo, solo con opacidad: velos, avisos, lo que no debe cambiar de tamaño. */
+@utility kore-fade {
+  transition-property: opacity, display, overlay;
+  transition-duration: var(--kore-duration-base);
+  transition-timing-function: var(--kore-ease-out);
+  transition-behavior: allow-discrete;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  &[style*="display: none"] {
+    opacity: 0;
+    transition-duration: var(--kore-duration-fast);
+    transition-timing-function: var(--kore-ease-in);
+    pointer-events: none;
+  }
+}
+
+/* Entra bajando unos píxeles: avisos y paneles que se despliegan bajo su
+   disparador sin flotar (el panel de filtros de la tabla). */
+@utility kore-slide-down {
+  transition-property: opacity, translate, display, overlay;
+  transition-duration: var(--kore-duration-base);
+  transition-timing-function: var(--kore-ease-out);
+  transition-behavior: allow-discrete;
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 var(--kore-slide-offset, -0.375rem);
+  }
+
+  &[style*="display: none"] {
+    opacity: 0;
+    translate: 0 var(--kore-slide-offset, -0.375rem);
+    transition-duration: var(--kore-duration-fast);
+    transition-timing-function: var(--kore-ease-in);
+    pointer-events: none;
+  }
+}
+
+/* Un panel lateral que entra desde su borde. La dirección sale de
+   `--kore-drawer-from`: `100%` desde la derecha (por defecto), `-100%` desde la
+   izquierda. Sin opacidad: un panel que ocupa media pantalla y además se funde
+   se lee como un parpadeo. */
+@utility kore-drawer {
+  transition-property: translate, display, overlay;
+  transition-duration: var(--kore-duration-slow);
+  transition-timing-function: var(--kore-ease-out);
+  transition-behavior: allow-discrete;
+
+  @starting-style {
+    translate: var(--kore-drawer-from, 100%) 0;
+  }
+
+  &[style*="display: none"] {
+    translate: var(--kore-drawer-from, 100%) 0;
+    transition-duration: var(--kore-duration-base);
+    transition-timing-function: var(--kore-ease-in);
+    pointer-events: none;
+  }
+}
+
+/* ── Pulsación ────────────────────────────────────────────────────────────────
+   Lo que se pulsa cede un poco bajo el dedo. Es la respuesta más barata que
+   existe —una propiedad compuesta, sin layout— y la que más cambia la sensación
+   de un botón. */
+@utility kore-press {
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    scale: var(--kore-press-scale);
+  }
+}
+
+/* Una fila que se puede mover: sortable, order-list y repeater. Las tres
+   pintaban su propia caja —mismo borde, mismo fondo— y ninguna llevaba la
+   sombra corta de un campo, así que al lado de un input parecían de otro
+   sistema. */
+@utility kore-row {
+  background-color: var(--kore-surface);
+  border: 1px solid var(--kore-border);
+  border-radius: var(--kore-radius-md);
+  box-shadow: var(--kore-shadow-xs);
+  transition-property: border-color, box-shadow, background-color;
+  transition-duration: var(--kore-duration-fast);
+  transition-timing-function: var(--kore-ease-out);
+
+  &:hover {
+    border-color: var(--kore-input-hover);
+  }
+}
+
+/* El asa de arrastre. Un objetivo de 24 px (WCAG 2.5.8) con fondo al pasar, en
+   vez de un icono de 16 px suelto: se veía que era un icono, no que se podía
+   agarrar. */
+@utility kore-grip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline-start: -0.25rem;
+  color: var(--kore-muted-fg);
+  border-radius: var(--kore-radius-sm);
+  cursor: grab;
+  outline: var(--kore-ring-width) solid transparent;
+  outline-offset: 0;
+  transition-property: color, background-color, outline-color;
+  transition-duration: var(--kore-duration-fast);
+  transition-timing-function: var(--kore-ease-out);
+
+  &:hover {
+    color: var(--kore-fg);
+    background-color: var(--kore-muted);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline-color: var(--kore-ring);
+  }
+}
+
+/* ── Botón de barra de herramientas ───────────────────────────────────────────
+   Filtros, columnas, exportar, vistas: los botones que acompañan a un buscador
+   encima de una tabla. Había nueve escritos a mano en las plantillas del
+   datatable, con dos bordes y dos fondos distintos, y ninguno medía lo mismo
+   que el buscador que tenía al lado. Miden lo que un control pequeño. */
+@utility kore-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: var(--kore-control-sm);
+  padding: 0 0.625rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--kore-fg);
+  background-color: var(--kore-field);
+  border: 1px solid var(--kore-input);
+  border-radius: var(--kore-radius-md);
+  box-shadow: var(--kore-shadow-xs);
+  outline: var(--kore-ring-width) solid transparent;
+  outline-offset: var(--kore-ring-offset);
+  transition-property: color, background-color, border-color, box-shadow, outline-color, scale;
+  transition-duration: var(--kore-duration-fast);
+  transition-timing-function: var(--kore-ease-out);
+
+  &:hover {
+    background-color: var(--kore-muted);
+    border-color: var(--kore-input-hover);
+  }
+
+  &:focus-visible {
+    outline-color: var(--kore-ring);
+  }
+
+  &:active {
+    scale: var(--kore-press-scale);
+  }
+
+  /* Un menú abierto deja su disparador marcado. */
+  &[aria-expanded="true"] {
+    background-color: var(--kore-muted);
+    border-color: var(--kore-input-hover);
+  }
+
+  & > svg {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex-shrink: 0;
+    color: var(--kore-muted-fg);
+  }
+}
+
+/* ── Fila interactiva ─────────────────────────────────────────────────────────
+   Una opción de menú, de select, de spotlight: lo que se recorre con las flechas. */
+@utility kore-option {
+  border-radius: var(--kore-radius-sm);
+  outline: none;
+  transition-property: background-color, color;
+  transition-duration: var(--kore-duration-fast);
+  transition-timing-function: var(--kore-ease-out);
+}
+
+/* ==========================================================================
+   Sin movimiento
+   ==========================================================================
+
+   Tres maneras de apagarlo, y las tres son la misma: poner los tokens a cero.
+
+     1. `'motion' => false` en `config/kore-ui.php` → toda la aplicación.
+     2. `data-kore-motion="off"` en cualquier contenedor → todo lo de dentro.
+     3. `:animated="false"` en un componente → ese componente y su panel.
+
+   Y una cuarta que no decide el desarrollador: `prefers-reduced-motion`, más
+   abajo.
+
+   El spinner NO se apaga —ver la nota del bloque de reduced motion—: es la única
+   señal de que algo está pasando.
+   ========================================================================== */
+/* La segunda línea cubre los componentes cuya raíz no recibe los atributos de
+   la etiqueta —un campo, un interruptor, una casilla: ahí van al `<input>`—.
+   Sin ella, `:animated="false"` en un toggle apagaba la casilla oculta y dejaba
+   moviéndose la pista, que es lo único que se ve. */
+[data-kore-motion="off"],
+:where(.kore-field, .kore-toggle, .kore-checkbox, .kore-radio):has([data-kore-motion="off"]) {
+  --kore-duration-fast: 0ms;
+  --kore-duration-base: 0ms;
+  --kore-duration-slow: 0ms;
+  --kore-spring-duration: 0ms;
+  --kore-spring-easing: linear;
+  --kore-sidebar-duration: 0ms;
+  --kore-chart-tween: 0ms;
+  --kore-press-scale: 1;
+  --kore-pop-scale: 1;
+}
+
+[data-kore-motion="off"] :is(.kore-anim-suave, .kore-progress-animated, .kore-progress-indeterminate),
+[data-kore-motion="off"]:is(.kore-anim-suave, .kore-progress-animated, .kore-progress-indeterminate),
+[data-kore-motion="off"] .kore-skeleton-shimmer::after,
+[data-kore-motion="off"].kore-skeleton-shimmer::after {
+  animation: none !important;
+}
+
+/* Hide scrollbars while keeping the element scrollable (e.g. preset/pill rails) */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Toast progress bar animation */
+@keyframes kore-toast-countdown {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+.kore-toast-progress {
+  animation: kore-toast-countdown var(--kore-toast-duration, 5s) linear forwards;
+  animation-play-state: running;
+}
+
+.kore-toast:hover .kore-toast-progress {
+  animation-play-state: paused;
+}
+
+/* Toast enter/leave transitions use spring easing */
+.kore-toast {
+  transition:
+    transform var(--kore-spring-duration) var(--kore-spring-easing),
+    opacity var(--kore-spring-duration) var(--kore-spring-easing);
+}
+
+/* Toast icon crossfade during resolve */
+.kore-toast-icon {
+  transition: opacity var(--kore-duration-base) var(--kore-ease-out), transform var(--kore-duration-base) var(--kore-ease-out);
+}
+
+.kore-toast[data-resolving="true"] .kore-toast-icon {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+/* Range slider */
+.kore-range-input {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+    width: 100%;
+    height: var(--kore-thumb-size, 18px);
+    margin: 0;
+    padding: 0;
+}
+.kore-range-input::-webkit-slider-runnable-track {
+    height: var(--kore-track-height, 8px);
+    background: transparent;
+    border-radius: 9999px;
+}
+.kore-range-input::-moz-range-track {
+    height: var(--kore-track-height, 8px);
+    background: transparent;
+    border-radius: 9999px;
+}
+.kore-range-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: var(--kore-thumb-size, 18px);
+    height: var(--kore-thumb-size, 18px);
+    border-radius: 50%;
+    background: var(--kore-primary);
+    border: 2px solid var(--kore-bg);
+    box-shadow: var(--kore-shadow-sm);
+    margin-top: calc((var(--kore-track-height, 8px) - var(--kore-thumb-size, 18px)) / 2);
+    transition: transform var(--kore-duration-fast) var(--kore-ease-out);
+}
+.kore-range-input::-moz-range-thumb {
+    width: var(--kore-thumb-size, 18px);
+    height: var(--kore-thumb-size, 18px);
+    border-radius: 50%;
+    background: var(--kore-primary);
+    border: 2px solid var(--kore-bg);
+    box-shadow: var(--kore-shadow-sm);
+    transition: transform var(--kore-duration-fast) var(--kore-ease-out);
+}
+.kore-range-input:hover::-webkit-slider-thumb { transform: scale(1.15); }
+.kore-range-input:hover::-moz-range-thumb { transform: scale(1.15); }
+.kore-range-input:focus::-webkit-slider-thumb {
+    box-shadow: 0 0 0 var(--kore-ring-width) var(--kore-ring);
+}
+.kore-range-input:focus::-moz-range-thumb {
+    box-shadow: 0 0 0 var(--kore-ring-width) var(--kore-ring);
+}
+.kore-range-input:disabled { opacity: 0.5; cursor: not-allowed; }
+.kore-range-input:disabled::-webkit-slider-thumb { transform: none; }
+.kore-range-input:disabled::-moz-range-thumb { transform: none; }
+
+/* Progress bar — striped */
+.kore-progress-striped {
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.15) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.15) 50%,
+    rgba(255, 255, 255, 0.15) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 1rem 1rem;
+}
+
+.kore-progress-animated {
+  animation: kore-progress-stripes 1s linear infinite;
+}
+
+@keyframes kore-progress-stripes {
+  from { background-position: 1rem 0; }
+  to   { background-position: 0 0; }
+}
+
+.kore-progress-indeterminate {
+  width: 50% !important;
+  animation: kore-progress-indeterminate 1.5s ease-in-out infinite;
+}
+
+@keyframes kore-progress-indeterminate {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+/* Skeleton shimmer */
+@keyframes kore-skeleton-shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.kore-skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(1 0 0 / 0.08) 20%,
+    oklch(1 0 0 / 0.15) 50%,
+    oklch(1 0 0 / 0.08) 80%,
+    transparent 100%
+  );
+  animation: kore-skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+.dark .kore-skeleton-shimmer::after,
+[data-theme="dark"] .kore-skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(1 0 0 / 0.04) 20%,
+    oklch(1 0 0 / 0.08) 50%,
+    oklch(1 0 0 / 0.04) 80%,
+    transparent 100%
+  );
+}
+
+/* Timeline — right variant */
+.kore-timeline-right > .kore-timeline-item {
+  flex-direction: row-reverse;
+}
+.kore-timeline-right > .kore-timeline-item .kore-timeline-content {
+  text-align: right;
+}
+.kore-timeline-right > .kore-timeline-item .kore-timeline-connector {
+  left: auto;
+  right: 15px;
+}
+
+/* Timeline — alternate variant: marker always centered, content alternates sides */
+.kore-timeline-alternate > .kore-timeline-item .kore-timeline-spacer {
+  display: block;
+}
+
+/* Connector line centered */
+.kore-timeline-alternate > .kore-timeline-item .kore-timeline-connector {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Marker centered */
+.kore-timeline-alternate > .kore-timeline-item .kore-timeline-marker {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* Even items: content goes to the left via order swap */
+.kore-timeline-alternate > .kore-timeline-item:nth-child(even) .kore-timeline-content {
+  order: -1;
+  text-align: right;
+}
+
+/* Even items: spacer goes to the right */
+.kore-timeline-alternate > .kore-timeline-item:nth-child(even) .kore-timeline-spacer {
+  order: 1;
+}
+
+/* Hide connector on last item */
+.kore-timeline-item:last-child > .kore-timeline-connector {
+  display: none;
+}
+
+/* Pestañas — el indicador que se desliza.
+
+   Un solo elemento para todas las pestañas. Su posición y su tamaño llegan en
+   cuatro variables que escribe `KoreTab`; aquí se decide qué forma tiene según
+   la variante, y la transición. Hasta que no se ha medido por primera vez
+   (`data-ready`) no se ve ni se anima, para que no entre deslizándose desde la
+   esquina al cargar la página. */
+.kore-tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--kore-tab-w, 0);
+  height: var(--kore-tab-h, 0);
+  translate: var(--kore-tab-x, 0) var(--kore-tab-y, 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kore-tab-indicator[data-ready] {
+  opacity: 1;
+  transition-property: translate, width, height;
+  transition-duration: var(--kore-duration-base);
+  transition-timing-function: var(--kore-ease-out);
+}
+
+/* Línea: un trazo de dos píxeles bajo la pestaña (o a su lado, en vertical). */
+.kore-tab-indicator[data-variant="line"] {
+  background-color: var(--kore-primary);
+  border-radius: 9999px;
+}
+
+.kore-tab-indicator[data-variant="line"][data-orientation="horizontal"] {
+  top: auto;
+  bottom: 0;
+  height: 2px;
+  translate: var(--kore-tab-x, 0) 0;
+}
+
+.kore-tab-indicator[data-variant="line"][data-orientation="vertical"] {
+  width: 2px;
+  translate: 0 var(--kore-tab-y, 0);
+}
+
+/* Píldora: la superficie que se mueve por dentro del carril. */
+.kore-tab-indicator[data-variant="pill"] {
+  background-color: var(--kore-surface);
+  border-radius: var(--kore-radius-md);
+  box-shadow: var(--kore-shadow-sm), 0 0 0 1px color-mix(in oklab, var(--kore-border) 70%, transparent);
+}
+
+/* Carousel — track touch behavior */
+[x-data*="KoreCarousel"] [x-ref="track"] {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+/* Splitter — gutter active state */
+[data-splitter-panel] {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ==========================================================================
+   App Shell — layout
+   ==========================================================================
+
+   Todo el layout se deriva de atributos `data-*` que ESTAMPA EL SERVIDOR leyendo
+   la cookie. Alpine solo cambia esos atributos; nunca calcula anchos. Por eso el
+   primer paint ya sale correcto, la transición es CSS pura, y el shell sigue
+   siendo usable aunque el JS no cargue nunca.
+
+   Hay DOS ejes de anchura, y es deliberado:
+     --kore-sidebar-current  → lo ancho que se VE el sidebar
+     --kore-shell-left/right → el espacio que el contenido RESERVA
+   En modo rail divergen: el sidebar se expande por encima del contenido sin
+   desplazarlo. Con una sola variable, rail sería imposible.
+   ========================================================================== */
+
+[data-kore-shell] {
+  --kore-shell-left: 0px;
+  --kore-shell-right: 0px;
+  position: relative;
+  min-height: 100dvh;
+}
+
+/* Espacio reservado para el contenido, según el estado de cada sidebar. */
+[data-kore-shell][data-sidebar-left="expanded"] { --kore-shell-left: var(--kore-sidebar-width); }
+[data-kore-shell][data-sidebar-left="collapsed"] { --kore-shell-left: var(--kore-sidebar-width-collapsed); }
+[data-kore-shell][data-sidebar-right="expanded"] { --kore-shell-right: var(--kore-sidebar-width); }
+[data-kore-shell][data-sidebar-right="collapsed"] { --kore-shell-right: var(--kore-sidebar-width-collapsed); }
+
+/* Rail: el contenido reserva SIEMPRE el ancho colapsado, aunque el sidebar se
+   expanda al hover. Ese es justamente el punto del modo rail. */
+[data-kore-shell][data-sidebar-left="rail"] { --kore-shell-left: var(--kore-sidebar-width-collapsed); }
+[data-kore-shell][data-sidebar-right="rail"] { --kore-shell-right: var(--kore-sidebar-width-collapsed); }
+
+.kore-shell-main {
+  padding-left: var(--kore-shell-left);
+  padding-right: var(--kore-shell-right);
+  transition: padding var(--kore-sidebar-duration) var(--kore-ease-out);
+  /* Contiene los z-index de dentro del contenido (p.ej. el overlay de carga del
+     datatable, z-30) para que no puedan taparle el chrome al shell. */
+  isolation: isolate;
+}
+
+/* --- Sidebar --- */
+
+.kore-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: var(--kore-sidebar-z);
+  display: flex;
+  flex-direction: column;
+  width: var(--kore-sidebar-current);
+  overflow-x: hidden;
+  background-color: var(--kore-surface);
+  transition:
+    width var(--kore-sidebar-duration) var(--kore-ease-out),
+    transform var(--kore-sidebar-duration) var(--kore-ease-out);
+}
+
+[data-kore-sidebar] { --kore-sidebar-current: var(--kore-sidebar-width); }
+[data-kore-sidebar="collapsed"] { --kore-sidebar-current: var(--kore-sidebar-width-collapsed); }
+
+[data-kore-sidebar][data-placement="left"] {
+  left: 0;
+  border-right: 1px solid var(--kore-border);
+}
+
+[data-kore-sidebar][data-placement="right"] {
+  right: 0;
+  border-left: 1px solid var(--kore-border);
+}
+
+/* --- Etiquetas y marca ---
+
+   La visibilidad NO se decide con selectores descendentes, sino con dos variables
+   heredadas que cada contexto redefine. Es deliberado: con selectores, la regla de
+   "colapsado" acumulaba una especificidad enorme por los :not() encadenados y ganaba
+   siempre — hasta dentro de un flyout o de un drawer móvil, donde el sidebar SÍ es
+   ancho. Con variables, quien manda es el ancestro más cercano que las declare, sin
+   guerras de especificidad. */
+
+[data-kore-sidebar] {
+  --kore-label-opacity: 1;
+  --kore-label-display: block;
+  --kore-label-max: var(--kore-sidebar-width);
+  --kore-group-rows: 1fr;
+  --kore-group-visibility: visible;
+  --kore-mini-display: none;   /* la marca compacta solo existe en modo iconos */
+
+  /* Geometría de la fila. En modo iconos el hueco entre icono y texto y el padding
+     lateral tienen que desaparecer: si no, el icono queda empujado contra el borde
+     izquierdo en vez de centrado en la columna. */
+  --kore-item-justify: flex-start;
+  --kore-item-gap: 0.75rem;
+  --kore-item-px: 0.75rem;
+}
+
+[data-kore-sidebar="collapsed"] {
+  --kore-label-opacity: 0;
+  --kore-label-display: none;
+  --kore-label-max: 0px;
+  --kore-group-rows: 0fr;
+  --kore-group-visibility: hidden;
+  --kore-mini-display: block;
+
+  --kore-item-justify: center;
+  --kore-item-gap: 0;
+  --kore-item-px: 0;
+}
+
+/* Rail / expand-on-hover: el sidebar se ensancha y vuelven las etiquetas. `focus-within`
+   es obligatorio, no un extra: sin él, quien navegue con Tab no ve dónde está. */
+[data-kore-sidebar][data-hover-expand="true"]:hover,
+[data-kore-sidebar][data-hover-expand="true"]:focus-within {
+  --kore-sidebar-current: var(--kore-sidebar-width);
+  --kore-label-opacity: 1;
+  --kore-label-display: block;
+  --kore-label-max: var(--kore-sidebar-width);
+  --kore-group-rows: 1fr;
+  --kore-group-visibility: visible;
+  --kore-mini-display: none;
+  --kore-item-justify: flex-start;
+  --kore-item-gap: 0.75rem;
+  --kore-item-px: 0.75rem;
+  box-shadow: 0 0 0 1px var(--kore-border), 0 10px 30px -10px var(--kore-pin-shadow);
+}
+
+/* La etiqueta hace DOS cosas al colapsar, y las dos hacen falta:
+
+   1. `max-width` la encoge de forma progresiva, de modo que va cediendo su espacio
+      mientras el sidebar se estrecha y el icono se desliza hacia el centro. Sin esto, la
+      etiqueta conservaba su hueco (invisible, pero presente) durante toda la animación y
+      el icono saltaba al centro de golpe justo al final.
+
+   2. `display: none` la saca del flujo AL TERMINAR (de ahí `allow-discrete`). Hace falta
+      porque un flex item de ancho cero sigue participando en el reparto del espacio, y el
+      icono nunca acababa exactamente en el eje de la columna.
+
+   Donde `allow-discrete` no esté soportado, la etiqueta simplemente desaparece sin el
+   último fundido: degradación aceptable, no un fallo. */
+.kore-sidebar-label {
+  display: var(--kore-label-display);
+  opacity: var(--kore-label-opacity);
+  max-width: var(--kore-label-max);
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    opacity calc(var(--kore-sidebar-duration) / 2) var(--kore-ease-out),
+    max-width var(--kore-sidebar-duration) var(--kore-ease-out),
+    display var(--kore-sidebar-duration) allow-discrete;
+}
+
+/* Contrapartida de .kore-sidebar-label: se ve SOLO en modo iconos. Sirve para dar un
+   logotipo compacto (o unas iniciales) cuando el nombre completo ya no cabe. */
+.kore-sidebar-mini {
+  display: var(--kore-mini-display);
+}
+
+/* Título de sección ("GESTIÓN", "CONFIGURACIÓN").
+
+   No basta con esconder el texto: la fila entera tiene que perder su ALTURA, o al colapsar
+   desaparecería de golpe y todo lo que hay debajo pegaría un salto hacia arriba. Se anima
+   con el truco de grid-template-rows 1fr→0fr, el mismo que usan los sub-menús, que es la
+   única forma de transicionar a "altura automática" en CSS.
+
+   La `visibility` saca el contenido del orden de tabulación una vez encogido (un botón de
+   grupo colapsable seguiría siendo alcanzable con Tab, invisible pero enfocable), y su
+   `transition-delay` la retrasa hasta el final de la animación para no cortarla en seco. */
+.kore-sidebar-group-header {
+  display: grid;
+  grid-template-rows: var(--kore-group-rows);
+  transition: grid-template-rows var(--kore-sidebar-duration) var(--kore-ease-out);
+}
+
+.kore-sidebar-group-header > * {
+  overflow: hidden;
+  visibility: var(--kore-group-visibility);
+  transition: visibility 0s linear var(--kore-sidebar-duration);
+}
+
+/* Badges anclados al icono. El `box-shadow` hace de recorte contra el icono (y contra el
+   fondo del item activo) sin necesidad de un elemento extra. */
+.kore-sidebar-count,
+.kore-sidebar-dot {
+  position: absolute;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 2px var(--kore-surface);
+}
+
+/* El punto (variante `dot`) se ve SIEMPRE: es un aviso de "hay algo", y sigue teniendo
+   sentido con el sidebar ancho, donde no hay ninguna píldora que lo sustituya. */
+.kore-sidebar-dot {
+  display: block;
+  inset-block-start: -0.125rem;
+  inset-inline-end: -0.125rem;
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+/* El contador, en cambio, solo existe en modo iconos: con el sidebar ancho ese número ya
+   lo lleva la píldora del final de la fila. Comparte la variable de la marca compacta, así
+   que aparece exactamente cuando la etiqueta desaparece. */
+.kore-sidebar-count {
+  display: var(--kore-mini-display);
+  inset-block-start: -0.375rem;
+  inset-inline-end: -0.5rem;
+  min-width: 1rem;
+  padding-inline: 0.1875rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1rem;
+  text-align: center;
+  white-space: nowrap;   /* "99+" no parte en dos líneas */
+}
+
+/* Un badge que no cabe ni acortado (un texto largo) se degrada a punto: al menos queda
+   constancia de que ese item tiene algo que decir. */
+.kore-sidebar-count:empty {
+  inset-block-start: -0.125rem;
+  inset-inline-end: -0.125rem;
+  min-width: 0.625rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  padding: 0;
+}
+
+/* La fila de un item (y la cabecera). Al colapsar, el contenido se centra y se van el
+   hueco y el padding lateral, así que el icono queda en el eje de la columna. */
+.kore-sidebar-link,
+.kore-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: var(--kore-item-justify);
+  gap: var(--kore-item-gap);
+  padding-inline: var(--kore-item-px);
+  transition:
+    gap var(--kore-sidebar-duration) var(--kore-ease-out),
+    padding-inline var(--kore-sidebar-duration) var(--kore-ease-out);
+}
+
+/* El backdrop del drawer móvil solo existe por debajo del breakpoint. */
+.kore-sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--kore-sidebar-backdrop-z);
+  display: none;
+  /* El mismo token que el overlay manager y el spotlight: los tres velos de la
+     librería se cambian en un solo sitio. Era un negro fijo escrito aquí. */
+  background-color: color-mix(in oklab, var(--kore-backdrop) 40%, transparent);
+  opacity: 0;
+  transition: opacity var(--kore-sidebar-duration) var(--kore-ease-out);
+}
+
+/* --- Móvil: el sidebar pasa a ser un drawer ---
+
+   Se resuelve con media queries ESTÁTICAS, no con matchMedia: así el layout es
+   correcto en el primer paint y en cada resize, sin depender del JS. El
+   matchMedia del store queda solo para el comportamiento (auto-cerrar, scroll-lock).
+
+   Hay un bloque por breakpoint porque `breakpoint` es configurable por sidebar y
+   CSS no permite media queries con variables. */
+
+/* Un drawer SIEMPRE se abre a ancho completo y con etiquetas, aunque el sidebar
+   estuviera colapsado en escritorio: un panel a pantalla completa mostrando solo
+   iconos no tiene ningún sentido, y era justo lo que pasaba.
+
+   Los `:hover` / `:focus-within` del selector no son decorativos: están para ganarle en
+   especificidad a las reglas de rail / expand-on-hover, que si no seguirían mandando. */
+
+@media (max-width: 639.98px) {
+  [data-kore-shell][data-breakpoint="sm"] { --kore-shell-left: 0px; --kore-shell-right: 0px; }
+
+  [data-kore-sidebar][data-breakpoint="sm"],
+  [data-kore-sidebar][data-breakpoint="sm"]:hover,
+  [data-kore-sidebar][data-breakpoint="sm"]:focus-within {
+    --kore-sidebar-current: var(--kore-sidebar-width);
+    --kore-label-opacity: 1;
+    --kore-label-display: block;
+  --kore-label-max: var(--kore-sidebar-width);
+  --kore-group-rows: 1fr;
+  --kore-group-visibility: visible;
+    --kore-mini-display: none;
+    --kore-item-justify: flex-start;
+    --kore-item-gap: 0.75rem;
+    --kore-item-px: 0.75rem;
+    box-shadow: none;
+  }
+
+  [data-kore-sidebar][data-breakpoint="sm"][data-placement="left"] { transform: translateX(-100%); }
+  [data-kore-sidebar][data-breakpoint="sm"][data-placement="right"] { transform: translateX(100%); }
+  [data-kore-sidebar][data-breakpoint="sm"][data-open="true"] { transform: translateX(0); }
+  [data-kore-sidebar][data-breakpoint="sm"][data-open="true"] ~ .kore-sidebar-backdrop { display: block; opacity: 1; }
+  [data-kore-sidebar][data-breakpoint="sm"] .kore-sidebar-close { display: inline-flex; }
+}
+
+@media (max-width: 767.98px) {
+  [data-kore-shell][data-breakpoint="md"] { --kore-shell-left: 0px; --kore-shell-right: 0px; }
+
+  [data-kore-sidebar][data-breakpoint="md"],
+  [data-kore-sidebar][data-breakpoint="md"]:hover,
+  [data-kore-sidebar][data-breakpoint="md"]:focus-within {
+    --kore-sidebar-current: var(--kore-sidebar-width);
+    --kore-label-opacity: 1;
+    --kore-label-display: block;
+  --kore-label-max: var(--kore-sidebar-width);
+  --kore-group-rows: 1fr;
+  --kore-group-visibility: visible;
+    --kore-mini-display: none;
+    --kore-item-justify: flex-start;
+    --kore-item-gap: 0.75rem;
+    --kore-item-px: 0.75rem;
+    box-shadow: none;
+  }
+
+  [data-kore-sidebar][data-breakpoint="md"][data-placement="left"] { transform: translateX(-100%); }
+  [data-kore-sidebar][data-breakpoint="md"][data-placement="right"] { transform: translateX(100%); }
+  [data-kore-sidebar][data-breakpoint="md"][data-open="true"] { transform: translateX(0); }
+  [data-kore-sidebar][data-breakpoint="md"][data-open="true"] ~ .kore-sidebar-backdrop { display: block; opacity: 1; }
+  [data-kore-sidebar][data-breakpoint="md"] .kore-sidebar-close { display: inline-flex; }
+}
+
+@media (max-width: 1023.98px) {
+  [data-kore-shell][data-breakpoint="lg"] { --kore-shell-left: 0px; --kore-shell-right: 0px; }
+
+  [data-kore-sidebar][data-breakpoint="lg"],
+  [data-kore-sidebar][data-breakpoint="lg"]:hover,
+  [data-kore-sidebar][data-breakpoint="lg"]:focus-within {
+    --kore-sidebar-current: var(--kore-sidebar-width);
+    --kore-label-opacity: 1;
+    --kore-label-display: block;
+  --kore-label-max: var(--kore-sidebar-width);
+  --kore-group-rows: 1fr;
+  --kore-group-visibility: visible;
+    --kore-mini-display: none;
+    --kore-item-justify: flex-start;
+    --kore-item-gap: 0.75rem;
+    --kore-item-px: 0.75rem;
+    box-shadow: none;
+  }
+
+  [data-kore-sidebar][data-breakpoint="lg"][data-placement="left"] { transform: translateX(-100%); }
+  [data-kore-sidebar][data-breakpoint="lg"][data-placement="right"] { transform: translateX(100%); }
+  [data-kore-sidebar][data-breakpoint="lg"][data-open="true"] { transform: translateX(0); }
+  [data-kore-sidebar][data-breakpoint="lg"][data-open="true"] ~ .kore-sidebar-backdrop { display: block; opacity: 1; }
+  [data-kore-sidebar][data-breakpoint="lg"] .kore-sidebar-close { display: inline-flex; }
+}
+
+@media (max-width: 1279.98px) {
+  [data-kore-shell][data-breakpoint="xl"] { --kore-shell-left: 0px; --kore-shell-right: 0px; }
+
+  [data-kore-sidebar][data-breakpoint="xl"],
+  [data-kore-sidebar][data-breakpoint="xl"]:hover,
+  [data-kore-sidebar][data-breakpoint="xl"]:focus-within {
+    --kore-sidebar-current: var(--kore-sidebar-width);
+    --kore-label-opacity: 1;
+    --kore-label-display: block;
+  --kore-label-max: var(--kore-sidebar-width);
+  --kore-group-rows: 1fr;
+  --kore-group-visibility: visible;
+    --kore-mini-display: none;
+    --kore-item-justify: flex-start;
+    --kore-item-gap: 0.75rem;
+    --kore-item-px: 0.75rem;
+    box-shadow: none;
+  }
+
+  [data-kore-sidebar][data-breakpoint="xl"][data-placement="left"] { transform: translateX(-100%); }
+  [data-kore-sidebar][data-breakpoint="xl"][data-placement="right"] { transform: translateX(100%); }
+  [data-kore-sidebar][data-breakpoint="xl"][data-open="true"] { transform: translateX(0); }
+  [data-kore-sidebar][data-breakpoint="xl"][data-open="true"] ~ .kore-sidebar-backdrop { display: block; opacity: 1; }
+  [data-kore-sidebar][data-breakpoint="xl"] .kore-sidebar-close { display: inline-flex; }
+}
+
+/* Botón de cierre del drawer: no existe en escritorio, donde el sidebar es parte de la
+   página y no hay nada que cerrar. Las media queries de arriba lo encienden. */
+.kore-sidebar-close {
+  display: none;
+}
+
+/* Sub-menús. El estado vive en el DOM (`data-kore-open`), no en Alpine: el
+   servidor ya lo emite abierto si contiene la ruta activa. Si dependiera de
+   Alpine, se pintaría cerrado y se abriría de golpe al arrancar el JS. */
+.kore-sidebar-submenu {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--kore-sidebar-duration) var(--kore-ease-out);
+}
+
+[data-kore-open="true"] > .kore-sidebar-submenu {
+  grid-template-rows: 1fr;
+}
+
+/* `visibility` no es decorativo aquí: un sub-menú cerrado con grid-template-rows:0fr
+   solo desaparece a la VISTA — sus enlaces siguen en el orden de tabulación, y quien
+   navegue con Tab caería en items invisibles. visibility:hidden sí los saca del árbol
+   de accesibilidad.
+
+   El transition-delay es el truco que lo hace compatible con la animación: al CERRAR,
+   la visibilidad se apaga al terminar el colapso (si no, el contenido desaparecería de
+   golpe en el primer frame); al ABRIR, se enciende de inmediato. */
+.kore-sidebar-submenu > * {
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0s linear var(--kore-sidebar-duration);
+}
+
+[data-kore-open="true"] > .kore-sidebar-submenu > * {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+[data-kore-has-children] > * > .kore-sidebar-chevron {
+  transition: transform var(--kore-sidebar-duration) var(--kore-ease-out);
+}
+
+[data-kore-open="true"] > * > .kore-sidebar-chevron {
+  transform: rotate(90deg);
+}
+
+/* --- Sidebar colapsado: flyout y tooltip ---
+
+   Con el sidebar reducido a iconos no hay sitio para desplegar un sub-menú en línea,
+   así que sale flotando al lado. El flyout NO clona nada: promociona el MISMO
+   .kore-sidebar-submenu a panel flotante, así que los enlaces, el estado y el foco
+   siguen siendo los de siempre. Lo posiciona Floating UI (utils/floating.js).
+
+   No hace falta teleport: `overflow` no recorta descendientes `position: fixed` —
+   solo lo harían ancestros con transform/filter/contain, y el sidebar no los tiene
+   en escritorio (en móvil sí, y por eso allí el flyout está desactivado). */
+
+[data-kore-sidebar="collapsed"]:not([data-hover-expand]) .kore-sidebar-submenu {
+  display: none;
+}
+
+[data-kore-sidebar="collapsed"] .kore-sidebar-submenu[data-flyout="true"] {
+  display: block;
+  min-width: 12rem;
+  padding: 0.25rem;
+  border: 1px solid var(--kore-border);
+  border-radius: var(--kore-radius-md);
+  background-color: var(--kore-surface);
+  box-shadow: 0 10px 30px -10px var(--kore-pin-shadow);
+
+  /* El flyout es un contexto propio: aquí SÍ hay sitio para los textos, aunque el
+     sidebar esté en iconos. Sin esto el panel se abría con la altura correcta pero
+     completamente vacío — los enlaces estaban dentro, con las etiquetas a opacity 0. */
+  --kore-label-opacity: 1;
+  --kore-label-display: block;
+  --kore-label-max: var(--kore-sidebar-width);
+  --kore-group-rows: 1fr;
+  --kore-group-visibility: visible;
+  --kore-mini-display: none;
+  --kore-item-justify: flex-start;
+  --kore-item-gap: 0.75rem;
+  --kore-item-px: 0.75rem;
+}
+
+[data-kore-sidebar="collapsed"] .kore-sidebar-submenu[data-flyout="true"] > * {
+  overflow: visible;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+/* En flyout el sub-árbol ya no cuelga de nada: sobran la guía vertical y la sangría. */
+[data-kore-sidebar="collapsed"] .kore-sidebar-submenu[data-flyout="true"] ul {
+  margin: 0;
+  padding-left: 0;
+  margin-inline-start: 0;
+  border-left: 0;
+}
+
+/* Tooltip del label para los items SIN sub-items. Hay uno solo por sidebar, que se
+   recoloca: instanciar veinte tooltips (uno por item) sería tirar memoria. */
+.kore-sidebar-tooltip {
+  position: fixed;
+  z-index: 70;
+  display: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--kore-radius-md);
+  background-color: var(--kore-fg);
+  color: var(--kore-bg);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.kore-sidebar-tooltip[data-show="true"] {
+  display: block;
+}
+
+/* --- Navbar --- */
+
+.kore-navbar {
+  z-index: var(--kore-navbar-z);
+  display: flex;
+  align-items: center;
+  min-height: var(--kore-navbar-height);
+  background-color: var(--kore-surface);
+}
+
+.kore-navbar[data-sticky="true"] {
+  position: sticky;
+  top: 0;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --kore-spring-easing: ease;
+    --kore-spring-duration: 0ms;
+    --kore-sidebar-duration: 0ms;
+    --kore-duration-fast: 0ms;
+    --kore-duration-base: 0ms;
+    --kore-duration-slow: 0ms;
+    --kore-press-scale: 1;
+    --kore-pop-scale: 1;
+
+    /* Un gráfico en vivo con las marcas moviéndose es exactamente lo que alguien con sensibilidad
+       al movimiento no quiere ver. El dato sigue llegando; lo que se apaga es el viaje. */
+    --kore-chart-tween: 0ms;
+  }
+
+  .kore-toast-progress {
+    animation-duration: 0.01ms !important;
+  }
+
+  .kore-toast {
+    transition: none !important;
+  }
+
+  .kore-progress-animated,
+  .kore-progress-indeterminate {
+    animation: none !important;
+  }
+
+  /* Lo que anima mientras se espera.
+     
+     El spinner NO se apaga: se ralentiza. Es la única señal de que algo está
+     pasando, y quitarla del todo deja un círculo quieto que no dice nada. Los
+     puntos, el pulso y el brillo del esqueleto sí se apagan: el elemento sigue
+     visible y no aportaban información, solo movimiento. Y para quien no vea
+     ninguna de las dos cosas está el `role="status"` del propio componente. */
+  .kore-anim-spinner {
+    animation-duration: 3s !important;
+  }
+
+  .kore-anim-suave,
+  .kore-skeleton-shimmer::after {
+    animation: none !important;
+  }
+
+  .kore-chart-donut[data-highlight] [data-slice] {
+    transition: none !important;
+  }
+
+  .kore-skeleton-shimmer::after {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Chart
+   ==========================================================================
+
+   Dos reglas gobiernan todo lo de abajo, y romper cualquiera de las dos rompe el gráfico:
+
+   1. LA CAJA DEL PLOT NO TIENE PADDING, NI BORDE, NI MARGEN. El 0..100 del viewBox del SVG
+      es EXACTAMENTE el 0%..100% de esa caja y el de las capas HTML. Un `p-2` ahí desalinea
+      las barras de la línea y los ticks de la rejilla. El aire alrededor del dato se
+      consigue en el DOMINIO (nice()), nunca en la caja.
+
+   2. DENTRO DEL SVG SOLO HAY <path>. Con preserveAspectRatio="none" un <text> sale
+      deformado, un <circle> sale elíptico y el `rx` de un <rect> sale ovalado — y el
+      servidor no puede compensarlo porque no conoce la escala en píxeles. Por eso el texto,
+      las barras y los puntos son HTML. El trazo sí sobrevive, gracias a
+      vector-effect: non-scaling-stroke (medido en Chrome, Firefox y WebKit).
+   ========================================================================== */
+
+.kore-chart {
+  /* Sin ancho y sin min-width, dentro de un flex el plot se encoge a 0 y el gráfico
+     desaparece. No es defensivo: es estructural. */
+  width: 100%;
+  min-width: 0;
+
+  /* Container queries: el gráfico responde al ancho de SU CONTENEDOR, no al de la ventana.
+     Uno metido en un sidebar no debe reaccionar al tamaño del navegador. */
+  container-type: inline-size;
+
+  --kore-chart-height: 16rem;
+  --kore-chart-gap: 0.5rem;
+  --kore-chart-gutter-y: 4ch;
+
+  /* Cuánto tarda una marca en llegar a su sitio nuevo cuando el dato cambia en vivo. Corta a
+     propósito: una animación más larga que el intervalo de refresco no termina nunca. */
+  --kore-chart-tween: 400ms;
+}
+
+.kore-chart-title {
+  margin-bottom: 0.5rem;
+}
+
+.kore-chart-frame {
+  display: grid;
+  /* Columna `auto` para la canaleta del eje Y: la dimensiona el navegador con el ancho real
+     de las etiquetas, así que el servidor nunca tiene que medir texto. Y como las posiciones
+     del dato son % del área RESTANTE, que la canaleta cambie de ancho no invalida nada. */
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 0 var(--kore-chart-gap);
+  height: var(--kore-chart-height);
+
+  /* La etiqueta del tick más alto se centra en y=0, así que la mitad se sale por arriba de
+     la caja del plot y se comería el título. El aire va en el MARCO, nunca en la caja del
+     plot: ahí un padding desalinearía el 0..100 del viewBox del 0%..100% de las capas HTML. */
+  padding-top: 0.5rem;
+}
+
+/* Con aspect-ratio, la altura la marca la proporción. Va en la RAÍZ, no en la celda: en la
+   celda entraría en circularidad con el `1fr`. */
+.kore-chart-aspect .kore-chart-frame {
+  height: auto;
+  aspect-ratio: var(--kore-chart-aspect, 16 / 9);
+}
+
+.kore-chart-plot {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  /* Sin esto, el contenido del grid impone un mínimo y el plot deja de encoger. */
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Un <svg> es un elemento reemplazado: su tamaño intrínseco por defecto es 300x150. Sin
+   position:absolute impondría ese mínimo y el gráfico dejaría de encoger. Estructural. */
+.kore-chart-svg,
+.kore-chart-grid,
+.kore-chart-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.kore-chart-svg {
+  /* El punto máximo de una serie cae en y=0: sin esto, se le recorta medio trazo. No se
+     arregla con padding en el viewBox — eso desalinearía la capa HTML de la SVG. */
+  overflow: visible;
+  pointer-events: none;
+}
+
+.kore-chart-line {
+  fill: none;
+  stroke: var(--kore-series);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.kore-chart-area {
+  fill: var(--kore-series);
+  fill-opacity: 0.12;
+  stroke: none;
+}
+
+/* Un área APILADA es otra cosa que un área suelta: las bandas son el contenido, no un relleno tenue
+   bajo una línea, y no se solapan (cada una ocupa su franja). Al 12% se verían lavadas y el borde
+   entre bandas se perdería; a 0,85 se leen como regiones sólidas —la estampa de la #27— con el
+   trazo de arriba marcando la separación. */
+.kore-chart-area[data-kore-stacked="true"] {
+  fill-opacity: 0.85;
+}
+
+.kore-chart-slice {
+  fill: var(--kore-series);
+  stroke: var(--kore-surface);
+  stroke-width: 1;
+}
+
+/* ---- rejilla y ejes: HTML, no SVG ---- */
+
+.kore-chart-grid-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--ky) * 1%);
+  border-top: 1px dashed var(--kore-border);
+}
+
+.kore-chart-gutter-y {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+
+  /* Las etiquetas del eje van en `position: absolute` —cada una a la altura de su tick—, así
+     que NO aportan anchura a la columna `auto` del grid: colapsaría y se saldrían por la
+     izquierda, fuera de la tarjeta. El servidor no puede medir texto, pero sí contar
+     caracteres; `ch` deja que el navegador haga la conversión con la fuente real, y como los
+     ticks usan tabular-nums, todos los dígitos miden exactamente 1ch.
+
+     ⚠️ Y por eso este elemento fija su PROPIA fuente, en vez de heredarla. `1ch` se resuelve
+     con la fuente del elemento donde se usa: heredando los 16px del contenedor, resolvía
+     1ch = 10,08px mientras la etiqueta se pintaba a 12px (1ch = 7,56px). Un 33% de canaleta
+     de más — un hueco vacío que empujaba el gráfico entero a la derecha. La cuenta de
+     caracteres vive en Plot::yGutter(); las dos mitades tienen que hablar de la misma fuente
+     o no cuadra ninguna. */
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  width: var(--kore-chart-gutter-y);
+}
+
+.kore-chart-gutter-x {
+  position: relative;
+  grid-column: 2;
+  grid-row: 2;
+  height: 1.5rem;
+}
+
+.kore-chart-tick {
+  position: absolute;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--kore-muted-fg);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.kore-chart-gutter-y .kore-chart-tick {
+  right: 0;
+  top: calc(var(--ky) * 1%);
+  translate: 0 -50%;
+}
+
+/* La etiqueta se CENTRA sobre su tick, pero nunca se sale del área.
+   
+   `--ktw` es lo que mide, en `ch`, y lo cuenta el SERVIDOR (ver TextWidth): no puede medir
+   texto, pero sí contarlo, y el navegador convierte el `ch` con la fuente de verdad. Con ese
+   ancho, el clamp hace lo único correcto — la centra si cabe, y la apoya en el borde si no:
+
+     izquierda deseada = kx% - ancho/2      (centrada)
+     acotada a         = [0, 100% - ancho]  (dentro)
+
+   Esto SUSTITUYE al anclaje por borde de la primera y la última etiqueta. Aquel funcionaba
+   porque las únicas que se salían eran las de los extremos… en una escala de bandas. En una
+   escala continua un tick puede caer en el 98,9 % —ni centrado ni en el borde—, ahí ningún
+   umbral salta, y media etiqueta se va fuera de la tarjeta: medido, 5 px fuera y con ellos
+   scroll horizontal en toda la página.
+
+   El clamp no tiene umbrales que afinar: es exacto por construcción. Y de paso resuelve los dos
+   casos que el otro trataba a mano — el «EneFeb» de una banda y la etiqueta que se metía debajo
+   de la canaleta del eje Y en una escala de punto. */
+.kore-chart-gutter-x .kore-chart-tick {
+  top: 0.375rem;
+
+  /* El ancho es el MENOR de dos cotas, y cada una tapa un choque distinto:
+       --ktw  (en ch)  → lo que MIDE la etiqueta. La acota dentro de la TARJETA.
+       --kroom (en %)  → el hueco hasta la vecina. La acota para que no la PISE.
+     Una categoría larga («Coste de ventas») se recorta a lo que cabe entre dos ticks y sale con
+     puntos suspensivos, en vez de meterse encima de la de al lado. El servidor no mide texto, pero
+     sí sabe dónde cae cada tick — y con eso calcula el hueco (ver Plot::addLabelRoom). */
+  --kw-eff: min(calc(var(--ktw, 2) * 1ch), calc(var(--kroom, 100) * 1%));
+
+  /* left FÍSICO, nunca inset-inline-start: con propiedades lógicas el gráfico se ESPEJA en
+     árabe y la serie temporal iría del revés. El chrome sí puede ser lógico; el dato no. */
+  left: clamp(0px, calc(var(--kx) * 1% - var(--kw-eff) / 2), calc(100% - var(--kw-eff)));
+  width: var(--kw-eff);
+  text-align: center;
+  translate: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* La segunda línea de un tick temporal: el mes en un eje de días, el año en uno de meses.
+   Solo la llevan el primer tick y aquellos en que cambia — repetir «feb» debajo de los catorce
+   días de febrero sería ruido, no información. Sin ella, un eje del 10 al 20 de enero no dice en
+   ninguna parte de qué mes habla, porque ningún tick cae en un día 1. */
+.kore-chart-tick-context {
+  display: block;
+  margin-top: 0.2rem;
+  font-weight: 500;
+  color: var(--kore-fg);
+  opacity: 0.7;
+}
+
+/* La canaleta crece SOLO si alguien la usa. Las etiquetas van en position:absolute, así que no
+   aportan altura: la fila del grid no se enteraría y la segunda línea se saldría de la tarjeta. */
+.kore-chart-gutter-x:has(.kore-chart-tick-context) {
+  height: 2.75rem;
+}
+
+.kore-chart-gutter-x {
+  overflow: visible;
+}
+
+/* No hay adelgazado por container-query, y es una decisión.
+ *
+ * Lo hubo: escondía una etiqueta de cada dos por debajo de 26rem. Pero peleaba con el cap de hueco
+ * (`--kroom`), que ahora acota cada etiqueta al sitio que tiene hasta su vecina: el servidor
+ * calculaba el hueco contando TODAS las etiquetas, y luego la container-query escondía la mitad —
+ * así que las que quedaban salían recortadísimas y con huecos, «Ing…    Ma…», en vez de aprovechar
+ * el doble de sitio que de verdad tenían.
+ *
+ * Con una sola regla (el cap de hueco) cada etiqueta se recorta EXACTAMENTE a lo que le toca, y
+ * ninguna se pisa. Si aun así te caben mal, la respuesta sigue siendo la de siempre: menos ticks
+ * (`:ticks` en el eje) o categorías más cortas. */
+
+/* ---- barras y puntos: HTML ---- */
+
+.kore-chart-marks {
+  /* La capa no captura el ratón; las marcas concretas sí. */
+  pointer-events: none;
+}
+
+.kore-chart-bar {
+  position: absolute;
+  left: calc(var(--kx) * 1%);
+  width: calc(var(--kw) * 1%);
+  top: calc(var(--ky) * 1%);
+  height: calc(var(--kh) * 1%);
+  background: var(--kore-series);
+  /* Cuadrada por defecto: en una pila, un tramo del medio no tiene punta. */
+  border-radius: 0;
+  /* Un valor casi cero da una altura sub-píxel: la barra existiría y no se vería. */
+  min-height: 1px;
+  pointer-events: auto;
+  /* El navegador NO imprime los background-color por defecto. Con SVG no pasaría; con divs
+     sí, y el gráfico saldría en blanco en el PDF. */
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* Sólo la PUNTA de la columna se redondea — el último tramo con valor, que no siempre es el
+   último que declaraste: si en un mes falta la serie de arriba, la punta es la de debajo.
+   Si cada tramo lleva su propio redondeo, la pila se ve como una torre de piezas sueltas en
+   vez de como UNA barra partida en tramos. Una barra suelta siempre es su propia punta. */
+.kore-chart-bar[data-cap="true"] {
+  border-radius: var(--kore-radius-sm) var(--kore-radius-sm) 0 0;
+}
+
+/* Una barra negativa crece hacia abajo: su punta es el borde inferior. */
+.kore-chart-bar[data-cap="true"][data-negative="true"] {
+  border-radius: 0 0 var(--kore-radius-sm) var(--kore-radius-sm);
+}
+
+/* ---- orientación horizontal ---- */
+
+/* La rejilla se tumba: en vertical es una línea horizontal a la altura de cada tick del eje Y; en
+   horizontal, una línea vertical a la altura de cada tick del valor. Misma clase, ejes cambiados. */
+.kore-chart[data-kore-chart-orientation="horizontal"] .kore-chart-grid-line {
+  left: calc(var(--kx) * 1%);
+  right: auto;
+  top: 0;
+  bottom: 0;
+  border-top: 0;
+  border-left: 1px dashed var(--kore-border);
+}
+
+/* Las etiquetas de categoría pueden ser largas —es el motivo de existir de las barras
+   horizontales—. La canaleta las acota a su ancho (Plot::bandGutter, tope 22ch) y lo que se pase se
+   corta con puntos suspensivos, en vez de salirse por la izquierda de la tarjeta. El centrado
+   vertical sobre la banda ya lo da la regla base con `--ky` y `translate: 0 -50%`. */
+.kore-chart[data-kore-chart-orientation="horizontal"] .kore-chart-gutter-y .kore-chart-tick {
+  max-width: var(--kore-chart-gutter-y);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Un valor casi cero da un ANCHO sub-píxel (en vertical era la altura): la barra existiría y no se
+   vería. Y al pasar el ratón se aclara un punto — el único feedback que hay, porque no lleva tooltip
+   flotante, y sale gratis en CSS. */
+.kore-chart[data-kore-chart-orientation="horizontal"] .kore-chart-bar {
+  min-width: 1px;
+  transition: filter var(--kore-duration-fast) var(--kore-ease-out);
+}
+
+.kore-chart[data-kore-chart-orientation="horizontal"] .kore-chart-bar:hover {
+  filter: brightness(1.08);
+}
+
+/* La punta de la barra —el extremo del valor— se redondea. En horizontal es el borde DERECHO (barra
+   positiva) o el IZQUIERDO (negativa), no el de arriba como en vertical. */
+.kore-chart[data-kore-chart-orientation="horizontal"] .kore-chart-bar[data-cap="true"] {
+  border-radius: 0 var(--kore-radius-sm) var(--kore-radius-sm) 0;
+}
+
+.kore-chart[data-kore-chart-orientation="horizontal"] .kore-chart-bar[data-cap="true"][data-negative="true"] {
+  border-radius: var(--kore-radius-sm) 0 0 var(--kore-radius-sm);
+}
+
+/* ---- cascada (waterfall) ---- */
+
+/* El color codifica POLARIDAD, no identidad — y por eso, y sólo aquí, una barra usa los tokens
+   semánticos. `--kore-success` significa «esto suma», que es exactamente lo que dice una barra que
+   sube; pintar la serie 2 de verde por gusto sería mentir, esto no. */
+.kore-chart-bar[data-variant='up']    { background: var(--kore-success); }
+.kore-chart-bar[data-variant='down']  { background: var(--kore-destructive); }
+.kore-chart-bar[data-variant='total'] { background: var(--kore-muted-fg); }
+
+/* Una barra de cascada FLOTA: no crece desde el suelo, así que no tiene una «punta». Se le
+   redondean las cuatro esquinas por igual — el redondeo sólo-arriba de una barra normal la dejaba
+   con las esquinas de abajo en pico, que en un rectángulo suelto se ve raro. */
+.kore-chart-bar[data-variant] {
+  border-radius: var(--kore-radius-sm);
+}
+
+/* La línea que enlaza el final de una barra con el principio de la siguiente, al nivel donde se
+   tocan. `--ky` es ese nivel; el `translateY(-50%)` la centra en él para que no engorde el flujo. */
+.kore-chart-connector {
+  position: absolute;
+  left: calc(var(--kx) * 1%);
+  width: calc(var(--kw) * 1%);
+  top: calc(var(--ky) * 1%);
+  height: 0;
+  border-top: 1px dashed var(--kore-border);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.kore-chart-dot {
+  position: absolute;
+  left: calc(var(--kx) * 1%);
+  top: calc(var(--ky) * 1%);
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--kore-series);
+  translate: -50% -50%;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* ---- serie oculta desde la leyenda ---- */
+
+[data-kore-serie][data-hidden="true"] {
+  display: none;
+}
+
+.kore-chart-legend-item[aria-pressed="false"] {
+  opacity: 0.4;
+}
+
+/* ---- zoom: brush, slider de contexto y controles ---- */
+
+/* ⚠️ El recorte del zoom, y por qué es un `clip-path` y no un `overflow`.
+ *
+ * Al ampliar un tramo, las filas de fuera NO se borran: se quedan con una posición negativa o
+ * mayor que 100, para que el trazo siga SALIENDO por el borde en vez de cortarse en seco contra
+ * él. Eso hay que recortarlo — pero sólo a los lados.
+ *
+ * `overflow: hidden` no vale: recorta también arriba, y el `.kore-chart-svg` lleva
+ * `overflow: visible` a propósito, porque el punto máximo cae en y=0 y se le comería medio trazo.
+ * Y CSS no deja recortar un eje y dejar el otro libre (poner `overflow-x: hidden` obliga a que el
+ * eje Y deje de ser `visible`).
+ *
+ * `clip-path: inset(-100% 0)` sí: los lados se recortan en el borde de la caja, y arriba y abajo
+ * se EXPANDEN un 100 %. Es exacto, es una línea, y no mete un <rect> dentro del SVG — que está
+ * prohibido, porque con preserveAspectRatio="none" todo lo que no sea un <path> se deforma. */
+.kore-chart[data-kore-chart-zoomed] .kore-chart-svg,
+.kore-chart[data-kore-chart-zoomed] .kore-chart-marks {
+  clip-path: inset(-100% 0);
+}
+
+/* Sin esto, arrastrar sobre el gráfico en un móvil hace scroll de la página en vez de un brush:
+   el navegador se lleva el gesto antes de que llegue el pointermove. */
+.kore-chart-plot:has(~ .kore-chart-slider),
+.kore-chart:has(.kore-chart-slider) .kore-chart-plot {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.kore-chart-brush {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--kx) * 1%);
+  width: calc(var(--kw) * 1%);
+  background: color-mix(in oklch, var(--kore-primary) 15%, transparent);
+  border-inline: 1px solid var(--kore-primary);
+  pointer-events: none;
+}
+
+/* El mini-gráfico de contexto. Un <path> son 17 nodos de DOM pase lo que pase — con diez puntos
+   o con diez mil— así que esto es literalmente gratis. En un motor de canvas sería un segundo
+   motor de dibujo. */
+.kore-chart-slider {
+  position: relative;
+  height: 2.5rem;
+  margin-top: 0.5rem;
+  border-radius: var(--kore-radius-sm);
+  background: var(--kore-muted);
+  touch-action: none;
+  user-select: none;
+}
+
+.kore-chart-slider-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.kore-chart-slider-line {
+  fill: none;
+  stroke: var(--kore-series);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.kore-chart-slider-mask {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--kw) * 1%);
+  background: color-mix(in oklch, var(--kore-bg) 65%, transparent);
+  pointer-events: none;
+}
+
+.kore-chart-slider-mask[data-side='start'] { left: 0; }
+.kore-chart-slider-mask[data-side='end']   { right: 0; }
+
+/* Es un <button> de verdad: entra en el tab order y las flechas lo desplazan. Ni ECharts, ni
+   uPlot, ni Highcharts tienen un zoom que se pueda usar con el teclado. */
+.kore-chart-slider-window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--kx) * 1%);
+  width: calc(var(--kw) * 1%);
+  /* Ancho de DEDO, no de píxel. Con el zoom muy cerrado la ventana es un 5 % del ancho —unos 16 px
+     en un móvil— y con dos asas de 10px encima se vuelve imposible de agarrar. Un mínimo de 24px
+     deja siempre algo que tocar; las asas se apoyan en sus bordes. */
+  min-width: 24px;
+  padding: 0;
+  border: 1px solid var(--kore-primary);
+  border-radius: var(--kore-radius-sm);
+  background: color-mix(in oklch, var(--kore-primary) 10%, transparent);
+  cursor: grab;
+}
+
+.kore-chart-slider-window:active { cursor: grabbing; }
+
+.kore-chart-slider-window:focus-visible {
+  outline: 2px solid var(--kore-ring);
+  outline-offset: 2px;
+}
+
+.kore-chart-slider-handle {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 10px;   /* ancho de DEDO, no de píxel: 4px sería imposible de agarrar en un móvil */
+  cursor: ew-resize;
+}
+
+.kore-chart-slider-handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 3px;
+  height: 60%;
+  border-radius: 2px;
+  background: var(--kore-primary);
+}
+
+.kore-chart-slider-handle[data-side='start'] { left: -5px; }
+.kore-chart-slider-handle[data-side='end']   { right: -5px; }
+
+.kore-chart-zoom-controls {
+  display: flex;
+  gap: 0.25rem;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+}
+
+.kore-chart-zoom-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 1.75rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--kore-border);
+  border-radius: var(--kore-radius-sm);
+  background: var(--kore-bg);
+  color: var(--kore-muted-fg);
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.kore-chart-zoom-button:hover:not(:disabled) {
+  background: var(--kore-muted);
+  color: var(--kore-fg);
+}
+
+.kore-chart-zoom-button:focus-visible {
+  outline: 2px solid var(--kore-ring);
+  outline-offset: 2px;
+}
+
+.kore-chart-zoom-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---- datos en vivo ---- */
+
+/* Las marcas se MUEVEN a su sitio nuevo en vez de aparecer en él.
+ *
+ * ⚠️⚠️ DOS REGLAS, Y LAS DOS SE APRENDIERON MIRANDO.
+ *
+ * ── 1. Si el gráfico tiene TRAZO (una línea, un área), no se anima NADA. ─────────────────
+ *
+ * El `<path>` no se puede animar. Animarlo exigiría `transition: d`, y está medido en los tres
+ * motores con Playwright: Firefox interpola, **WebKit ni siquiera lo soporta**
+ * (`CSS.supports('d')` devuelve false) y Chromium dice soportarlo pero da un salto seco.
+ *
+ * Así que el trazo SALTA. Y todo lo que se mueva despacio mientras el trazo salta **se despega de
+ * él**. Medido en la demo, con los puntos animados: el peor se iba a **8,36 % del área** de la
+ * curva sobre la que se supone que está — unos 24 px. Se veía a la legua.
+ *
+ * O se anima todo, o no se anima nada. Y como el trazo no puede, no se anima nada: el atributo
+ * `data-kore-chart-stream` sólo lo emite el servidor cuando NO hay línea ni área.
+ *
+ * (Aun así el trazo ya sale ganando: el morph cambia el `d` SIN RECREAR EL NODO, así que no
+ * parpadea. Es el issue #20103 de Filament, que nosotros no podemos tener.)
+ *
+ * ── 2. Sólo se anima lo VERTICAL. Lo horizontal salta. ───────────────────────────────────
+ *
+ * Las etiquetas del eje X no se animan —saltan a su sitio nuevo—, así que una barra que se
+ * desplazara despacio hacia la izquierda se quedaría atrás de su propio tick. Lo horizontal se
+ * mueve todo junto y de golpe; lo vertical (que es donde está el DATO) glisa.
+ *
+ * Y por eso las barras llevan `wire:key` cuando hay stream: sin ella, en una ventana deslizante
+ * el morph reutiliza la barra i para el dato i+1 y la barra crece EN EL SITIO — que es
+ * exactamente el temblor que esta regla existe para evitar. */
+.kore-chart[data-kore-chart-stream] .kore-chart-bar,
+.kore-chart[data-kore-chart-stream] .kore-chart-dot {
+  transition:
+    top var(--kore-chart-tween) ease-out,
+    height var(--kore-chart-tween) ease-out;
+}
+
+/* La rejilla y los ticks del eje Y: si el dominio cambia, se deslizan a su altura nueva en vez de
+   teletransportarse. Van con las marcas, con la misma duración, así que no se despegan. */
+.kore-chart[data-kore-chart-stream] .kore-chart-grid-line,
+.kore-chart[data-kore-chart-stream] .kore-chart-gutter-y .kore-chart-tick {
+  transition: top var(--kore-chart-tween) ease-out;
+}
+
+/* ---- crosshair y tooltip ---- */
+
+.kore-chart-crosshair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--kx) * 1%);
+  width: 1px;
+  background: var(--kore-border);
+  pointer-events: none;
+}
+
+.kore-chart-tooltip {
+  position: fixed;
+  z-index: 50;
+  min-width: 8rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--kore-radius-md);
+  border: 1px solid var(--kore-border);
+  background: var(--kore-surface);
+  color: var(--kore-surface-fg);
+  /* La misma sombra que cualquier otro panel flotante —menú, select,
+     calendario—: antes llevaba una propia, de otro color y otra forma. */
+  box-shadow: var(--kore-shadow-lg);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.kore-chart-tooltip-title {
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.kore-chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.kore-chart-tooltip-value {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.kore-chart-tooltip-dot,
+.kore-chart-legend-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--kore-series);
+  flex-shrink: 0;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* ---- leyenda ---- */
+
+.kore-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.kore-chart-legend-vertical {
+  flex-direction: column;
+}
+
+.kore-chart-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--kore-muted-fg);
+  cursor: pointer;
+}
+
+.kore-chart-legend-value {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--kore-fg);
+}
+
+.kore-chart-legend-percent {
+  color: var(--kore-muted-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- gauge ---- */
+
+.kore-chart-gauge {
+  position: relative;
+  width: var(--kore-chart-height, 16rem);
+  height: var(--kore-chart-height, 16rem);
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.kore-chart-gauge > svg {
+  width: 100%;
+  height: 100%;
+  /* overflow visible: el trazo del arco tiene grosor y las puntas redondeadas rebasan un pelín
+     el radio, y los pellizcos de banda salen aún más. */
+  overflow: visible;
+}
+
+.kore-chart-gauge-track {
+  stroke: var(--kore-muted);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.kore-chart-gauge-arc {
+  stroke: var(--kore-gauge);
+  stroke-width: 9;
+  stroke-linecap: round;
+  /* El arco crece hasta su valor cuando entra en pantalla. `pathLength` no hace falta: es una
+     transición de la longitud del trazo, que el navegador anima sola al cambiar el `d` en un
+     morph — el mismo mecanismo que ya usa todo el módulo. */
+  transition: none;
+}
+
+.kore-chart-gauge-tick {
+  stroke: var(--kore-bg);
+  stroke-width: 2;
+}
+
+/* El número, centrado en el hueco del arco. Es HTML, no <text>: así usa la tipografía de la app y
+   no se deforma. Un pelín por debajo del centro, que es donde queda el hueco de un arco de 270°. */
+.kore-chart-gauge-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  pointer-events: none;
+}
+
+.kore-chart-gauge-value {
+  /* Relativo a la ALTURA del gauge, no a container queries (que colapsaban el elemento): un gauge
+     de 12rem da un número de ~2rem, uno de 16rem da ~2,6rem. Escala solo con el tamaño del arco. */
+  font-size: calc(var(--kore-chart-height, 16rem) * 0.16);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--kore-gauge);
+  font-variant-numeric: tabular-nums;
+}
+
+.kore-chart-gauge-caption {
+  font-size: 0.8125rem;
+  color: var(--kore-muted-fg);
+}
+
+/* ---- mapa de calor (heatmap) ---- */
+
+.kore-chart-heatmap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* La rejilla: filas a la izquierda (columna `auto`), celdas en el centro (1fr), columnas debajo. */
+.kore-chart-heatmap-frame {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 0.25rem 0.5rem;
+}
+
+.kore-chart-heatmap-rows {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  min-width: 2ch;
+}
+
+.kore-chart-heatmap-rows .kore-chart-tick {
+  position: absolute;
+  right: 0;
+  top: calc(var(--pos) * 1%);
+  translate: 0 -50%;
+}
+
+.kore-chart-heatmap-plot {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  height: var(--kore-chart-height, 16rem);
+  /* forced-color-adjust: en alto contraste de Windows todas las celdas pasarían al mismo color y
+     el mapa dejaría de significar nada. Aquí el color ES el dato. */
+  forced-color-adjust: none;
+}
+
+.kore-chart-heatmap-cell {
+  position: absolute;
+  /* Sin color, es un hueco: no hubo dato para ese cruce. Se ve el fondo. */
+  background: var(--kore-muted);
+  border: 1px solid var(--kore-bg);
+  border-radius: 2px;
+}
+
+.kore-chart-heatmap-cell[data-bucket='1'] { background: var(--kore-seq-1); }
+.kore-chart-heatmap-cell[data-bucket='2'] { background: var(--kore-seq-2); }
+.kore-chart-heatmap-cell[data-bucket='3'] { background: var(--kore-seq-3); }
+.kore-chart-heatmap-cell[data-bucket='4'] { background: var(--kore-seq-4); }
+.kore-chart-heatmap-cell[data-bucket='5'] { background: var(--kore-seq-5); }
+.kore-chart-heatmap-cell[data-bucket='6'] { background: var(--kore-seq-6); }
+.kore-chart-heatmap-cell[data-bucket='7'] { background: var(--kore-seq-7); }
+
+/* El resalte al pasar el ratón es `:hover`, no un listener: una pseudoclase de CSS sobre 2.555
+   nodos es barata; 2.555 listeners de JavaScript no. (El TOOLTIP sí va por delegación: leer el
+   data-* de la celda es otra cosa.) */
+.kore-chart-heatmap-cell:hover {
+  outline: 2px solid var(--kore-fg);
+  outline-offset: -1px;
+  z-index: 1;
+}
+
+.kore-chart-heatmap-cols {
+  grid-column: 2;
+  grid-row: 2;
+  position: relative;
+  height: 1.25rem;
+}
+
+.kore-chart-heatmap-cols .kore-chart-tick {
+  position: absolute;
+  left: calc(var(--pos) * 1%);
+  translate: -50% 0;
+  top: 0.25rem;
+  /* Acotada al hueco hasta la vecina, para que no se pisen (el servidor lo calcula: sabe dónde cae
+     cada tick). Igual que el eje cartesiano. */
+  max-width: calc(var(--kroom, 100) * 1%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La leyenda: una barra de escalones, no un degradado — el color se cuantiza, así que la leyenda
+   enseña los mismos escalones que las celdas. */
+.kore-chart-heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  font-size: 0.75rem;
+  color: var(--kore-muted-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.kore-chart-heatmap-legend-scale {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.kore-chart-heatmap-legend-scale > span {
+  width: 1.1rem;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+
+.kore-chart-heatmap-legend-scale > span[data-bucket='1'] { background: var(--kore-seq-1); }
+.kore-chart-heatmap-legend-scale > span[data-bucket='2'] { background: var(--kore-seq-2); }
+.kore-chart-heatmap-legend-scale > span[data-bucket='3'] { background: var(--kore-seq-3); }
+.kore-chart-heatmap-legend-scale > span[data-bucket='4'] { background: var(--kore-seq-4); }
+.kore-chart-heatmap-legend-scale > span[data-bucket='5'] { background: var(--kore-seq-5); }
+.kore-chart-heatmap-legend-scale > span[data-bucket='6'] { background: var(--kore-seq-6); }
+.kore-chart-heatmap-legend-scale > span[data-bucket='7'] { background: var(--kore-seq-7); }
+
+/* ---- embudo (funnel) ---- */
+
+.kore-chart-funnel {
+  display: flex;
+  align-items: stretch;
+  gap: 1.5rem;
+}
+
+/* El área de los trapecios: el 0..100 vertical es el conjunto de etapas; el horizontal, el ancho
+   del valor máximo. Cada etapa se coloca en su banda con `top`/`height` en %. */
+.kore-chart-funnel-plot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--kore-chart-height, 16rem);
+}
+
+.kore-chart-funnel-stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--kore-series);
+  /* `clip-path` recorta el rectángulo de banda completa al trapecio: el ancho de arriba es el
+     valor de esta etapa, el de abajo el de la siguiente. El estrechamiento ES la caída. Y como el
+     clip recorta también el hit-testing, sólo se posa el ratón DENTRO del trapecio, no en el hueco. */
+  transition: opacity var(--kore-duration-fast) var(--kore-ease-out);
+}
+
+.kore-chart-funnel-labels {
+  flex-shrink: 0;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kore-chart-funnel-label {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.kore-chart-funnel-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--kore-radius-sm);
+  background: var(--kore-series);
+  align-self: center;
+}
+
+.kore-chart-funnel-name {
+  color: var(--kore-fg);
+  font-weight: 500;
+}
+
+.kore-chart-funnel-value {
+  color: var(--kore-fg);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* La conversión (cuánto queda del primero) y la caída van en la fila de abajo, alineadas con el
+   nombre y el valor. La caída en rojo suave: es lo que se perdió. */
+.kore-chart-funnel-percent {
+  grid-column: 2;
+  color: var(--kore-muted-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.kore-chart-funnel-drop {
+  grid-column: 3;
+  color: var(--kore-destructive);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.kore-chart-funnel-label {
+  cursor: default;
+  transition: opacity var(--kore-duration-fast) var(--kore-ease-out);
+}
+
+/* Al posarse sobre una etapa (o su fila), se enciende el par y se apaga el resto. `data-stage` es
+   el mismo en el trapecio y en la fila, así que `:has()` recorre esa relación entre las dos listas
+   — sin JavaScript, igual que el donut. Reglas por índice (hasta 10 etapas; más no es un embudo
+   legible), como el donut. */
+.kore-chart-funnel[data-highlight]:has([data-stage="0"]:hover) [data-stage]:not([data-stage="0"]),
+.kore-chart-funnel[data-highlight]:has([data-stage="1"]:hover) [data-stage]:not([data-stage="1"]),
+.kore-chart-funnel[data-highlight]:has([data-stage="2"]:hover) [data-stage]:not([data-stage="2"]),
+.kore-chart-funnel[data-highlight]:has([data-stage="3"]:hover) [data-stage]:not([data-stage="3"]),
+.kore-chart-funnel[data-highlight]:has([data-stage="4"]:hover) [data-stage]:not([data-stage="4"]),
+.kore-chart-funnel[data-highlight]:has([data-stage="5"]:hover) [data-stage]:not([data-stage="5"]),
+.kore-chart-funnel[data-highlight]:has([data-stage="6"]:hover) [data-stage]:not([data-stage="6"]),
+.kore-chart-funnel[data-highlight]:has([data-stage="7"]:hover) [data-stage]:not([data-stage="7"]),
+.kore-chart-funnel[data-highlight]:has([data-stage="8"]:hover) [data-stage]:not([data-stage="8"]),
+.kore-chart-funnel[data-highlight]:has([data-stage="9"]:hover) [data-stage]:not([data-stage="9"]) {
+  opacity: 0.3;
+}
+
+/* Estrecho: los números se van debajo del embudo, no al lado. */
+@container (max-width: 30rem) {
+  .kore-chart-funnel {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  /* ⚠️ El plot deja de ser flex-item que crece: en columna, `flex: 1 1 0` pone la base en 0 sobre
+     el eje VERTICAL y la altura colapsaba a cero — el embudo no se veía, sólo las etiquetas. Aquí
+     recupera su altura y ocupa todo el ancho. */
+  .kore-chart-funnel-plot {
+    flex: none;
+    width: 100%;
+  }
+}
+
+.kore-chart-donut {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.kore-chart-donut > svg {
+  width: var(--kore-chart-height);
+  height: var(--kore-chart-height);
+  flex-shrink: 0;
+}
+
+/* En un contenedor estrecho, el arco (16rem) y su leyenda no caben uno al lado del otro y el
+   donut se sale de la tarjeta. Se apilan. Es una CONTAINER query, no una media query: el
+   gráfico responde al ancho de SU contenedor, así que uno metido en un sidebar estrecho se
+   apila también aunque la ventana sea de escritorio. */
+@container (max-width: 26rem) {
+  .kore-chart-donut {
+    flex-direction: column;
+  }
+
+  .kore-chart-donut > svg {
+    /* `height: auto` y no otra altura: el viewBox es cuadrado y el SVG conserva su
+       proporción solo. Poner una altura fija aquí deformaría los arcos. */
+    width: min(var(--kore-chart-height), 100%);
+    height: auto;
+  }
+
+  .kore-chart-donut .kore-chart-legend {
+    width: 100%;
+  }
+}
+
+/* ── El arco y su fila de la leyenda, enlazados. Sin una línea de JavaScript. ─────────────
+ *
+ * El donut NO lleva tooltip, y no es un olvido: la leyenda ya imprime la etiqueta, el valor
+ * y el porcentaje de cada porción, de forma permanente. Un tooltip repetiría lo que ya está
+ * en pantalla y metería una segunda copia de los datos en el DOM a cambio de nada.
+ *
+ * Lo que sí faltaba es saber QUÉ porción es cuál sin emparejar colores a ojo — que es lo que
+ * peor funciona, y peor todavía con daltonismo (a partir de la sexta serie, magenta y teal
+ * son el mismo color bajo deuteranopia; está medido). Como el arco y su fila comparten
+ * `data-slice`, `:has()` puede recorrer esa relación: al posarse sobre cualquiera de los dos,
+ * se apagan todos los demás.
+ *
+ * Hace falta una regla por índice porque CSS no sabe comparar dos atributos entre sí. Van
+ * hasta la 12: un donut con más de doce porciones ya no se lee y hay que agrupar la cola en
+ * «Otros». Por encima de esa cifra esto no se apaga a medias — simplemente no hace nada. */
+.kore-chart-donut[data-highlight] [data-slice] {
+  transition: opacity var(--kore-duration-fast) var(--kore-ease-out);
+}
+
+.kore-chart-donut[data-highlight]:has([data-slice="0"]:hover) [data-slice]:not([data-slice="0"]),
+.kore-chart-donut[data-highlight]:has([data-slice="1"]:hover) [data-slice]:not([data-slice="1"]),
+.kore-chart-donut[data-highlight]:has([data-slice="2"]:hover) [data-slice]:not([data-slice="2"]),
+.kore-chart-donut[data-highlight]:has([data-slice="3"]:hover) [data-slice]:not([data-slice="3"]),
+.kore-chart-donut[data-highlight]:has([data-slice="4"]:hover) [data-slice]:not([data-slice="4"]),
+.kore-chart-donut[data-highlight]:has([data-slice="5"]:hover) [data-slice]:not([data-slice="5"]),
+.kore-chart-donut[data-highlight]:has([data-slice="6"]:hover) [data-slice]:not([data-slice="6"]),
+.kore-chart-donut[data-highlight]:has([data-slice="7"]:hover) [data-slice]:not([data-slice="7"]),
+.kore-chart-donut[data-highlight]:has([data-slice="8"]:hover) [data-slice]:not([data-slice="8"]),
+.kore-chart-donut[data-highlight]:has([data-slice="9"]:hover) [data-slice]:not([data-slice="9"]),
+.kore-chart-donut[data-highlight]:has([data-slice="10"]:hover) [data-slice]:not([data-slice="10"]),
+.kore-chart-donut[data-highlight]:has([data-slice="11"]:hover) [data-slice]:not([data-slice="11"]) {
+  opacity: 0.28;
+}
+
+/* En alto contraste de Windows, TODAS las series pasarían al mismo color y el gráfico
+   dejaría de significar nada. */
+@media (forced-colors: active) {
+  .kore-chart-plot,
+  .kore-chart-legend-dot,
+  .kore-chart-slice {
+    forced-color-adjust: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   El texto enriquecido: lo que se escribe en `<x-kore::editor>` y lo que se
+   publica con `<x-kore::prose>`. Una sola clase para los dos, porque es el mismo
+   contenido en dos momentos.
+
+   Tailwind arrasa con los estilos por defecto del navegador —un <h2> pesa lo
+   mismo que un párrafo, una <ul> pierde sus viñetas—, y dentro de un
+   contenteditable eso significa que el usuario pulsa «lista» y no ve nada
+   distinto. Estas reglas devuelven la jerarquía SOLO dentro del editor, sin
+   tocar el resto de la página.
+
+   Van en el CSS y no en clases de utilidad porque el HTML lo escribe el
+   navegador al ejecutar los comandos: no hay dónde poner una clase.
+   --------------------------------------------------------------------------- */
+.kore-prose > * + * {
+  margin-top: 0.75em;
+}
+
+.kore-prose h2 {
+  font-size: 1.25em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.kore-prose h3 {
+  font-size: 1.1em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.kore-prose ul,
+.kore-prose ol {
+  padding-inline-start: 1.5em;
+}
+
+.kore-prose ul { list-style: disc; }
+.kore-prose ol { list-style: decimal; }
+.kore-prose li { margin-top: 0.25em; }
+
+/* Las listas anidadas cambian de marca, como haría cualquier documento. */
+.kore-prose ul ul { list-style: circle; }
+.kore-prose ul ul ul { list-style: square; }
+
+.kore-prose blockquote {
+  border-inline-start: 3px solid var(--kore-border);
+  padding-inline-start: 0.75em;
+  color: var(--kore-muted-fg);
+}
+
+.kore-prose code {
+  background: var(--kore-muted);
+  border-radius: var(--kore-radius-sm, 0.25rem);
+  padding: 0.1em 0.3em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.kore-prose a {
+  /* `--kore-primary` es un color de FONDO: como texto no llega a AA. El tono
+     calibrado para leerse es `--kore-primary-text`, y es el que usa el resto de
+     la librería. */
+  color: var(--kore-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* El bloque de código: a diferencia del `code` en línea, conserva los saltos y
+   los espacios tal cual se escribieron. */
+.kore-prose pre {
+  background: var(--kore-muted);
+  border-radius: var(--kore-radius-md, 0.375rem);
+  padding: 0.6em 0.8em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+/* Dentro de un bloque de código, el `code` en línea no vuelve a pintar su propio
+   fondo: se verían dos cajas, una dentro de otra. */
+.kore-prose pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Alineación. Son las ÚNICAS clases que la lista blanca deja pasar, y por eso
+   viven aquí y no como utilidades: el HTML lo escribe el editor. */
+.kore-editor-izquierda { text-align: left; }
+.kore-editor-centro { text-align: center; }
+.kore-editor-derecha { text-align: right; }
+.kore-editor-justificado { text-align: justify; }
+
+/* El navegador deja un <br> suelto en el bloque vacío; sin esto, la línea
+   colapsa a cero y el cursor desaparece de la vista. */
+.kore-prose p:empty::after {
+  content: '\200B';
+}
+
+/* ==========================================================================
+   Árbol
+   ========================================================================== */
+
+/* Las guías de nivel. El árbol se pinta PLANO —una fila por nodo, con el nivel
+   en el padding—, así que no hay un contenedor por rama al que ponerle un borde
+   izquierdo. Cada fila dibuja las suyas con un degradado repetido: una línea de
+   un píxel cada 20 px, tantas como niveles tiene por encima. Las filas van sin
+   hueco entre ellas para que las líneas se lean continuas. */
+.kore-tree-row {
+  background-image: repeating-linear-gradient(to right, var(--kore-border) 0 1px, transparent 1px 20px);
+  background-repeat: no-repeat;
+  background-position: 17px 0;
+  background-size: calc(var(--kore-tree-level, 0) * 20px) 100%;
+}
+
+/* ==========================================================================
+   Splitter
+   ========================================================================== */
+
+/* La barra entre paneles. Ocupa lo que diga `gutterSize` —es su zona de
+   agarre—, pero lo que se VE es una línea de un píxel y, al pasar, enfocar o
+   arrastrar, una pastilla en el centro. Antes era un bloque gris de ocho
+   píxeles que se pintaba de primario entero, y todo el estilo vivía en
+   `element.style` desde JavaScript: no había forma de cambiarlo con CSS. */
+.kore-splitter-gutter {
+  position: relative;
+  flex: none;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.kore-splitter-gutter[data-kore-splitter="vertical"] {
+  cursor: row-resize;
+}
+
+.kore-splitter-gutter::before,
+.kore-splitter-gutter::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  transition-property: background-color, opacity, width, height;
+  transition-duration: var(--kore-duration-fast);
+  transition-timing-function: var(--kore-ease-out);
+}
+
+.kore-splitter-gutter::before {
+  width: 1px;
+  height: 100%;
+  background-color: var(--kore-border);
+}
+
+.kore-splitter-gutter::after {
+  width: 4px;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background-color: var(--kore-primary);
+  opacity: 0;
+}
+
+.kore-splitter-gutter[data-kore-splitter="vertical"]::before {
+  width: 100%;
+  height: 1px;
+}
+
+.kore-splitter-gutter[data-kore-splitter="vertical"]::after {
+  width: 1.75rem;
+  height: 4px;
+}
+
+.kore-splitter-gutter:is(:hover, :focus-visible, [data-dragging])::before {
+  background-color: var(--kore-primary);
+}
+
+.kore-splitter-gutter:is(:hover, :focus-visible, [data-dragging])::after {
+  opacity: 1;
+}
+
+.kore-splitter-gutter:is(:focus-visible, [data-dragging])::before {
+  width: 2px;
+}
+
+.kore-splitter-gutter[data-kore-splitter="vertical"]:is(:focus-visible, [data-dragging])::before {
+  width: 100%;
+  height: 2px;
+}

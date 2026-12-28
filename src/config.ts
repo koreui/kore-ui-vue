@@ -1,0 +1,91 @@
+import { inject, type Component, type InjectionKey } from 'vue';
+import { en } from './locale/en';
+import { es, type KoreMessages } from './locale/es';
+
+export type KoreSize = 'sm' | 'md' | 'lg';
+export type KoreColor = 'primary' | 'secondary' | 'success' | 'warning' | 'destructive' | 'info';
+export type KoreButtonVariant = 'solid' | 'outline' | 'ghost' | 'soft' | 'link';
+/** Un componente de icono, o el nombre con el que se registró en `createKoreUi({ icons })`. */
+export type KoreIconSource = Component | string;
+export type KoreToastPosition =
+    | 'top-left' | 'top-center' | 'top-right'
+    | 'bottom-left' | 'bottom-center' | 'bottom-right';
+
+/** Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica. */
+export interface KoreConfig {
+    messages: KoreMessages;
+    icons: Record<string, Component>;
+    /** `false` apaga el movimiento en toda la aplicación. */
+    motion: boolean;
+    ui: { size: KoreSize; button: { variant: KoreButtonVariant; color: KoreColor } };
+    form: {
+        size: KoreSize;
+        select: { debounce: number; minSearch: number };
+    };
+    overlay: { closeOnClickAway: boolean; closeOnEscape: boolean; backdropBlur: boolean };
+    toast: {
+        position: KoreToastPosition;
+        /** Segundos; 0 lo deja fijo. */
+        timeout: number;
+        dismissible: boolean;
+        maxVisible: number;
+        expandDelay: number;
+        collapseDelay: number;
+        swipeToDismiss: boolean;
+    };
+    confirm: { size: KoreSize; closeOnEscape: boolean; closeOnClickAway: boolean };
+}
+
+type DeepPartial<T> = { [K in keyof T]?: T[K] extends Record<string, unknown> ? DeepPartial<T[K]> : T[K] };
+
+export type KoreOptions = DeepPartial<Omit<KoreConfig, 'messages' | 'icons'>> & {
+    /** Paquete de textos. De fábrica, español. */
+    locale?: 'es' | 'en' | KoreMessages;
+    /** Textos sueltos que sustituyen a los del paquete. */
+    messages?: { [G in keyof KoreMessages]?: Partial<KoreMessages[G]> };
+    icons?: Record<string, Component>;
+};
+
+export function resolveConfig(options: KoreOptions = {}): KoreConfig {
+    const base = typeof options.locale === 'object' ? options.locale : options.locale === 'en' ? en : es;
+
+    return {
+        messages: {
+            form: { ...base.form, ...options.messages?.form },
+            ui: { ...base.ui, ...options.messages?.ui },
+            confirm: { ...base.confirm, ...options.messages?.confirm },
+            vue: { ...base.vue, ...options.messages?.vue },
+        },
+        icons: options.icons ?? {},
+        motion: options.motion ?? true,
+        ui: {
+            size: options.ui?.size ?? 'md',
+            button: { variant: 'solid', color: 'primary', ...options.ui?.button },
+        },
+        form: {
+            size: options.form?.size ?? 'md',
+            select: { debounce: 300, minSearch: 2, ...options.form?.select },
+        },
+        overlay: { closeOnClickAway: true, closeOnEscape: true, backdropBlur: false, ...options.overlay },
+        toast: {
+            position: 'top-right',
+            timeout: 5,
+            dismissible: true,
+            maxVisible: 5,
+            expandDelay: 150,
+            collapseDelay: 300,
+            swipeToDismiss: true,
+            ...options.toast,
+        },
+        confirm: { size: 'md', closeOnEscape: true, closeOnClickAway: false, ...options.confirm },
+    };
+}
+
+export const KORE_CONFIG: InjectionKey<KoreConfig> = Symbol('kore-config');
+
+/** Constante e inmutable, así que compartirla entre peticiones de SSR no filtra nada. */
+const DEFAULTS = resolveConfig();
+
+export function useKoreConfig(): KoreConfig {
+    return inject(KORE_CONFIG, DEFAULTS);
+}
