@@ -1,4 +1,5 @@
 /** Leer y escribir números como los escribe la gente de cada país. Sin DOM ni Vue. */
+import { localeTag } from './text';
 
 export interface NumberFormat {
     /** Con separador de miles y símbolo de moneda: lo que se lee. */
@@ -17,7 +18,8 @@ export interface NumberFormatOptions {
     grouping: boolean;
 }
 
-export function createNumberFormat({ locale, currency, precision, grouping }: NumberFormatOptions): NumberFormat {
+export function createNumberFormat({ locale: given, currency, precision, grouping }: NumberFormatOptions): NumberFormat {
+    const locale = localeTag(given);
     // Cifras latinas: con las propias de «ar» no se podría volver a leer lo pintado.
     const base = { numberingSystem: 'latn', maximumFractionDigits: precision } as const;
     const display = new Intl.NumberFormat(locale, {

@@ -31,6 +31,14 @@ export interface KoreConfig {
             /** Decimales. `null` los deduce de la moneda o del `step`. */
             precision: number | null;
         };
+        /** Fechas y horas: `KoreDatepicker` y `KoreTimePicker`. */
+        datepicker: {
+            /** De fábrica, el mismo de los números. */
+            locale: string;
+            /** 0 es domingo. */
+            startOfWeek: number;
+            timeFormat: '24' | '12';
+        };
     };
     overlay: { closeOnClickAway: boolean; closeOnEscape: boolean; backdropBlur: boolean };
     toast: {
@@ -79,6 +87,12 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             password: { toggleable: true, strength: false, minLength: 8, ...options.form?.password },
             // Fijo y no el del navegador: el servidor no lo conoce y el SSR pintaría otro texto.
             number: { currency: 'USD', locale: base === en ? 'en' : 'es', precision: null, ...options.form?.number },
+            datepicker: {
+                locale: options.form?.number?.locale ?? (base === en ? 'en' : 'es'),
+                startOfWeek: 1,
+                timeFormat: '24',
+                ...options.form?.datepicker,
+            },
         },
         overlay: { closeOnClickAway: true, closeOnEscape: true, backdropBlur: false, ...options.overlay },
         toast: {

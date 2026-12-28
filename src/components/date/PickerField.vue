@@ -1,0 +1,340 @@
+<!-- El campo de una fecha o una hora: etiqueta, disparador (o texto que se escribe), envío en formularios y panel. -->
+<script setup lang="ts">
+import { X } from '@lucide/vue';
+import { computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef, watch, type Component } from 'vue';
+import { CONTROL_ICON_SIZE, CONTROL_SIZE, useField, type KoreFieldProps } from '../../composables/field';
+import { usePopover } from '../../composables/popover';
+import { useSelectOnFocus } from '../../composables/select-on-focus';
+import { useSelectForm } from '../../composables/select-form';
+import { useKoreConfig } from '../../config';
+import HiddenValues from '../form/HiddenValues.vue';
+import KoreField from '../KoreField.vue';
+
+export interface TypedValue {
+    /** El valor actual, o `''`. */
+    value: string;
+    /** Cómo se enseña mientras se escribe. */
+    edit: string;
+    pattern: string;
+    /** De lo escrito al valor; `null` si no vale. */
+    parse: (text: string) => string | null;
+}
+
+const props = withDefaults(
+    defineProps<
+        KoreFieldProps & {
+            placeholder?: string;
+            clearable?: boolean;
+            /** Lo elegido, como se lee. */
+            text: string;
+            /** Lo que se envía en un formulario. */
+            values: string[];
+            /** El campo guarda una lista: los inputs ocultos van como `nombre[]`. */
+            list?: boolean;
+            icon: Component;
+            panelLabel: string;
+            inline?: boolean;
+            /** Con él, el campo se puede escribir. */
+            typed?: TypedValue;
+            /** Atiende Escape antes de cerrar; `true` si había algo que deshacer dentro. */
+            escape?: () => boolean;
+        }
+    >(),
+    { showError: true, animated: true },
+);
+
+defineOptions({ inheritAttrs: false });
+
+const emit = defineEmits<{
+    clear: [];
+    typed: [value: string];
+    /** Lo que se va escribiendo ya es una fecha: el calendario puede ir hacia allí. */
+    peek: [value: string];
+    shown: [];
+    /** Hay que llevar el foco dentro del panel. */
+    enter: [];
+    hidden: [];
+    /** Otro ha escrito en los inputs ocultos del formulario. */
+    written: [values: string[]];
+    reset: [];
+}>();
+
+const config = useKoreConfig();
+const attrs = useAttrs();
+const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props);
+
+const root = useTemplateRef('root');
+const control = useTemplateRef('control');
+const panel = useTemplateRef('panel');
+const panelId = useId();
+
+const locked = computed(() => Boolean(props.disabled || props.readonly));
+const hasValue = computed(() => props.text !== '');
+const canClear = computed(() => Boolean(props.clearable) && !locked.value && hasValue.value);
+
+// ── Panel ───────────────────────────────────────────────────────────────────
+
+/** Al escribir, el foco se queda en el texto y el calendario solo acompaña. */
+let focusInside = true;
+
+const { open, mounted, show, hide: hidePanel, onTab } = usePopover({
+    anchor: control,
+    root,
+    panel,
+    trigger: control,
+    onShown: () => emit('shown'),
+    enter: () => focusInside && emit('enter'),
+    onHidden: () => emit('hidden'),
+    onEscape: () => props.escape?.() ?? false,
+});
+
+/** Tras elegir con el dedo, enfocar un campo de texto abriría el teclado. */
+function hide(returnFocus = false): void {
+    const keyboard = props.typed && window.matchMedia?.('(pointer: coarse)').matches;
+    hidePanel(returnFocus && !keyboard);
+}
+
+function openPanel(focus = true): void {
+    if (locked.value || props.inline) return;
+    if (open.value) {
+        if (focus) emit('enter');
+        return;
+    }
+    focusInside = focus;
+    void show();
+}
+
+const toggle = (): void => (open.value ? hide() : openPanel());
+
+watch(locked, (value) => value && hide());
+
+function onControlKeydown(event: KeyboardEvent): void {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        openPanel();
+    } else if (event.key === 'Tab') {
+        hide();
+    } else if (event.key === 'Enter' && props.typed) {
+        onEnter(event);
+    }
+}
+
+function clear(): void {
+    draft.value = null;
+    emit('clear');
+    control.value?.focus();
+}
+
+// ── Escribir ────────────────────────────────────────────────────────────────
+
+const draft = shallowRef<string | null>(null);
+const shownText = computed(() => draft.value ?? props.text);
+const input = computed(() => (props.typed ? (control.value as HTMLInputElement | null) : null));
+
+watch(
+    () => props.typed?.edit,
+    (edit) => draft.value !== null && (draft.value = edit ?? ''),
+);
+
+const selection = useSelectOnFocus();
+
+function onFocus(event: Event): void {
+    if (locked.value) return;
+    draft.value = props.typed!.edit;
+    selection.onFocus(event);
+}
+
+/** Devuelve si lo escrito vale. */
+function read(): boolean {
+    const { typed } = props;
+    if (!typed || draft.value === null || draft.value === typed.edit) return true;
+    if (draft.value.trim() === '') {
+        if (typed.value) emit('clear');
+        return true;
+    }
+    const value = typed.parse(draft.value);
+    if (value === null) return false;
+    if (value !== typed.value) emit('typed', value);
+    return true;
+}
+
+/** El valor no cambia hasta salir o pulsar Intro: camino de «31/02» se pasa por el 3 de febrero, y de «14:30», por la 1. */
+function onInput(event: Event): void {
+    draft.value = (event.target as HTMLInputElement).value;
+    const value = (event as InputEvent).isComposing ? null : props.typed?.parse(draft.value);
+    if (value) emit('peek', value);
+}
+
+function onBlur(): void {
+    if (!locked.value) read();
+    draft.value = null;
+    // Si lo escrito no era una fecha, el valor no ha cambiado y Vue no repinta.
+    void nextTick(() => input.value && (input.value.value = shownText.value));
+}
+
+/** Toma lo escrito. Si no vale no se envía el formulario: el panel sigue ahí para corregirlo. */
+function onEnter(event: KeyboardEvent): void {
+    const valid = read();
+    if (open.value || !valid) event.preventDefault();
+    if (!valid) return;
+    hide();
+    void nextTick(() => draft.value !== null && (draft.value = props.typed!.edit));
+}
+
+/** Con el dedo saldrían a la vez el calendario y el teclado: ahí se abre con el icono. */
+let touching = false;
+
+function onPointerdown(event: PointerEvent): void {
+    touching = event.pointerType === 'touch';
+}
+
+function onInputClick(): void {
+    if (!touching) openPanel(false);
+}
+
+// ── Formulario ──────────────────────────────────────────────────────────────
+
+useSelectForm({
+    root,
+    values: () => (props.name ? props.values : []),
+    multiple: () => Boolean(props.list),
+    onWrite: (values) => emit('written', values),
+    onReset() {
+        draft.value = null;
+        emit('reset');
+    },
+});
+
+const split = computed(() => {
+    const entries = Object.entries(attrs).filter(([name]) => name !== 'aria-describedby');
+    return {
+        aria: Object.fromEntries(entries.filter(([name]) => name.startsWith('aria-'))),
+        rest: Object.fromEntries(entries.filter(([name]) => !name.startsWith('aria-'))),
+    };
+});
+
+const controlAttrs = computed(() => ({
+    id: fieldId.value,
+    role: 'combobox',
+    'aria-haspopup': 'dialog' as const,
+    'aria-expanded': open.value,
+    'aria-controls': mounted.value ? panelId : undefined,
+    'aria-required': props.required || undefined,
+    'aria-readonly': props.readonly || undefined,
+    'aria-invalid': hasError.value || undefined,
+    'aria-describedby': describedBy.value,
+    ...split.value.aria,
+}));
+
+/** El hueco de los iconos, que van encima: un botón no puede ir dentro de otro. */
+const PADDING = { sm: 'pr-7', md: 'pr-9', lg: 'pr-10' };
+const PADDING_CLEAR = { sm: 'pr-12', md: 'pr-14', lg: 'pr-16' };
+const ICONS = { sm: 'right-2.5', md: 'right-3', lg: 'right-3.5' };
+
+defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() });
+</script>
+
+<template>
+    <KoreField :label :hint :error-message :field-id :required :labelable="!inline" :data-kore-motion="motion">
+        <div v-bind="split.rest" ref="root" class="relative">
+            <HiddenValues :name :values :list :disabled :form="(attrs.form as string | undefined)" />
+
+            <!-- Sin control al que apuntar: el grupo toma su nombre de la etiqueta. -->
+            <div
+                v-if="inline"
+                :id="fieldId"
+                role="group"
+                :aria-labelledby="label ? `${fieldId}-label` : undefined"
+                :aria-label="label ? undefined : panelLabel"
+                :aria-describedby="describedBy"
+                v-bind="split.aria"
+                class="inline-block max-w-full kore-panel p-3"
+                :class="[hasError && 'kore-invalid', disabled && 'opacity-60']"
+            >
+                <slot name="panel" />
+            </div>
+
+            <template v-else>
+                <input
+                    v-if="typed"
+                    v-bind="controlAttrs"
+                    ref="control"
+                    type="text"
+                    autocomplete="off"
+                    :value="shownText"
+                    :placeholder="placeholder ?? typed.pattern"
+                    :disabled
+                    :readonly
+                    class="block w-full kore-control"
+                    :class="[CONTROL_SIZE[size], canClear ? PADDING_CLEAR[size] : PADDING[size]]"
+                    @focus="onFocus"
+                    @blur="onBlur"
+                    @mouseup="selection.onMouseup"
+                    @input="onInput"
+                    @compositionend="onInput"
+                    @pointerdown="onPointerdown"
+                    @click="onInputClick"
+                    @keydown="onControlKeydown"
+                />
+                <button
+                    v-else
+                    v-bind="controlAttrs"
+                    ref="control"
+                    type="button"
+                    :disabled
+                    class="block w-full kore-control text-left"
+                    :class="[
+                        CONTROL_SIZE[size],
+                        canClear ? PADDING_CLEAR[size] : PADDING[size],
+                        disabled ? 'cursor-not-allowed' : readonly ? 'cursor-default' : 'cursor-pointer',
+                    ]"
+                    @click="toggle"
+                    @keydown="onControlKeydown"
+                >
+                    <span class="block truncate" :class="!hasValue && 'text-kore-muted-fg'">{{ text || placeholder || '\u00a0' }}</span>
+                </button>
+
+                <div class="absolute inset-y-0 flex items-center gap-1.5 text-kore-muted-fg pointer-events-none" :class="[ICONS[size], disabled && 'opacity-50']">
+                    <button
+                        v-if="canClear"
+                        type="button"
+                        :aria-label="config.messages.form.clear"
+                        class="pointer-events-auto hover:text-kore-fg kore-transition kore-focus rounded-kore-sm"
+                        @click="clear"
+                    >
+                        <X :class="CONTROL_ICON_SIZE[size]" aria-hidden="true" />
+                    </button>
+                    <!-- Con el teclado se abre desde el texto, con la flecha abajo. -->
+                    <button
+                        v-if="typed && !locked"
+                        type="button"
+                        tabindex="-1"
+                        :aria-label="panelLabel"
+                        class="pointer-events-auto hover:text-kore-fg kore-transition rounded-kore-sm pointer-coarse:p-1.5 pointer-coarse:-m-1.5"
+                        @click="toggle"
+                    >
+                        <component :is="icon" :class="CONTROL_ICON_SIZE[size]" aria-hidden="true" />
+                    </button>
+                    <component :is="icon" v-else :class="CONTROL_ICON_SIZE[size]" aria-hidden="true" />
+                </div>
+
+                <Teleport v-if="mounted" to="body">
+                    <div
+                        v-show="open"
+                        :id="panelId"
+                        ref="panel"
+                        data-kore-layer
+                        role="dialog"
+                        :aria-label="panelLabel"
+                        class="kore-pop fixed z-[9999] kore-panel p-3 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-auto"
+                        @mousedown.stop
+                        @keydown.tab="onTab"
+                    >
+                        <slot name="panel" />
+                    </div>
+                </Teleport>
+            </template>
+        </div>
+    </KoreField>
+</template>

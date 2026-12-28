@@ -25,8 +25,9 @@ import { useSelectSearch, type KoreSelectAsync } from '../composables/select-sea
 import { useSelectWindow, type SelectWindowRow } from '../composables/select-window';
 import { useKoreConfig } from '../config';
 import { startFloating, type FloatingHandle } from '../utils/floating';
-import { focusableWithin } from '../utils/focus-trap';
+import { continueTab, focusableWithin } from '../utils/focus-trap';
 import { replaceText } from '../utils/text';
+import HiddenValues from './form/HiddenValues.vue';
 import KoreField from './KoreField.vue';
 import KoreSpinner from './KoreSpinner.vue';
 import SelectNative from './select/SelectNative.vue';
@@ -564,6 +565,7 @@ function onTab(event: KeyboardEvent): void {
         next.focus();
     } else {
         close(true);
+        if (!fromTrigger) continueTab(event, trigger.value);
     }
 }
 
@@ -699,9 +701,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
         />
 
         <div v-else v-bind="splitAttrs($attrs).rest" ref="root" class="relative">
-            <template v-if="name">
-                <input v-for="(value, i) in formValues" :key="i" type="hidden" :name="formName" :value :disabled :form="($attrs.form as string | undefined)" />
-            </template>
+            <HiddenValues :name :values="formValues" :list="multiple" :disabled :form="($attrs.form as string | undefined)" />
 
             <!-- Los botones de quitar no pueden ir dentro de otro botón: es HTML
                  inválido y el navegador lo deshace al leer el del servidor. El

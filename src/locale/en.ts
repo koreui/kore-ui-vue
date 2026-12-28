@@ -194,6 +194,20 @@ export const en: KoreMessages = {
         "caps_lock": "Caps Lock is on",
         "strength": "Password strength:",
         "rule_passed": "met",
-        "rule_pending": "not met"
+        "rule_pending": "not met",
+        "previous_year": "Previous year",
+        "next_year": "Next year",
+        "choose_month": "choose month",
+        "choose_year": "choose year",
+        "week": "Week",
+        "hour": "Hour",
+        "minute": "Minutes",
+        "now": "Now",
+        "range_start": "Start",
+        "range_end": "End",
+        "presets": "Common periods",
+        "day_letters": "dd",
+        "month_letters": "mm",
+        "year_letters": "yyyy"
     }
 };

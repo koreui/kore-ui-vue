@@ -192,7 +192,21 @@ export const es = {
         "caps_lock": "Bloq Mayús está activado",
         "strength": "Seguridad de la contraseña:",
         "rule_passed": "cumplida",
-        "rule_pending": "pendiente"
+        "rule_pending": "pendiente",
+        "previous_year": "Año anterior",
+        "next_year": "Año siguiente",
+        "choose_month": "elegir mes",
+        "choose_year": "elegir año",
+        "week": "Semana",
+        "hour": "Hora",
+        "minute": "Minutos",
+        "now": "Ahora",
+        "range_start": "Inicio",
+        "range_end": "Fin",
+        "presets": "Periodos frecuentes",
+        "day_letters": "dd",
+        "month_letters": "mm",
+        "year_letters": "aaaa"
     }
 };
 

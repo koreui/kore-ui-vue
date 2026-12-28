@@ -20,6 +20,12 @@ export interface KoreFieldProps {
     animated?: boolean;
 }
 
+/** Solo las props comunes, para un componente que se apoya en otro: las demás acabarían de atributos en el HTML. */
+export function fieldPropsOf(props: KoreFieldProps): KoreFieldProps {
+    const { label, hint, name, id, error, size, disabled, readonly, required, showError, animated } = props;
+    return { label, hint, name, id, error, size, disabled, readonly, required, showError, animated };
+}
+
 export interface KoreFieldState {
     fieldId: ComputedRef<string>;
     size: ComputedRef<KoreSize>;

@@ -141,3 +141,15 @@ export function createFocusTrap(root: HTMLElement): FocusTrap {
         },
     };
 }
+
+/**
+ * Un panel suelto se cierra con el tabulador y el foco vuelve a su disparador, desde
+ * donde sigue el navegador. Si el disparador es lo último de un modal, saldría de él:
+ * se le repite la tecla para que la atienda quien mantiene el foco dentro.
+ */
+export function continueTab(event: KeyboardEvent, trigger: HTMLElement | null): void {
+    if (document.activeElement !== trigger) return;
+    const again = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: event.shiftKey, bubbles: true, cancelable: true });
+    trigger?.dispatchEvent(again);
+    if (again.defaultPrevented) event.preventDefault();
+}

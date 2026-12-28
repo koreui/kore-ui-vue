@@ -7,7 +7,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, ref, type VNode } from 'vue';
 import {
-    createKoreUi, KoreCheckbox, KoreCheckboxGroup, KoreInput, KoreNumber, KorePassword, KoreRadio, KoreRadioGroup, KoreSelect, KoreTextarea, KoreToggle,
+    createKoreUi, KoreCheckbox, KoreCheckboxGroup, KoreDatepicker, KoreInput, KoreNumber, KorePassword, KoreRadio, KoreRadioGroup, KoreSelect, KoreTextarea, KoreToggle,
 } from '../src';
 
 const opciones = [1, 2, 3].map((value) => ({ value, label: `Opción ${value}` }));
@@ -151,4 +151,38 @@ it('radios sueltos: el reinicio vuelve al inicial', async () => {
     (wrapper.element as HTMLFormElement).reset();
     await espera();
     expect([valor.value, visto()]).toEqual(['b', [false, true]]);
+});
+
+describe.each<[string, any, Record<string, unknown>, unknown[]]>([
+    ['KoreSelect múltiple', KoreSelect, { multiple: true, options: opciones }, [1, 2]],
+    ['KoreDatepicker de rango', KoreDatepicker, { mode: 'range' }, ['2026-03-05', '2026-03-09']],
+])('lista vaciada: %s', (_, componente, props, inicial) => {
+    const lista = (valor: { value: any }) =>
+        h(componente, { ...props, name: 'l', clearable: true, modelValue: valor.value, 'onUpdate:modelValue': (v: any) => (valor.value = v) });
+    const vaciar = async () => {
+        await wrapper.get('[aria-label="Limpiar"]').trigger('click');
+        await espera();
+    };
+
+    it('el reset() de Inertia la recupera, y mientras hay cambios', async () => {
+        const valor = ref<any>(inicial);
+        let form: any;
+        pintar(() => h(Form as any, { action: '/x', method: 'post' }, { default: (slot: any) => ((form = slot), [lista(valor)]) }));
+        await espera();
+        expect(form.isDirty).toBe(false);
+        await vaciar();
+        expect([valor.value ?? [], form.isDirty, form.getData()]).toEqual([[], true, {}]);
+        form.reset();
+        await espera();
+        expect([valor.value, form.isDirty, form.getData()]).toEqual([inicial, false, { l: inicial.map(String) }]);
+    });
+
+    it('un reset del navegador cancelado no la toca', async () => {
+        const valor = ref<any>(inicial);
+        pintar(() => h('form', { onReset: (e: Event) => e.preventDefault() }, [lista(valor)]));
+        await vaciar();
+        (wrapper.element as HTMLFormElement).reset();
+        await espera();
+        expect(valor.value ?? []).toEqual([]);
+    });
 });

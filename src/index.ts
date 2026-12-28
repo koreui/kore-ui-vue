@@ -9,11 +9,13 @@ export { provideKoreErrors, type KoreError, type KoreErrorBag } from './composab
 export type { KoreFieldProps } from './composables/field';
 export type { KoreChoiceProps, KoreChoiceVariant } from './composables/choice';
 export type { KoreChoiceGroupProps } from './composables/choice-group';
+export type { KoreDateHelper, KoreDateMode, KoreDateModel, KoreDatePreset, KoreDaySlot } from './composables/date-value';
 export type { KorePasswordRule } from './composables/password';
 
 export { default as KoreButton } from './components/KoreButton.vue';
 export { default as KoreCheckbox } from './components/KoreCheckbox.vue';
 export { default as KoreCheckboxGroup } from './components/KoreCheckboxGroup.vue';
+export { default as KoreDatepicker } from './components/KoreDatepicker.vue';
 export { default as KoreField } from './components/KoreField.vue';
 export { default as KoreIcon } from './components/KoreIcon.vue';
 export { default as KoreInput } from './components/KoreInput.vue';
@@ -27,6 +29,7 @@ export { default as KoreModal } from './components/KoreModal.vue';
 export { default as KoreModals } from './components/KoreModals.vue';
 export { default as KoreSelect } from './components/KoreSelect.vue';
 export { default as KoreTextarea } from './components/KoreTextarea.vue';
+export { default as KoreTimePicker } from './components/KoreTimePicker.vue';
 export { default as KoreToaster } from './components/KoreToaster.vue';
 export { default as KoreToggle } from './components/KoreToggle.vue';
 

@@ -16,7 +16,21 @@
         "caps_lock": "Bloq Mayús está activado",
         "strength": "Seguridad de la contraseña:",
         "rule_passed": "cumplida",
-        "rule_pending": "pendiente"
+        "rule_pending": "pendiente",
+        "previous_year": "Año anterior",
+        "next_year": "Año siguiente",
+        "choose_month": "elegir mes",
+        "choose_year": "elegir año",
+        "week": "Semana",
+        "hour": "Hora",
+        "minute": "Minutos",
+        "now": "Ahora",
+        "range_start": "Inicio",
+        "range_end": "Fin",
+        "presets": "Periodos frecuentes",
+        "day_letters": "dd",
+        "month_letters": "mm",
+        "year_letters": "aaaa"
     },
     "en": {
         "more": ":count more",
@@ -35,6 +49,20 @@
         "caps_lock": "Caps Lock is on",
         "strength": "Password strength:",
         "rule_passed": "met",
-        "rule_pending": "not met"
+        "rule_pending": "not met",
+        "previous_year": "Previous year",
+        "next_year": "Next year",
+        "choose_month": "choose month",
+        "choose_year": "choose year",
+        "week": "Week",
+        "hour": "Hour",
+        "minute": "Minutes",
+        "now": "Now",
+        "range_start": "Start",
+        "range_end": "End",
+        "presets": "Common periods",
+        "day_letters": "dd",
+        "month_letters": "mm",
+        "year_letters": "yyyy"
     }
 }

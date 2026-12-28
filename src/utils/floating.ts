@@ -1,7 +1,7 @@
 /**
  * Colocación de paneles flotantes. Portado de kore-ui/resources/js/utils/floating.js.
  */
-import { autoUpdate, computePosition, flip, offset, shift, type Placement } from '@floating-ui/dom';
+import { autoUpdate, computePosition, flip, limitShift, offset, shift, type Placement } from '@floating-ui/dom';
 
 export interface FloatingOptions {
     placement?: Placement;
@@ -9,6 +9,8 @@ export interface FloatingOptions {
     /** El panel mide lo mismo que su disparador. */
     sameWidth?: boolean;
     fixedWidth?: number;
+    /** Si no cabe ni debajo ni encima, tapa el disparador antes que salirse de la pantalla. */
+    overlap?: boolean;
     /** El ancla ha dejado de pintarse (una pestaña que cambia, un acordeón que se cierra). */
     onClose?: () => void;
 }
@@ -53,7 +55,7 @@ export function startFloating(reference: HTMLElement, floating: HTMLElement, opt
 
         void computePosition(reference, floating, {
             placement: opts.placement ?? 'bottom-start',
-            middleware: [offset(opts.offset ?? 4), flip(), shift({ padding: 8 })],
+            middleware: [offset(opts.offset ?? 4), flip(), shift({ padding: 8, crossAxis: opts.overlap ?? false, limiter: opts.overlap ? limitShift() : undefined })],
             strategy: 'fixed',
         }).then(({ x, y }) => {
             if (closed) return;
