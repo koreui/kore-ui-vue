@@ -94,9 +94,14 @@ function onReset(event: Event): void {
 }
 
 const observers: { disconnect(): void }[] = [];
+/** Hasta que está en su sitio no se mueve: con SSR, al cargar se la vería deslizarse. */
+const settled = shallowRef(false);
+let frame = 0;
 
 onMounted(() => {
     refresh();
+    // Dos cuadros: en el primero el navegador aún no ha calculado la posición nueva.
+    frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => (settled.value = true))));
     // Un campo que cambia por dentro no repinta este slot, y uno cargado aparte llega más tarde.
     const changes = new MutationObserver(refresh);
     changes.observe(root.value!, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-kore-placeholder', 'type'] });
@@ -112,6 +117,7 @@ onMounted(() => {
 // El v-model del campo se lee al pintar este slot: si cambia desde fuera, se pasa por aquí.
 onUpdated(refresh);
 onBeforeUnmount(() => {
+    cancelAnimationFrame(frame);
     observers.forEach((o) => o.disconnect());
     document.removeEventListener('reset', onReset);
 });
@@ -171,8 +177,8 @@ function onFocusout(event: FocusEvent): void {
         <label
             v-if="label"
             :for="controlId"
-            class="absolute z-[1] pointer-events-none origin-top-left transition-all kore-duration-base"
-            :class="[isActive() ? ACTIVE[shape] : RESTING[shape], isActive() ? 'text-kore-primary-text' : 'text-kore-muted-fg']"
+            class="absolute z-[1] pointer-events-none origin-top-left"
+            :class="[settled && 'transition-all kore-duration-base', isActive() ? ACTIVE[shape] : RESTING[shape], isActive() ? 'text-kore-primary-text' : 'text-kore-muted-fg']"
             :style="position(isActive())"
         >
             {{ label }}<span v-if="required" class="text-kore-destructive-text ml-0.5" aria-hidden="true">*</span>
