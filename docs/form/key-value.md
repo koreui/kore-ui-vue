@@ -12,9 +12,9 @@ Pares de clave y valor: metadatos, variables de entorno, cabeceras HTTP.
 | `object` | `{ env: 'production' }` |
 | `list` | `[{ key: 'env', value: 'production' }]` |
 
-Usa `list` si el orden importa y puede haber claves numéricas, que JavaScript pone siempre delante, o si una clave puede repetirse. Al leer se admiten los dos formatos. Los valores son cadenas, y las filas sin clave no se guardan.
+Usa `list` si el orden importa y puede haber claves numéricas, que JavaScript pone siempre delante, o si una clave puede repetirse. Al leer se admiten los dos formatos. Los valores son cadenas. Una fila sin clave no se guarda: se avisa, y sigue en pantalla tras `form.reset()`. Con `list` se conserva lo demás que lleve cada par, como un `id`.
 
-Pegar en una fila vacía un `.env`, unas cabeceras o un objeto JSON crea una fila por par.
+Pegar en una fila vacía un `.env`, unas cabeceras o un objeto JSON crea una fila por par. Un solo `clave=valor` se reparte si se pega en la clave.
 
 ## En Laravel para Rust
 
@@ -39,7 +39,7 @@ Las comunes a todos los campos están en [input](input.md).
 | `addLabel` | `string` | `Añadir` | |
 | `max` | `number` | — | |
 
-Desde una ref: `add(par?)`, `remove(i)`, `move(de, a)` y `focus(i?)`.
+Desde una ref: `add(par?)`, `remove(i)`, `move(de, a)`, `focus(i?)` y `setDefaults()`, que hace falta con `<Form>` si llamas a `form.defaults()`: ver [repeater](repeater.md).
 
 ## Novedades frente a kore-ui
 

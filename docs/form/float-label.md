@@ -17,7 +17,7 @@ Funciona con los campos de la librería que tienen un control de texto, un `sele
 | `required` | `boolean` | `false` | El asterisco |
 | `animated` | `boolean` | `true` | |
 
-El texto de ayuda del campo (`placeholder`) se ve cuando la etiqueta ha subido.
+El texto de ayuda del campo (`placeholder`) se ve cuando la etiqueta ha subido. Un código, un color, un archivo o un select nativo con `placeholder` siempre enseñan algo, así que en ellos está siempre arriba.
 
 ## Diferencias con el original
 

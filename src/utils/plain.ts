@@ -15,7 +15,8 @@ export function clonePlain<T>(value: T): T {
 }
 
 export function equalPlain(a: unknown, b: unknown): boolean {
-    if (Object.is(a, b)) return true;
+    // Un proxy y su original son el mismo valor: una instancia de clase no se puede comparar por dentro.
+    if (Object.is(toRaw(a), toRaw(b))) return true;
     if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => equalPlain(v, b[i]));
     if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
     if (!isPlain(a) || !isPlain(b)) return false;

@@ -87,16 +87,24 @@ Las comunes a todos los campos están en [input](input.md).
 | `addable`, `deletable` | `boolean` | `true` | |
 | `addLabel` | `string` | `Añadir` | |
 | `newRow` | objeto o función | — | Cómo es una fila nueva. Obligatoria con el slot `row` |
+| `duplicateRow` | función | — | Cómo es la copia de una fila: `(fila) => ({ ...fila, id: null })`. Sin ella se copia todo, también el `id` |
 | `defaultRows` | lista | — | Las filas del principio si el `v-model` llega vacío |
 | `columns` | `1` a `6` | una por campo, hasta 4 | En pantallas anchas |
 
-Slots: `row` y `actions`, con `row`, `index`, `name`, `size`, `disabled`, `readonly`, `remove`, `duplicate` y `move`; `empty`; y `footer`, con `rows` y `add`. Desde una ref: `add(fila?)`, `insert(posición, fila?)`, `remove(i)`, `duplicate(i)`, `move(de, a)` y `focus(i?)`.
+Slots: `row` y `actions`, con `row`, `index`, `name`, `size`, `disabled`, `readonly`, `remove`, `duplicate`, `move` y `add`; `empty`; y `footer`, con `rows` y `add`. Desde una ref: `add(fila?)`, `insert(posición, fila?)`, `remove(i)`, `duplicate(i)`, `move(de, a)`, `setDefaults()` y `focus(i?)`.
 
 `min` y `defaultRows` escriben en el `v-model` al montar, y con `useForm` eso cuenta como un cambio. Si te importa `isDirty`, pon esas filas en los datos iniciales.
 
+Si algo de la fila tiene que añadir otra, usa el `add` del slot. Cambiar la fila y hacer `form.lineas.push()` en el mismo manejador pierde el `push`.
+
+## Dentro de `<Form>` de Inertia
+
+- Las propiedades de texto o número que no están en `fields`, como un `id`, se envían en inputs ocultos. Con el slot `row` las pones tú.
+- `form.reset()` vuelve a las filas que había al montar. Si llamas a `form.defaults()`, llama también a `setDefaults()` de cada repeater: Inertia no avisa del cambio. Con `useForm` no hace falta.
+
 ## Novedades frente a kore-ui
 
-- Cualquier campo en las filas, validación por fila, copiar filas y `defaultRows` por separado de `newRow`.
+- Cualquier campo en las filas, validación por fila con el error pegado a la suya aunque se mueva, copiar filas y `defaultRows` por separado de `newRow`.
 - Reordenar con el teclado y con el dedo. Mover o quitar una fila conserva el foco y lo dice en voz alta.
 
 ## Diferencias con el original

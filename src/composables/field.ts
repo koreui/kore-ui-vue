@@ -38,8 +38,9 @@ export interface KoreFieldState {
 /**
  * Id, tamaño, error y `aria-describedby` de un campo. Todos los formularios pasan por aquí.
  * `extraIds` son otros textos que describen el campo: una descripción, una lista de reglas.
+ * `exactError`: ver `useKoreErrors`.
  */
-export function useField(props: KoreFieldProps, extraIds: () => string[] = () => []): KoreFieldState {
+export function useField(props: KoreFieldProps, extraIds: () => string[] = () => [], exactError = false): KoreFieldState {
     const config = useKoreConfig();
     const errorOf = useKoreErrors();
     const generado = useId();
@@ -49,7 +50,7 @@ export function useField(props: KoreFieldProps, extraIds: () => string[] = () =>
     // tener un campo `email`, y un id repetido deja huérfana la segunda etiqueta.
     const fieldId = computed(() => props.id ?? `kore-${generado}`);
     const errorMessage = computed(() =>
-        props.showError === false ? null : (firstError(props.error) ?? errorOf(props.name)),
+        props.showError === false ? null : (firstError(props.error) ?? errorOf(props.name, exactError)),
     );
     const hasError = computed(() => errorMessage.value !== null);
 

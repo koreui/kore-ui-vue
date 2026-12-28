@@ -257,6 +257,7 @@ defineExpose({ focus: () => input.value?.focus(), clear });
     <KoreField :label :hint :error-message :field-id :required :data-kore-motion="motion">
         <div
             ref="root"
+            data-kore-box
             class="flex flex-wrap items-center gap-1.5 kore-control"
             :class="[CONTROL[size], hasError && 'kore-invalid', locked ? '' : 'cursor-text']"
             :data-disabled="disabled ? '' : undefined"

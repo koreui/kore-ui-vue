@@ -258,7 +258,7 @@ describe('formulario', () => {
     });
 
     it('dentro de <Form> de Inertia: lo que se envía, isDirty y los dos reinicios', async () => {
-        const valor = ref<any>([fila('a')]);
+        const valor = ref<any>([{ producto: 'a' }]);
         let form: any;
         const w = mount(
             defineComponent({

@@ -4,10 +4,11 @@ export type { KorePair } from '../utils/pairs';
 
 <script setup lang="ts" generic="F extends 'object' | 'list' = 'object'">
 import { GripVertical, Plus } from '@lucide/vue';
-import { computed, shallowRef, useId, useTemplateRef, type PropType } from 'vue';
-import { useKoreErrors } from '../composables/errors';
+import { computed, shallowRef, useId, useTemplateRef, watch, type PropType } from 'vue';
+import { firstError, useKoreErrors } from '../composables/errors';
 import { CONTROL_SIZE, useField, type KoreFieldProps } from '../composables/field';
 import { useReorder } from '../composables/reorder';
+import { useRowErrors } from '../composables/row-errors';
 import { useRows } from '../composables/rows';
 import { useKoreConfig } from '../config';
 import { parsePairs, toObject, toPairs, withKey, type KorePair } from '../utils/pairs';
@@ -47,7 +48,7 @@ defineOptions({ inheritAttrs: false });
 const model = defineModel({ type: null as unknown as PropType<Model | null>, default: undefined });
 
 const config = useKoreConfig();
-const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props);
+const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props, undefined, true);
 const errorOf = useKoreErrors();
 const listId = useId();
 const root = useTemplateRef<HTMLElement>('root');
@@ -59,8 +60,14 @@ const isList = computed(() => props.format === 'list');
 
 const blank = (): KorePair => ({ key: '', value: '' });
 const output = (pairs: KorePair[]) => (isList.value ? withKey(pairs) : toObject(pairs));
+/** Un mapa vacío llega de PHP como `[]`: al vaciarlo se deja como llegó, o `isDirty` vería un cambio. */
+const empty = model.value !== undefined && !toPairs(model.value).length ? model.value : undefined;
 /** El orden de las claves también cuenta. */
 const same = (a: KorePair[], b: KorePair[]): boolean => equalPlain(toPairs(output(a)), toPairs(output(b)));
+
+function write(pairs: KorePair[]): void {
+    model.value = empty !== undefined && !withKey(pairs).length ? empty : (output(pairs) as Model);
+}
 
 /** Siempre hay una fila donde escribir. */
 function read(): KorePair[] {
@@ -68,20 +75,22 @@ function read(): KorePair[] {
     return pairs.length ? pairs : [blank()];
 }
 
-const { rows, count, canAdd, announcement, add, insert, remove, move, focusRow } = useRows<KorePair>({
+const { rows, count, ids, epoch, setDefaults, canAdd, announcement, add, insert, remove, move, focusRow } = useRows<KorePair>({
     root, list, sentinel, read, same, blank,
-    write: (pairs) => (model.value = output(pairs) as Model),
+    write,
     synced: (pairs) => same(pairs, read()),
     min: () => 0,
     max: () => props.max,
 });
-const reorder = useReorder({ list, count: () => count.value, enabled: () => !locked.value, move });
+const reorder = useReorder({ list, count: () => count.value, version: () => `${epoch.value}:${ids.value}`, enabled: () => !locked.value, move });
 
 async function removeRow(index: number): Promise<void> {
     if (rows.length > 1) return remove(index);
     rows[0]!.data = blank();
     focusRow(0);
 }
+
+watch(isList, () => write(rows.map((r) => ({ ...r.data }))));
 
 const sent = computed(() => {
     const pairs = withKey(rows.map((r) => r.data));
@@ -108,23 +117,27 @@ interface Problem {
     at: 'key' | 'value';
 }
 
-function serverProblem(index: number, key: string): Problem | null {
-    if (!props.name || !props.showError) return null;
-    const find = (path: string | number, at: Problem['at']): Problem | null => {
-        const text = errorOf(`${props.name}.${path}`);
-        return text ? { text, at } : null;
-    };
+/** En el servidor no están las filas sin clave: la posición se cuenta sin ellas. */
+const sentIds = computed(() => rows.filter((r) => r.data.key.trim()).map((r) => r.id));
+const listErrors = useRowErrors(() => (isList.value ? props.name : undefined), () => sentIds.value);
+
+function serverProblem(id: number, key: string): Problem | null {
+    if (!props.name || !props.showError || !key) return null;
     // Un mapa solo tiene errores de valor: `meta.origen`.
-    if (!isList.value) return key ? find(key, 'value') : null;
-    // En el servidor no están las filas sin clave: la posición se cuenta sin ellas.
-    const sentAt = rows.slice(0, index).filter((r) => r.data.key.trim()).length;
-    return key ? (find(`${sentAt}.key`, 'key') ?? find(`${sentAt}.value`, 'value')) : null;
+    if (!isList.value) {
+        const text = errorOf(`${props.name}.${key}`, true);
+        return text ? { text, at: 'value' } : null;
+    }
+    const path = `${props.name}.${sentIds.value.indexOf(id)}`;
+    const inValue = firstError(listErrors.value[`${path}.value`]);
+    const text = firstError(listErrors.value[`${path}.key`]) ?? (inValue ? null : firstError(listErrors.value[path]));
+    return text ? { text, at: 'key' } : inValue ? { text: inValue, at: 'value' } : null;
 }
 
 const problems = computed(() =>
     rows.map(({ id, data }, index): Problem | null => {
         const key = data.key.trim();
-        const server = serverProblem(index, key);
+        const server = serverProblem(id, key);
         if (server || editing.value === id || locked.value) return server;
         if (!key) return data.value ? { text: config.messages.vue.key_missing, at: 'key' } : null;
         const repeated = !isList.value && rows.some((r, i) => i < index && r.data.key.trim() === key);
@@ -135,17 +148,18 @@ const problems = computed(() =>
 // ── Pegar ───────────────────────────────────────────────────────────────────
 
 /** Pegar un `.env`, unas cabeceras o un JSON en una fila vacía crea una fila por par. */
-function onPaste(event: ClipboardEvent, index: number): void {
+function onPaste(event: ClipboardEvent, index: number, at: Problem['at']): void {
     const row = rows[index]!;
     if (locked.value || row.data.key || row.data.value) return;
     const pairs = parsePairs(event.clipboardData?.getData('text') ?? '');
-    if (!pairs || (pairs.length > 1 && !props.addable)) return;
+    // Un solo par en el campo del valor es el valor: `dGVzdA==`, `a=b`.
+    if (!pairs || (pairs.length > 1 ? !props.addable : at === 'value')) return;
     event.preventDefault();
     row.data = pairs[0]!;
     void insert(index + 1, pairs.slice(1), false).then(() => focusRow(Math.min(index + pairs.length, rows.length) - 1));
 }
 
-defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remove: removeRow, move, focus: (index = 0): void => focusRow(index) });
+defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remove: removeRow, move, setDefaults, focus: (index = 0): void => focusRow(index) });
 </script>
 
 <template>
@@ -154,6 +168,7 @@ defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remo
             :id="fieldId"
             v-bind="$attrs"
             ref="root"
+            data-kore-rows
             class="min-w-0 space-y-2"
             :class="disabled && 'opacity-60'"
             :disabled
@@ -204,7 +219,7 @@ defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remo
                             :aria-invalid="hasError || problems[index]?.at === 'key' ? 'true' : undefined"
                             :aria-describedby="problems[index]?.at === 'key' ? `${listId}-${id}` : undefined"
                             :readonly
-                            @paste="onPaste($event, index)"
+                            @paste="onPaste($event, index, 'key')"
                         />
                         <input
                             v-model="data.value"
@@ -219,7 +234,7 @@ defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remo
                             :aria-invalid="hasError || problems[index]?.at === 'value' ? 'true' : undefined"
                             :aria-describedby="problems[index]?.at === 'value' ? `${listId}-${id}` : undefined"
                             :readonly
-                            @paste="onPaste($event, index)"
+                            @paste="onPaste($event, index, 'value')"
                         />
                         <RowActions
                             v-if="deletable && !locked"

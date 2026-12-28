@@ -3,7 +3,8 @@ import type { Component } from 'vue';
 import type { KoreSelectOptions } from '../composables/select-options';
 import type { KoreSize } from '../config';
 
-export interface KoreRepeaterField<K extends string = string> {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- así `KoreRepeaterField[]` vale para cualquier fila
+export interface KoreRepeaterField<K extends string = any> {
     /** La propiedad de la fila. */
     key: K;
     label?: string;
@@ -35,14 +36,18 @@ export interface KoreRepeaterRow<T> {
     remove: () => void;
     duplicate: () => void;
     move: (to: number) => void;
+    /** Otra fila al final: escribir en la lista a la vez que en la fila perdería una de las dos cosas. */
+    add: (row?: Partial<T>) => void;
 }
 </script>
 
 <script setup lang="ts" generic="T extends object = Record<string, any>">
 import { GripVertical, Plus } from '@lucide/vue';
-import { computed, useTemplateRef, type PropType } from 'vue';
+import { computed, useAttrs, useSlots, useTemplateRef, type PropType } from 'vue';
+import { provideKoreErrors } from '../composables/errors';
 import { useField, type KoreFieldProps } from '../composables/field';
 import { useReorder } from '../composables/reorder';
+import { useRowErrors } from '../composables/row-errors';
 import { useRows } from '../composables/rows';
 import { useKoreConfig } from '../config';
 import { clonePlain, equalPlain } from '../utils/plain';
@@ -77,6 +82,8 @@ const props = withDefaults(
             defaultRows?: readonly Item[];
             /** Cómo es una fila nueva. De fábrica sale de `fields`. */
             newRow?: Item | (() => Item);
+            /** Cómo es la copia de una fila: `(fila) => ({ ...fila, id: null })`. */
+            duplicateRow?: (row: Item) => Item;
             /** Columnas de la fila en pantallas anchas. De fábrica, una por campo hasta cuatro. */
             columns?: 1 | 2 | 3 | 4 | 5 | 6;
         }
@@ -98,6 +105,8 @@ defineSlots<{
 
 const model = defineModel({ type: null as unknown as PropType<T[] | null>, default: undefined });
 
+const attrs = useAttrs();
+const slots = useSlots();
 const config = useKoreConfig();
 const { fieldId, size, errorMessage, describedBy, motion } = useField(props);
 const root = useTemplateRef<HTMLElement>('root');
@@ -119,24 +128,39 @@ function blank(): Item {
     return Object.fromEntries((props.fields ?? []).map((f) => [f.key, empty(f)])) as Item;
 }
 
+/** Las filas que faltan para llegar al mínimo. Son las mismas hasta que el v-model las tiene: `newRow` puede dar un id distinto cada vez. */
+let fillers: Item[] = [];
+
 function padded(rows: readonly Item[]): Item[] {
     const missing = Math.max(0, min.value - rows.length);
-    return [...clonePlain(rows as Item[]), ...Array.from({ length: missing }, blank)];
+    if (!missing) fillers = [];
+    while (fillers.length < missing) fillers.push(blank());
+    return clonePlain([...rows, ...fillers.slice(0, missing)]);
 }
 
-const read = (): Item[] => padded((model.value as Item[] | null | undefined) ?? []);
+/** PHP manda un objeto si a la lista le faltan posiciones: `filter()` sin `values()`. */
+function current(): Item[] {
+    const value = model.value as unknown;
+    const rows = Array.isArray(value) ? value : value && typeof value === 'object' ? Object.values(value) : [];
+    return rows.map((row: unknown) => (row && typeof row === 'object' ? row : {}) as Item);
+}
 
-const { rows, count, canAdd, canRemove, announcement, add, insert, duplicate, remove, move, focusRow } = useRows<Item>({
+const read = (): Item[] => padded(current());
+
+const { rows, count, ids, epoch, setDefaults, canAdd, canRemove, announcement, add, insert, duplicate, remove, move, focusRow } = useRows<Item>({
     root, list, sentinel, read, blank,
-    seed: () => (model.value?.length ? read() : padded(props.defaultRows ?? [])),
+    copy: (row) => props.duplicateRow?.(row) ?? row,
+    seed: () => (current().length ? read() : padded(props.defaultRows ?? [])),
     write: (value) => (model.value = value as T[]),
-    synced: (value) => equalPlain(value, model.value ?? []),
+    synced: (value) => equalPlain(value, current()),
     same: equalPlain,
     min: () => min.value,
     max: () => props.max ?? config.form.repeater.max,
 });
 
-const reorder = useReorder({ list, count: () => count.value, enabled: () => !locked.value, move });
+const reorder = useReorder({ list, count: () => count.value, version: () => `${epoch.value}:${ids.value}`, enabled: () => !locked.value, move });
+
+provideKoreErrors(useRowErrors(() => props.name, () => ids.value));
 
 const COLUMNS = ['sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3', 'sm:grid-cols-4', 'sm:grid-cols-5', 'sm:grid-cols-6'];
 const columns = computed(() => {
@@ -156,6 +180,7 @@ function propsOf(f: KoreRepeaterField, index: number): Record<string, unknown> {
     const type = f.type ?? 'text';
     return {
         name: nameOf(index, f.key),
+        form: attrs.form,
         label: f.label,
         'aria-label': f.label ? undefined : (f.placeholder ?? f.key),
         size: size.value,
@@ -173,6 +198,16 @@ function propsOf(f: KoreRepeaterField, index: number): Record<string, unknown> {
 
 const nameOf = (index: number, key: string): string | undefined => (props.name ? `${props.name}.${index}.${key}` : undefined);
 
+/** Lo que lleva la fila sin campo que lo enseñe, como un `id`: el formulario también tiene que mandarlo. */
+function hiddenOf(row: Item, index: number): { name: string; value: string | number }[] {
+    if (!props.name || slots.row) return [];
+    return Object.entries(row).flatMap(([key, value]) => {
+        if (props.fields?.some((f) => f.key === key)) return [];
+        const sent = value === true ? 1 : (value as unknown);
+        return typeof sent === 'string' || typeof sent === 'number' ? [{ name: `${props.name}.${index}.${key}`, value: sent }] : [];
+    });
+}
+
 const slotProps = (row: Item, index: number): KoreRepeaterRow<Item> => ({
     row,
     index,
@@ -183,6 +218,7 @@ const slotProps = (row: Item, index: number): KoreRepeaterRow<Item> => ({
     remove: () => void remove(index),
     duplicate: () => void duplicate(index),
     move: (to) => void move(index, to),
+    add: (added) => void add(added),
 });
 
 const addRow = (row?: Partial<Item>): void => void add(row);
@@ -193,6 +229,8 @@ defineExpose({
     remove,
     duplicate,
     move,
+    /** Las filas de ahora pasan a ser las del reinicio del formulario. */
+    setDefaults,
     focus: (index = 0): void => focusRow(index),
 });
 </script>
@@ -203,6 +241,7 @@ defineExpose({
             :id="fieldId"
             v-bind="$attrs"
             ref="root"
+            data-kore-rows
             class="min-w-0 space-y-3"
             :class="disabled && 'opacity-60'"
             :disabled
@@ -223,6 +262,7 @@ defineExpose({
                     :class="reorder.drag.value && (reorder.drag.value.from === index ? 'shadow-kore-lg' : 'transition-transform kore-duration-fast')"
                     :style="reorder.styleOf(index)"
                 >
+                    <input v-for="h in hiddenOf(item.data as Item, index)" :key="h.name" type="hidden" :name="h.name" :value="h.value" :form="($attrs.form as string | undefined)" />
                     <button
                         v-if="reorderable && !locked"
                         type="button"

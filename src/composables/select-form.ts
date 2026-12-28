@@ -75,7 +75,7 @@ export function useSelectForm(settings: {
         root = settings.root.value;
         painted = settings.values();
         // Con `form="id"` los inputs son de un formulario que no los contiene.
-        form = root?.querySelector<HTMLInputElement>('input[type="hidden"], input[type="file"]')?.form ?? root?.closest('form') ?? null;
+        form = root?.querySelector<HTMLInputElement>('input[type="hidden"], input[type="file"], [data-kore-sentinel]')?.form ?? root?.closest('form') ?? null;
         if (!root || !form) return;
         form.addEventListener('reset', onFormReset);
         observer = new MutationObserver(onMutation);

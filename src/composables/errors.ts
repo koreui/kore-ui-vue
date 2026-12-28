@@ -17,11 +17,21 @@ export function provideKoreErrors(errors: MaybeRefOrGetter<KoreErrorBag>): void 
     provide(KORE_ERRORS, errors);
 }
 
-export function useKoreErrors(): (name: string | undefined) => string | null {
+export function useKoreErrorBag(): () => KoreErrorBag {
     const errors = inject(KORE_ERRORS, null);
+    return () => (errors ? toValue(errors) : {});
+}
+
+/** `exact`: sin los de sus elementos, para un campo que los enseña él mismo. */
+export function useKoreErrors(): (name: string | undefined, exact?: boolean) => string | null {
+    const errors = useKoreErrorBag();
 
     // `etiquetas[]` es como se envía el campo; el error llega como `etiquetas`.
-    return (name) => (errors && name ? errorFor(toValue(errors), name.replace(/\[\]$/, '')) : null);
+    return (name, exact = false) => {
+        if (!name) return null;
+        const key = name.replace(/\[\]$/, '');
+        return exact ? firstError(errors()[key]) : errorFor(errors(), key);
+    };
 }
 
 /**

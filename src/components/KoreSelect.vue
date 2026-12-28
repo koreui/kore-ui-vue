@@ -709,6 +709,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
             <div
                 v-if="multiple"
                 ref="control"
+                data-kore-box
                 class="relative w-full kore-control flex items-center justify-between gap-2 text-left"
                 :class="[CONTROL_SIZE[size], hasError && 'kore-invalid']"
                 :data-disabled="disabled ? '' : undefined"

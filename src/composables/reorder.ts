@@ -17,6 +17,8 @@ function scrollParentOf(element: HTMLElement): HTMLElement {
 export function useReorder(settings: {
     list: Readonly<Ref<HTMLElement | null>>;
     count: () => number;
+    /** Cambia si las filas ya no son las que se midieron al empezar. */
+    version: () => string;
     enabled: () => boolean;
     move: (from: number, to: number) => Promise<void>;
 }) {
@@ -42,27 +44,29 @@ export function useReorder(settings: {
     function update(): void {
         if (!session) return;
         const { from, rects } = session;
-        const offset = session.y - session.startY - (listTop() - session.top);
-        if (!drag.value && Math.abs(offset) < 4) return;
+        const moved = session.y - session.startY - (listTop() - session.top);
+        if (!drag.value && Math.abs(moved) < 4) return;
 
         const own = rects[from]!;
-        const center = own.top + own.height / 2 + offset;
+        const end = rects.at(-1)!;
+        // Sin salir de la lista: una fila por debajo de la última alarga lo que se puede desplazar, y no acabaría nunca.
+        const offset = Math.min(Math.max(moved, rects[0]!.top - own.top), end.top + end.height - own.top - own.height);
+        const top = own.top + offset;
         let to = from;
         rects.forEach((rect, i) => {
             const middle = rect.top + rect.height / 2;
-            if (i > from && center > middle) to = i;
-            if (i < from && center < middle && i < to) to = i;
+            if (i > from && top + own.height > middle) to = i;
+            if (i < from && top < middle && i < to) to = i;
         });
         drag.value = { from, to, offset };
     }
 
     function scrollAtEdge(): void {
         if (!session) return;
-        const box = session.scroller === document.documentElement
-            ? { top: 0, bottom: window.innerHeight }
-            : session.scroller.getBoundingClientRect();
-        const over = session.y - (box.bottom - EDGE);
-        const under = box.top + EDGE - session.y;
+        const box = session.scroller === document.documentElement ? null : session.scroller.getBoundingClientRect();
+        // Lo que se ve de la caja: puede salirse de la ventana, y el puntero no.
+        const over = session.y - (Math.min(box?.bottom ?? Infinity, window.innerHeight) - EDGE);
+        const under = Math.max(box?.top ?? 0, 0) + EDGE - session.y;
         if (drag.value && (over > 0 || under > 0)) {
             session.scroller.scrollBy({ top: (over > 0 ? over : -under) / 4, behavior: 'instant' });
             update();
@@ -110,7 +114,7 @@ export function useReorder(settings: {
 
     function onPointerdown(event: PointerEvent, from: number): void {
         const list = settings.list.value;
-        if (!list || session || event.button !== 0 || !settings.enabled()) return;
+        if (!list || session || event.button !== 0 || event.ctrlKey || !settings.enabled()) return;
         const rects = Array.from(list.children, (row) => row.getBoundingClientRect()).map(({ top, height }) => ({ top, height }));
         if (!rects[from]) return;
         // Sin esto se seleccionaría el texto de las filas al pasar por encima.
@@ -152,7 +156,7 @@ export function useReorder(settings: {
     }
 
     // Si llega otra lista a mitad, las posiciones medidas ya no valen.
-    watch(settings.count, () => stop(false), { flush: 'sync' });
+    watch([settings.version, settings.enabled], () => stop(false), { flush: 'sync' });
     onBeforeUnmount(() => stop(false));
 
     return { drag, styleOf, onPointerdown, onKeydown };
