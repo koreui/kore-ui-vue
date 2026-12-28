@@ -41,7 +41,14 @@
         "file_invalid": "«:name» no es válido.",
         "upload_error": "No se pudo subir",
         "upload_done": "Subido: :name",
-        "upload_removed": "Quitado: :name"
+        "upload_removed": "Quitado: :name",
+        "row": "Fila :n",
+        "reorder_row": "Mover fila :n: arrastra o usa las flechas",
+        "row_moved": "Movida a la posición :to de :total",
+        "row_removed": "Fila eliminada",
+        "duplicate_row": "Duplicar fila",
+        "key_duplicate": "Clave repetida",
+        "key_missing": "Falta la clave"
     },
     "en": {
         "more": ":count more",
@@ -85,6 +92,13 @@
         "file_invalid": "«:name» is not valid.",
         "upload_error": "Could not upload",
         "upload_done": "Uploaded: :name",
-        "upload_removed": "Removed: :name"
+        "upload_removed": "Removed: :name",
+        "row": "Row :n",
+        "reorder_row": "Move row :n: drag it or use the arrow keys",
+        "row_moved": "Moved to position :to of :total",
+        "row_removed": "Row removed",
+        "duplicate_row": "Duplicate row",
+        "key_duplicate": "Duplicate key",
+        "key_missing": "The key is missing"
     }
 }

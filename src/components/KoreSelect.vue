@@ -749,7 +749,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                         </span>
                         <span v-if="moreChips" data-kore-more class="px-1 py-0.5 text-xs text-kore-muted-fg" aria-hidden="true">{{ moreChips }}</span>
                     </div>
-                    <span v-else class="block truncate text-kore-muted-fg" aria-hidden="true">{{ placeholder || '\u00a0' }}</span>
+                    <span v-else data-kore-placeholder class="block truncate text-kore-muted-fg" aria-hidden="true">{{ placeholder || '\u00a0' }}</span>
                 </div>
 
                 <div v-if="!locked" class="relative flex items-center gap-1 shrink-0 pointer-events-none">
@@ -782,7 +782,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                         <span class="sr-only">{{ chips[0]!.label }}</span>
                         <span aria-hidden="true"><slot name="selected" :option="(chips[0]!.raw as Item)" :label="chips[0]!.label" /></span>
                     </span>
-                    <span v-else class="flex-1 truncate min-w-0" :class="!hasValue && 'text-kore-muted-fg'">{{ hasValue ? chips[0]!.label : placeholder || '\u00a0' }}</span>
+                    <span v-else :data-kore-placeholder="hasValue ? undefined : ''" class="flex-1 truncate min-w-0" :class="!hasValue && 'text-kore-muted-fg'">{{ hasValue ? chips[0]!.label : placeholder || '\u00a0' }}</span>
                     <span v-if="!locked" class="flex items-center gap-1 shrink-0">
                         <!-- El hueco del botón de limpiar, que va fuera por lo mismo que los chips. -->
                         <span v-if="canClear" :class="CONTROL_ICON_SIZE[size]" />

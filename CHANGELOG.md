@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- Formularios, cuarto grupo: `KoreRepeater`, `KoreKeyValue` y `KoreFloatLabel`. `KoreNumber` sin botones ya no centra el número.
 - Formularios, tercer grupo: `KoreMaskable`, `KoreInputOtp`, `KoreTagInput`, `KoreRange`, `KoreRating`, `KoreColorPicker` y `KoreUpload`, con `createUploader()` y `KoreUploadError`.
 - Formularios, segundo grupo: `KoreDatepicker` y `KoreTimePicker`, con su sección `form.datepicker` en la configuración.
 - `KoreSelect` múltiple: `reset()` de `<Form>` de Inertia recupera también una lista que se había vaciado. Un `reset` del navegador que se cancela ya no lo reinicia.

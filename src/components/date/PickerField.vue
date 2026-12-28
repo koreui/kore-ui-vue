@@ -294,7 +294,7 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                 >
                     <span class="flex items-center gap-2">
                         <slot name="leading" />
-                        <span class="block truncate" :class="!hasValue && 'text-kore-muted-fg'">{{ text || placeholder || '\u00a0' }}</span>
+                        <span :data-kore-placeholder="hasValue ? undefined : ''" class="block truncate" :class="!hasValue && 'text-kore-muted-fg'">{{ text || placeholder || '\u00a0' }}</span>
                     </span>
                 </button>
 

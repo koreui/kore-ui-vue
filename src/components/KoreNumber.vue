@@ -281,7 +281,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                 :aria-describedby="describedBy"
                 class="block w-full min-w-0 tabular-nums disabled:cursor-not-allowed"
                 :class="[
-                    isCurrency ? 'text-right' : 'text-center',
+                    isCurrency ? 'text-right' : controls && 'text-center',
                     grouped
                         ? 'flex-1 border-0 rounded-none bg-transparent outline-none text-kore-fg placeholder:text-kore-muted-fg'
                         : 'kore-control',

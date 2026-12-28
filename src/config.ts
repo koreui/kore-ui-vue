@@ -48,6 +48,8 @@ export interface KoreConfig {
             emitFormatted: boolean;
         };
         colorPicker: { columns: number; allowCustom: boolean };
+        /** Filas mínimas y máximas; `null`, sin máximo. */
+        repeater: { min: number; max: number | null };
         upload: {
             /** MB por archivo; `null`, sin límite en el navegador. */
             maxSize: number | null;
@@ -115,6 +117,7 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             },
             maskable: { slotChar: '_', autoClear: false, emitFormatted: false, ...options.form?.maskable },
             colorPicker: { columns: 8, allowCustom: true, ...options.form?.colorPicker },
+            repeater: { min: 0, max: null, ...options.form?.repeater },
             upload: { maxSize: null, autoUpload: true, parallel: 3, retryable: false, maxRetries: 3, retryDelay: 2000, ...options.form?.upload },
         },
         overlay: { closeOnClickAway: true, closeOnEscape: true, backdropBlur: false, ...options.overlay },

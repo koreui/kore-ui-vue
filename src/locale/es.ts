@@ -218,6 +218,13 @@ export const es = {
         "upload_error": "No se pudo subir",
         "upload_done": "Subido: :name",
         "upload_removed": "Quitado: :name",
+        "row": "Fila :n",
+        "reorder_row": "Mover fila :n: arrastra o usa las flechas",
+        "row_moved": "Movida a la posición :to de :total",
+        "row_removed": "Fila eliminada",
+        "duplicate_row": "Duplicar fila",
+        "key_duplicate": "Clave repetida",
+        "key_missing": "Falta la clave"
     }
 };
 

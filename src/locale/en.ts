@@ -220,5 +220,12 @@ export const en: KoreMessages = {
         "upload_error": "Could not upload",
         "upload_done": "Uploaded: :name",
         "upload_removed": "Removed: :name",
+        "row": "Row :n",
+        "reorder_row": "Move row :n: drag it or use the arrow keys",
+        "row_moved": "Moved to position :to of :total",
+        "row_removed": "Row removed",
+        "duplicate_row": "Duplicate row",
+        "key_duplicate": "Duplicate key",
+        "key_missing": "The key is missing"
     }
 };
