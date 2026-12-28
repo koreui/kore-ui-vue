@@ -1,4 +1,4 @@
-<!-- El campo de una fecha o una hora: etiqueta, disparador (o texto que se escribe), envío en formularios y panel. -->
+<!-- El campo de una fecha, una hora o un color: etiqueta, disparador (o texto que se escribe), envío en formularios y panel. -->
 <script setup lang="ts">
 import { X } from '@lucide/vue';
 import { computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef, watch, type Component } from 'vue';
@@ -31,7 +31,7 @@ const props = withDefaults(
             values: string[];
             /** El campo guarda una lista: los inputs ocultos van como `nombre[]`. */
             list?: boolean;
-            icon: Component;
+            icon?: Component;
             panelLabel: string;
             inline?: boolean;
             /** Con él, el campo se puede escribir. */
@@ -292,7 +292,10 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                     @click="toggle"
                     @keydown="onControlKeydown"
                 >
-                    <span class="block truncate" :class="!hasValue && 'text-kore-muted-fg'">{{ text || placeholder || '\u00a0' }}</span>
+                    <span class="flex items-center gap-2">
+                        <slot name="leading" />
+                        <span class="block truncate" :class="!hasValue && 'text-kore-muted-fg'">{{ text || placeholder || '\u00a0' }}</span>
+                    </span>
                 </button>
 
                 <div class="absolute inset-y-0 flex items-center gap-1.5 text-kore-muted-fg pointer-events-none" :class="[ICONS[size], disabled && 'opacity-50']">

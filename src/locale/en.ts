@@ -208,6 +208,17 @@ export const en: KoreMessages = {
         "presets": "Common periods",
         "day_letters": "dd",
         "month_letters": "mm",
-        "year_letters": "yyyy"
+        "year_letters": "yyyy",
+        "code": "Code",
+        "tag_added": "Added: :tag",
+        "tag_removed": "Removed: :tag",
+        "tag_duplicate": "«:tag» is already there",
+        "tag_invalid": "«:tag» is not valid",
+        "full_palette": "More colors",
+        "files": "Files",
+        "file_invalid": "«:name» is not valid.",
+        "upload_error": "Could not upload",
+        "upload_done": "Uploaded: :name",
+        "upload_removed": "Removed: :name",
     }
 };

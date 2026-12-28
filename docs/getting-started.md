@@ -55,6 +55,9 @@ Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
 | `form.select` | `{ debounce: 300, minSearch: 2 }` | Búsqueda remota |
 | `form.number` | `{ currency: 'USD', locale: 'es', precision: null }` | Moneda y manera de escribir los números. `locale` sigue al idioma: con `en`, `'en'` |
 | `form.datepicker` | `{ locale: 'es', startOfWeek: 1, timeFormat: '24' }` | Fecha y hora. `locale` sigue al de los números |
+| `form.maskable` | `{ slotChar: '_', autoClear: false, emitFormatted: false }` | Máscaras |
+| `form.colorPicker` | `{ columns: 8, allowCustom: true }` | |
+| `form.upload` | `{ maxSize: null, autoUpload: true, parallel: 3, retryable: false, maxRetries: 3, retryDelay: 2000 }` | Archivos. `maxSize` en MB |
 | `form.password` | `{ toggleable: true, strength: false, minLength: 8 }` | Botón de ver y medidor |
 | `form.textarea` | `{ rows: 4 }` | |
 | `overlay` | `{ closeOnClickAway: true, closeOnEscape: true, backdropBlur: false }` | Modales |

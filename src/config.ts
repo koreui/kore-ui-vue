@@ -39,6 +39,26 @@ export interface KoreConfig {
             startOfWeek: number;
             timeFormat: '24' | '12';
         };
+        maskable: {
+            /** El hueco del marcador de posición. */
+            slotChar: string;
+            /** Vaciar al salir un campo a medias. */
+            autoClear: boolean;
+            /** El v-model lleva los literales de la máscara. */
+            emitFormatted: boolean;
+        };
+        colorPicker: { columns: number; allowCustom: boolean };
+        upload: {
+            /** MB por archivo; `null`, sin límite en el navegador. */
+            maxSize: number | null;
+            autoUpload: boolean;
+            /** Cuántos se suben a la vez. */
+            parallel: number;
+            retryable: boolean;
+            maxRetries: number;
+            /** Milisegundos. */
+            retryDelay: number;
+        };
     };
     overlay: { closeOnClickAway: boolean; closeOnEscape: boolean; backdropBlur: boolean };
     toast: {
@@ -93,6 +113,9 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
                 timeFormat: '24',
                 ...options.form?.datepicker,
             },
+            maskable: { slotChar: '_', autoClear: false, emitFormatted: false, ...options.form?.maskable },
+            colorPicker: { columns: 8, allowCustom: true, ...options.form?.colorPicker },
+            upload: { maxSize: null, autoUpload: true, parallel: 3, retryable: false, maxRetries: 3, retryDelay: 2000, ...options.form?.upload },
         },
         overlay: { closeOnClickAway: true, closeOnEscape: true, backdropBlur: false, ...options.overlay },
         toast: {

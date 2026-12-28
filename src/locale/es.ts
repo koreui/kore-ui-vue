@@ -206,7 +206,18 @@ export const es = {
         "presets": "Periodos frecuentes",
         "day_letters": "dd",
         "month_letters": "mm",
-        "year_letters": "aaaa"
+        "year_letters": "aaaa",
+        "code": "Código",
+        "tag_added": "Añadida: :tag",
+        "tag_removed": "Quitada: :tag",
+        "tag_duplicate": "«:tag» ya está",
+        "tag_invalid": "«:tag» no es válida",
+        "full_palette": "Más colores",
+        "files": "Archivos",
+        "file_invalid": "«:name» no es válido.",
+        "upload_error": "No se pudo subir",
+        "upload_done": "Subido: :name",
+        "upload_removed": "Quitado: :name",
     }
 };
 
