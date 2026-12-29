@@ -7,7 +7,7 @@ Texto con formato, sin dependencias. Guarda HTML limpio, o markdown.
 <KoreEditor v-model="form.cuerpo" label="Artículo" format="markdown" />
 ```
 
-Para publicarlo, [`KoreProse`](../ui/prose.md).
+Para publicarlo, [`KoreProse`](../ui/prose.md). Con `size="sm"` la letra mide lo mismo que en el editor; de fábrica es mayor.
 
 ## El servidor también tiene que limpiar
 

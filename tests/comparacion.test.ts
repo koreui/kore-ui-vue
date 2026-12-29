@@ -312,6 +312,14 @@ describe('tablas', () => {
     });
 });
 
+describe('celdas que se pulsan', () => {
+    it('sí o no lleva un círculo solo si se puede cambiar', () => {
+        const tabla = (editable: boolean) => m(KoreDataTable, { columns: [{ key: 'a', type: 'boolean', editable }], rows: [{ id: 1, a: true }, { id: 2, a: false }] } as never).html();
+        expect([tabla(true).includes('lucide-circle-check'), tabla(true).includes('lucide-circle-x')]).toEqual([true, true]);
+        expect(tabla(false)).not.toContain('lucide-circle');
+    });
+});
+
 describe('gráficos', () => {
     it('los miles llevan su punto también por debajo de diez mil', () => {
         expect(createChartFormat('number', 'es', 'EUR').value(7000)).toBe('7.000');

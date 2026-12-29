@@ -49,14 +49,19 @@ function useLane(lane: Readonly<Ref<HTMLElement | null>>) {
         /** `isInside`: las de los bordes se corren hacia dentro. */
         fits(labels: readonly Label[], isInside: boolean): boolean {
             const { width, ch, ruler } = size.value!;
-            let end = -Infinity;
+            // Cada línea con la suya: «feb 2026», debajo, no le quita sitio al día de al lado.
+            const ends = [-Infinity, -Infinity];
             return labels.every((label) => {
-                const own = ruler ? Math.max(ruler(label.label), ruler(label.context ?? '')) : label.width * ch;
-                const center = (label.pos / 100) * width - own / 2;
-                const start = isInside ? Math.max(0, Math.min(width - own, center)) : center;
-                const isFree = start >= end + GAP;
-                end = start + own;
-                return isFree;
+                const lines = ruler ? [ruler(label.label), label.context ? ruler(label.context) : 0] : [label.width * ch];
+                const own = Math.max(...lines);
+                const at = (label.pos / 100) * width;
+                const center = isInside ? Math.max(own / 2, Math.min(width - own / 2, at)) : at;
+                return lines.every((line, i) => {
+                    if (!line) return true;
+                    const isFree = center - line / 2 >= ends[i]! + GAP;
+                    ends[i] = center + line / 2;
+                    return isFree;
+                });
             });
         },
     };

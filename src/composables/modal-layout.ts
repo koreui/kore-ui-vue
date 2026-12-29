@@ -54,15 +54,18 @@ export const MODAL_SIZE: Record<KoreModalSize, string> = {
     full: 'max-w-full',
 };
 
-/** Lo grande tarda más que un menú: 280 ms al entrar y 180 al salir, como `kore-drawer`. */
-const SLOW = '[transition-duration:var(--kore-duration-slow)] [&[style*="display:_none"]]:[transition-duration:var(--kore-duration-base)]';
+/**
+ * Lo grande tarda más que un menú: 280 ms al entrar y 180 al salir, como `kore-drawer`.
+ * `&&&`: la salida de `kore-pop` va en un selector con más peso que una clase suelta.
+ */
+export const SLOW = { enter: '[transition-duration:var(--kore-duration-slow)]', leave: '[&&&]:[transition-duration:var(--kore-duration-base)]' };
 
 const DRAWER: Record<KoreModalPosition, { panel: string; container: string }> = {
     right: { panel: 'h-full overflow-y-auto kore-drawer', container: 'h-full items-stretch justify-end' },
     left: { panel: 'h-full overflow-y-auto kore-drawer [--kore-drawer-from:-100%]', container: 'h-full items-stretch justify-start' },
     // `kore-drawer` solo se mueve en horizontal.
-    top: { panel: `max-h-[80dvh] overflow-y-auto kore-slide-down [--kore-slide-offset:-100%] ${SLOW}`, container: 'h-full items-start justify-center' },
-    bottom: { panel: `max-h-[80dvh] overflow-y-auto kore-slide-down [--kore-slide-offset:100%] ${SLOW}`, container: 'h-full items-end justify-center' },
+    top: { panel: 'max-h-[80dvh] overflow-y-auto kore-slide-down [--kore-slide-offset:-100%]', container: 'h-full items-start justify-center' },
+    bottom: { panel: 'max-h-[80dvh] overflow-y-auto kore-slide-down [--kore-slide-offset:100%]', container: 'h-full items-end justify-center' },
 };
 
 /** Las clases del panel y las del contenedor que lo coloca. */
@@ -73,7 +76,7 @@ export function modalLayout(type: KoreModalType, position: KoreModalPosition): {
         case 'bottom-sheet':
             return {
                 // Entra desde abajo su altura entera, no los píxeles de un aviso.
-                panel: `rounded-t-kore-xl max-h-[80dvh] overflow-y-auto kore-slide-down [--kore-slide-offset:100%] ${SLOW}`,
+                panel: 'rounded-t-kore-xl max-h-[80dvh] overflow-y-auto kore-slide-down [--kore-slide-offset:100%]',
                 container: 'h-full items-end justify-center',
             };
         case 'fullscreen':
@@ -83,7 +86,7 @@ export function modalLayout(type: KoreModalType, position: KoreModalPosition): {
             // arriba los que no caben, para que la cabecera siga al alcance. Sin
             // `text-center`, que se heredaba a todo lo que hubiera dentro.
             return {
-                panel: `my-auto rounded-kore-xl border border-kore-border kore-pop ${SLOW}`,
+                panel: 'my-auto rounded-kore-xl border border-kore-border kore-pop',
                 container: 'min-h-dvh items-start justify-center p-4 sm:py-8',
             };
     }

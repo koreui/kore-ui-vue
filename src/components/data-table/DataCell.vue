@@ -1,6 +1,6 @@
 <!-- El contenido de una celda, según el tipo de su columna. -->
 <script setup lang="ts">
-import { ExternalLink, Pencil } from '@lucide/vue';
+import { CircleCheck, CircleX, ExternalLink, Pencil } from '@lucide/vue';
 import { computed, onMounted, shallowRef } from 'vue';
 import { useDataTable, type DataRow } from '../../composables/data-table';
 import type { TableColumn } from '../../composables/table-columns';
@@ -102,7 +102,7 @@ const editLabel = computed(() => replaceText(messages.vue.table_edit, { column: 
         class="inline-flex rounded-kore-sm hover:opacity-75 kore-transition kore-focus"
         @click="isSaving || table.saveCell(item, column, !value)"
     >
-        <KoreBoolean :value="Boolean(value)" :true-icon="column.trueIcon" :false-icon="column.falseIcon" :true-color="column.trueColor" :false-color="column.falseColor" :size="column.size" aria-hidden="true" />
+        <KoreBoolean :value="Boolean(value)" :true-icon="column.trueIcon ?? CircleCheck" :false-icon="column.falseIcon ?? CircleX" :true-color="column.trueColor" :false-color="column.falseColor" :size="column.size" aria-hidden="true" />
     </button>
     <span v-else :class="canCopy ? 'inline-flex max-w-full items-center gap-1' : 'contents'">
         <component

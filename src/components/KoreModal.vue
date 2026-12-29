@@ -3,7 +3,7 @@ import { X } from '@lucide/vue';
 import { computed, getCurrentInstance, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, useId, useTemplateRef, watch } from 'vue';
 import { useLayer } from '../composables/layers';
 import { pushModal, removeModal } from '../composables/modal-inert';
-import { MODAL_SIZE, modalLayout, type KoreModalCloseReason, type KoreModalProps } from '../composables/modal-layout';
+import { MODAL_SIZE, modalLayout, SLOW, type KoreModalCloseReason, type KoreModalProps } from '../composables/modal-layout';
 import { useSheet } from '../composables/modal-sheet';
 import { useKoreConfig } from '../config';
 import { createFocusTrap, focusableWithin, type FocusTrap } from '../utils/focus-trap';
@@ -305,7 +305,7 @@ defineExpose({ close });
                         aria-modal="true"
                         tabindex="-1"
                         class="relative flex w-full flex-col bg-kore-surface text-kore-surface-fg shadow-kore-xl outline-none"
-                        :class="[layout.panel, MODAL_SIZE[size]]"
+                        :class="[layout.panel, MODAL_SIZE[size], type !== 'fullscreen' && (open ? SLOW.enter : SLOW.leave)]"
                         :style="sheetStyle"
                     >
                         <div

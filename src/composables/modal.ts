@@ -8,7 +8,8 @@ type PropsOf<C> = C extends abstract new (...args: never[]) => { $props: infer P
 type ResultOf<C> = PropsOf<C> extends { onClose?: infer F } ? (NonNullable<F> extends (...args: infer A) => unknown ? A[0] : unknown) : unknown;
 
 /** Todo lo de `<KoreModal>`, y `class`. */
-export type KoreModalOptions = KoreModalProps & { class?: unknown };
+/** `aria-label`: el nombre de una ventana sin `title`. */
+export type KoreModalOptions = KoreModalProps & { class?: unknown; 'aria-label'?: string };
 
 type OpenArgs<P> = object extends P ? [props?: P | null, options?: KoreModalOptions] : [props: P, options?: KoreModalOptions];
 

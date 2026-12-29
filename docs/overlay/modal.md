@@ -94,7 +94,7 @@ const usuario = await modal.open(EditarUsuario, { id: 7 }, { title: 'Editar', si
 if (usuario) lista.actualizar(usuario);
 ```
 
-El tercer argumento admite todas las props de `KoreModal` y `class`. La promesa se resuelve siempre: con `undefined` si se descarta, si se cambia de página, si se desmonta `<KoreModals />` o si no hay ninguno montado (en ese caso, además, con un error en consola).
+El tercer argumento admite todas las props de `KoreModal`, `class` y `aria-label` (para las que no llevan `title`). La promesa se resuelve siempre: con `undefined` si se descarta, si se cambia de página, si se desmonta `<KoreModals />` o si no hay ninguno montado (en ese caso, además, con un error en consola).
 
 El componente devuelve su resultado emitiendo `close`, y de ahí sale el tipo:
 
