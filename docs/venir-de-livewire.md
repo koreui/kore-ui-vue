@@ -91,3 +91,9 @@ Documentos: [KoreLoading](ui/loading.md) y [KorePageLoading](ui/page-loading.md)
 | `$dispatch('kore-page-loading-close')` | `usePageLoading().close()` |
 
 `during()` es nuevo. Con `overlay`, el velo sigue las esquinas de su contenedor y hay 8 px más entre el giro y el texto. En `KorePageLoading`, el conjunto queda centrado: en kore-ui el texto sale 16 px más arriba.
+
+## KoreTransfer
+
+Documento: [KoreTransfer](form/transfer.md).
+
+Son nuevos marcar todos, el doble clic, el teclado de las listas, las opciones deshabilitadas, el slot `item` y que en el móvil una lista quede encima de la otra. Sin `v-model` no hay campo oculto con JSON: con `name` se envía `nombre[]`.
