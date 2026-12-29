@@ -12,6 +12,21 @@ import { resolveConfig, type KoreConfig } from '../src/config';
 const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: keyof KoreConfig }> = {
     'form/input.md': { componentes: ['KoreInput'] },
     'ui/table.md': { componentes: ['KoreTable', 'KorePagination'] },
+    'chart/chart.md': { componentes: ['KoreChart'], config: 'chart' },
+    'chart/bar.md': { componentes: ['KoreChartBar'] },
+    'chart/line.md': { componentes: ['KoreChartLine'] },
+    'chart/area.md': { componentes: ['KoreChartArea'] },
+    'chart/scatter.md': { componentes: ['KoreChartScatter'] },
+    'chart/donut.md': { componentes: ['KoreChartDonut'] },
+    'chart/waterfall.md': { componentes: ['KoreChartWaterfall'] },
+    'chart/gauge.md': { componentes: ['KoreChartGauge'] },
+    'chart/funnel.md': { componentes: ['KoreChartFunnel'] },
+    'chart/heatmap.md': { componentes: ['KoreChartHeatmap'] },
+    'chart/axes.md': { componentes: ['KoreChartAxisX', 'KoreChartAxisY', 'KoreChartReference'] },
+    'chart/time-axis.md': { componentes: [] },
+    'chart/legend-tooltip.md': { componentes: ['KoreChartLegend', 'KoreChartTooltip'] },
+    'chart/zoom.md': { componentes: ['KoreChartZoom'] },
+    'chart/streaming.md': { componentes: ['KoreChartStream'] },
     'data/datatable.md': { componentes: ['KoreDataTable'], config: 'datatable' },
 };
 
@@ -61,8 +76,19 @@ interface Declarada {
     default?: unknown;
 }
 
+const MARCAS = readFileSync(join(import.meta.dirname, '../src/charts/marks.ts'), 'utf8');
+
+/** Las marcas de un gráfico no se pintan y no llevan `props`: salen de sus tipos, que no dicen el valor de fábrica. */
+function propsDeTipo(interfaz: string): Record<string, Declarada> {
+    const [, base, cuerpo] = new RegExp(`interface ${interfaz}(?: extends (\\w+))? \\{\\n([\\s\\S]*?)\\n\\}`).exec(MARCAS) ?? [];
+    if (!cuerpo) throw new Error(`Falta la interfaz ${interfaz} en marks.ts.`);
+    const propias = [...cuerpo.matchAll(/^ {4}(\w+)(\?)?[:(]/gm)].map(([, prop, opcional]) => [prop!, opcional ? { type: null } : { required: true }]);
+    return { ...(base ? propsDeTipo(base) : {}), ...Object.fromEntries(propias) };
+}
+
 function deFabrica(prop: Declarada): string | undefined {
     if (prop.required) return 'obligatoria';
+    if (prop.type === null) return undefined;
     if ('default' in prop) return escrito(typeof prop.default === 'function' ? prop.default() : prop.default);
     // Vue convierte en `false` una booleana ausente.
     return [prop.type].flat().includes(Boolean) ? 'false' : '—';
@@ -72,7 +98,7 @@ describe.each(Object.entries(CUBIERTOS))('%s', (archivo, { componentes, config }
     const markdown = readFileSync(join(import.meta.dirname, '../docs', archivo), 'utf8');
 
     it.each(componentes)('la tabla de %s lleva sus props y sus valores de fábrica', (nombre) => {
-        const { props } = kore[nombre] as unknown as { props: Record<string, Declarada> };
+        const props = (kore[nombre] as unknown as { props?: Record<string, Declarada> }).props ?? propsDeTipo(`${nombre}Props`);
         const reales = Object.keys(props).filter((prop) => !prop.endsWith('Modifiers'));
         const texto = seccion(markdown, '## Props');
         const escritas = new Map([...tabla(componentes.length > 1 ? seccion(texto, `### ${nombre}`) : texto, 'Prop')].map(([k, v]) => [propDe(k), v]));

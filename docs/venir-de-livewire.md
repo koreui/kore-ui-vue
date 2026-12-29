@@ -23,6 +23,21 @@ Documento: [KoreInput](form/input.md).
 
 Además, `counter` enseña un contador, pulsar el prefijo o el sufijo enfoca el campo, y en táctil el texto mide 16 px para que Safari no amplíe la página.
 
+## KoreTable
+
+Documento: [KoreTable y KorePagination](ui/table.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `:rows="$clientes->items()" :paginator="$clientes"` | `:paginator="clientes"`: las filas salen de él |
+| `<x-slot:cell-user-name>`, igual en todas las filas | `#cell-user.name="{ row, value }"`, con la fila |
+| `table.header`, `table.row`, `table.cell` y `table.empty` sueltos | Los slots `cell-<key>`, `header-<key>` y `empty`. No hay subcomponentes |
+| `table.pagination` | `KorePagination` |
+| `:responsive="false"` | No existe: el desplazamiento a los lados está siempre |
+| `datatable.density`, para las dos tablas | `ui.table.density` para esta y `datatable.density` para `KoreDataTable` |
+
+Además, las cabeceras ordenan con `v-model:sort`, las columnas tienen `format`, `width`, `wrap` y `class`, y la cabecera se queda fija con `sticky-header`.
+
 ## KoreDataTable
 
 Documento: [KoreDataTable](data/datatable.md).
@@ -53,6 +68,30 @@ Los parámetros cambian de forma: `?sort[name]=asc` es `?sort=name`, y `?filter[
 - Se copia con el botón de la celda, no pulsando el texto.
 - Con las filas en el navegador, «Usuario 6» va antes que «Usuario 521». Una base de datos los pone al revés.
 - También funciona sin servidor, con una lista en `rows`, y tiene detalle por fila.
+
+## Gráficos
+
+Documento: [KoreChart](chart/chart.md), con uno por marca.
+
+| Con Livewire | Con Vue |
+|---|---|
+| `<x-kore::chart.bar y="total" />` | `<KoreChartBar y="total" />` |
+| `<x-kore::chart.legend />` y `<x-kore::chart.tooltip />` | Lo mismo, o las props `legend` y `tooltip` del gráfico |
+| `<x-kore::chart.axis-y format="currency" />` | Lo mismo, o la prop `format` del gráfico |
+| La moneda es el euro | La de `form.number`, que de fábrica es `USD`. Se cambia en `chart.currency` |
+| `chart.format`, con los separadores a mano | Los de cada idioma: `chart.locale`, unas opciones de `Intl.NumberFormat` o una función |
+| `compact` escribe `12k` | Lo escribe como cada idioma: `12 mil` en español y `12K` en inglés |
+| `call` en los datos en directo, con un método del componente | `load`, con una función |
+| `wire:model` en la ventana del zoom | No hace falta: el zoom ocurre en el navegador. `v-model:window` es para leerla o compartirla |
+| `chart.donut_highlight`, `chart.funnel_highlight` | `chart.highlight`, para los dos |
+| `max-gap` como número, en segundos | Como número, en milisegundos. Con unidad es igual: `2d` |
+| Una excepción si se mezcla un donut con una línea, si un color está mal escrito o con una novena serie | Un aviso en la consola, y se pinta lo que se puede |
+
+- La geometría se calcula en TypeScript y no en PHP: en el servidor con SSR y en el navegador. El resultado es el mismo.
+- Un gráfico tumbado también tiene tooltip.
+- Con todas las series apagadas quedan los ejes, y no el mensaje de sin datos.
+- Un donut junta en «Otros» lo que pasa de `max` porciones.
+- Son nuevos `KoreChartScatter`, `KoreChartReference`, la prop `marks`, `@select`, los gráficos sincronizados con `v-model:active`, el teclado y la rueda.
 
 ## KoreCalendar
 

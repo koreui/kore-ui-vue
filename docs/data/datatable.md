@@ -320,7 +320,18 @@ const bulkActions: KoreBulkAction<Cliente>[] = [
 ];
 ```
 
-`run` recibe `{ ids, all, count, rows, query }`. Con `all`, `ids` va vacía y hay que usar `query`. Si una acción no puede con eso, escóndela con `hidden: ({ all }) => all`. Cuando termina bien se quita la selección; con `keepSelection: true` se queda. Si falla, el error se enseña sobre la tabla y la selección se conserva.
+| Clave | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `label` | `string` | obligatoria | El nombre |
+| `run` | `(seleccion) => unknown` | obligatoria | Lo que hace. Mientras su promesa no termina, no se repite |
+| `icon` | `Component \| string` | — | |
+| `color` | `primary \| success \| warning \| destructive \| info` | — | |
+| `confirm` | `string` u opciones | — | Pregunta antes. `:count` es cuántas filas hay elegidas. Necesita [`<KoreConfirm />`](../feedback/confirm.md) en el layout |
+| `hidden` | `boolean` o función | `false` | No sale |
+| `separator` | `boolean` | `false` | Una línea antes |
+| `keepSelection` | `boolean` | `false` | Al terminar bien, las filas siguen elegidas |
+
+`run` recibe `{ ids, all, count, rows, query }`. `rows` son las elegidas que el navegador tiene delante: con las filas en el navegador, todas. Con `all`, `ids` va vacía y hay que usar `query`. Si una acción no puede con eso, escóndela con `hidden: ({ all }) => all`. Si falla, el error se enseña sobre la tabla y la selección se conserva.
 
 ## Acciones de fila
 

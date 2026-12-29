@@ -1,144 +1,200 @@
 # KoreChart
 
-Gráficos en SVG y HTML, sin librerías. El servidor los pinta enteros y siguen el tema solos.
+Contenedor de un gráfico. Recibe los datos y, dentro, una marca por cada cosa que se dibuja: barras, líneas, áreas… Dibuja con SVG y HTML, sin librerías, y los colores siguen el tema.
+
+## Uso básico
 
 ```vue
-<KoreChart :data="ventas" x="fecha" title="Ventas" legend tooltip>
-    <KoreChartArea y="tienda" label="Tienda" />
-    <KoreChartLine y="web" label="Web" />
-</KoreChart>
+<script setup lang="ts">
+import { KoreChart, KoreChartBar, KoreChartLine } from '@kore-ui/vue';
+
+const ventas = [
+    { mes: 'Ene', ingresos: 1240, gastos: 800 },
+    { mes: 'Feb', ingresos: 3180, gastos: 1500 },
+    { mes: 'Mar', ingresos: 2470, gastos: 1100 },
+];
+</script>
+
+<template>
+    <KoreChart :data="ventas" x="mes" title="Ingresos y gastos" format="currency" legend tooltip>
+        <KoreChartBar y="gastos" label="Gastos" />
+        <KoreChartLine y="ingresos" label="Ingresos" curve="monotone" />
+    </KoreChart>
+</template>
 ```
 
-`data` es la lista tal como la manda el servidor. `x` e `y` son el nombre de una columna (`total`, `cliente.nombre`) o una función `(fila, i) => valor`. Un decimal que llega como texto (`"12.50"`) vale; un `null` es un hueco, no un cero.
+Se pinta en el orden en que se escriben las marcas: aquí la línea queda por encima de las barras. Con SSR, el gráfico ya va dibujado en el HTML.
 
-| Prop | Tipo | De fábrica | Descripción |
-|---|---|---|---|
-| `data` | `T[]` | `[]` | Una fila por punto |
-| `x` | `string \| función` | el número de fila | El eje X, o los nombres |
-| `marks` | `KoreChartMark[]` | — | Las marcas como lista: `[{ type: 'bar', y: 'total' }]` |
-| `title` | `string` | — | También es su nombre para los lectores de pantalla |
-| `ariaLabel` | `string` | `title` | Ponlo si no hay título |
-| `height` | `string \| number` | `16rem` | |
-| `aspect` | `string \| number` | — | La proporción, en vez del alto: `16 / 9` |
-| `orientation` | `vertical \| horizontal` | `vertical` | `horizontal` tumba las barras |
-| `grid` | `boolean` | `true` | |
-| `legend` | `boolean \| top \| bottom` | `false` | |
-| `tooltip`, `zoom` | `boolean` | `false` | |
-| `format` | [formato](#formato) | `number` | Cómo se escriben los valores |
-| `skeleton` | `boolean \| number` | `false` | La silueta, mientras llegan los datos |
+## Componentes
 
-| `v-model` | Tipo | Descripción |
-|---|---|---|
-| `v-model:active` | `number \| null` | La fila señalada. Compartido entre dos gráficos, los sincroniza |
-| `v-model:hidden` | `string[]` | Las series apagadas en la leyenda |
-| `v-model:window` | `[number, number] \| null` | El tramo que se ve, en % del total. Funciona también sin `zoom`, para seguir a otro gráfico |
+| Componente | Para qué sirve |
+|---|---|
+| `KoreChart` | El contenedor |
+| [`KoreChartBar`](bar.md) | Barras, agrupadas o apiladas |
+| [`KoreChartLine`](line.md) | Una línea |
+| [`KoreChartArea`](area.md) | El área bajo una línea |
+| [`KoreChartScatter`](scatter.md) | Una nube de puntos |
+| [`KoreChartDonut`](donut.md) | Un donut o una tarta |
+| [`KoreChartWaterfall`](waterfall.md) | Una cascada: los saltos entre un valor inicial y uno final |
+| [`KoreChartGauge`](gauge.md) | Un número sobre un arco, con rangos de color |
+| [`KoreChartFunnel`](funnel.md) | Un embudo: las etapas de un proceso y lo que se pierde en cada una |
+| [`KoreChartHeatmap`](heatmap.md) | Una matriz en la que el color es el valor |
+| [`KoreChartAxisX`, `KoreChartAxisY`](axes.md) | Los ejes |
+| [`KoreChartReference`](axes.md#referencias) | Una línea o una franja que señala un valor |
+| [`KoreChartLegend`, `KoreChartTooltip`](legend-tooltip.md) | La leyenda y el tooltip |
+| [`KoreChartZoom`](zoom.md) | Ampliar un tramo |
+| [`KoreChartStream`](streaming.md) | Pedir los datos cada cierto tiempo |
 
-Los tres son opcionales. Evento `select` (`{ row, index, indexes, series }`) al pulsar un dato, o con Intro. Slots: `title`, `empty` (`isZoomed`), `tooltip` (`row`, `index`, `label`, `series`) y `center` (`value`, `label`), el hueco de un donut o de un medidor.
+Barras, líneas, áreas y puntos se mezclan en un gráfico. Las demás marcas van solas: si se mezclan, las otras no se pintan y en desarrollo sale un aviso en la consola.
+
+## Datos
+
+`data` es una lista de filas, tal como la manda el servidor. `x`, y la `y` de cada marca, son el nombre de una propiedad (`total`, `cliente.nombre`) o una función `(fila, i) => valor`.
+
+- Un número que llega como texto (`"12.50"`) vale.
+- Un `null` es un hueco, no un cero: la línea se corta y la barra no se dibuja.
+- Si todos los valores de `x` son fechas ISO (`2026-03-05`) u objetos `Date`, el eje X es [de fechas](time-axis.md).
 
 ## Marcas
 
-Van en el slot, directamente: dentro de otro componente no se leen. Valen `v-if`, `v-for` y `:show`. Para repartirlas entre componentes, usa `marks`.
-
-Todas tienen `y`, `label` y `show`. Con `:show="false"` la marca no se ve pero guarda su color; con `v-if`, las siguientes cambian el suyo.
-
-| Marca | Props |
-|---|---|
-| `KoreChartLine` | `color`, `id`, `curve` (`linear`, `monotone`, `step`), `dots`, `maxGap` |
-| `KoreChartArea` | Lo de la línea, menos `dots`, y `stack` |
-| `KoreChartBar` | `color`, `id`, `stack` |
-| `KoreChartScatter` | `color`, `id`, `size`, la columna que da el tamaño |
-| `KoreChartWaterfall` | `total`, la columna que marca los totales, y `connectors` |
-| `KoreChartDonut` | `inner` (0 es una tarta), `pad`, `max`, `highlight` |
-| `KoreChartFunnel` | `highlight` |
-| `KoreChartGauge` | `min`, `max`, `sweep` (180 es un semicírculo), `thresholds`, `caption` |
-| `KoreChartHeatmap` | `row`, la columna de las filas, y `buckets` (3 a 7) |
-
-Línea, área, barra y puntos se mezclan, y se pintan en el orden en que se escriben. Las demás van solas en su gráfico. Las que tienen el mismo `stack` se apilan.
-
-Hay ocho colores que se distinguen con daltonismo, y cinco en una nube de puntos. La serie siguiente sale en gris y avisa en la consola: agrupa las menores. Un donut lo hace solo: a partir de `max` porciones, las menores se juntan en «Otros».
-
-`color` es un token (`primary`, `success`, `chart-1`…`chart-8`) o un color CSS con `#` o función: `#e11d48`, `oklch(…)`, `var(--mio)`. Los nombres (`tomato`) no valen.
+Van directamente en el slot. Dentro de otro componente no se leen. Se pueden poner con `v-if` y `v-for`, o como lista en la prop `marks`, que sirve para decidirlas desde el código:
 
 ```vue
-<KoreChart :data="[{ uso: 72.5 }]" format="percent" aria-label="Disco">
-    <KoreChartGauge y="uso" caption="Disco usado" :thresholds="{ 60: 'success', 85: 'warning', 100: 'destructive' }" />
+<KoreChart :data="ventas" x="mes" :marks="[{ type: 'bar', y: 'gastos' }, { type: 'line', y: 'ingresos' }]" />
+```
+
+El color depende del orden. Si una marca desaparece con `v-if`, las siguientes cambian el suyo. Con `:show="false"` no se dibuja, pero conserva su color:
+
+```vue
+<KoreChart :data="ventas" x="mes">
+    <KoreChartLine y="gastos" label="Gastos" :show="verGastos" />
+    <KoreChartLine y="ingresos" label="Ingresos" />
 </KoreChart>
 ```
 
-En una cascada, cada fila es un cambio y las marcadas en `total` son el acumulado. Con su valor a `null`, el total se calcula solo.
+## Colores
 
-## Ejes
+Hay ocho colores de datos, de `chart-1` a `chart-8`, que se reparten en el orden en que se escriben las marcas. Una novena serie sale en gris y avisa en la consola: agrupa las menores o reparte los datos en varios gráficos.
 
-```vue
-<KoreChartAxisX timezone="America/Mexico_City" />
-<KoreChartAxisY :min="0" format="currency" />
-```
+`color` cambia el de una serie. Admite:
 
-| `KoreChartAxisX` | De fábrica | Descripción |
-|---|---|---|
-| `scale` | `auto` | `band`, `time` o `linear`. Con fechas ISO u objetos `Date`, `auto` es `time` |
-| `timezone` | `chart.timezone` | |
-| `ticks`, `maxLabels` | `6`, `12` | Cuántas etiquetas buscar, y cuántas como mucho si son categorías |
-| `format` | `number` | Los formatos con nombre son para `scale="linear"`. Una función vale en cualquier eje: recibe el número, la categoría o, con fechas, los milisegundos |
-| `show` | `true` | |
+- Un token: `primary`, `secondary`, `accent`, `destructive`, `success`, `warning`, `info`, `muted-fg`, `chart-1` a `chart-8`, `seq-1` a `seq-7` u `ord-1` a `ord-7`.
+- Un color CSS con `#` o con una función: `#e11d48`, `oklch(…)`, `var(--mio)`.
 
-| `KoreChartAxisY` | De fábrica | Descripción |
-|---|---|---|
-| `min`, `max` | — | Lo que se salga se recorta |
-| `ticks` | `5` | Una pista: salen números redondos |
-| `format` | el del gráfico | |
-| `show` | `true` | |
-
-En un eje de fechas cada punto está en su momento: tres días sin datos ocupan tres días. La línea cruza ese hueco salvo que le pongas `max-gap="2d"`. Las barras miden lo que la separación más pequeña entre dos fechas: si dos lecturas van muy juntas, todas salen finas, y con `scale="band"` no. Los números hay que pedirlos con `scale="linear"`, porque unos años son categorías; una nube de puntos ya los usa.
-
-La zona es fija (UTC) y no la del navegador: el servidor no la conoce y pintaría otra hora. Una fecha sin zona escrita se lee en la del gráfico.
-
-## Referencias
-
-```vue
-<KoreChartReference :y="900" label="Meta" color="success" />
-<KoreChartReference x="2026-02-10" to="2026-02-14" label="Sin servicio" />
-```
-
-Una línea a una altura (`y`) o en un punto del eje X (`x`). Con `to`, una franja.
+Con otra cosa, como `tomato`, se usa el color que le tocaba y sale un aviso en la consola.
 
 ## Formato
 
-`number`, `currency`, `percent` (73 se escribe «73 %»), `compact`, unas opciones de `Intl.NumberFormat` o una función. El idioma y la moneda son los de `form.number`, o los de `chart`.
+`format` dice cómo se escriben los valores en el eje, el tooltip y la tabla:
 
-## Leyenda, tooltip y zoom
+| Valor | 7000 se escribe |
+|---|---|
+| `number` | `7.000` |
+| `currency` | con la moneda de la configuración |
+| `percent` | `7.000 %`. El dato ya es el porcentaje: 73 es `73 %` |
+| `compact` | `7 mil` en español, `7K` en inglés |
+| Opciones de `Intl.NumberFormat` | `{ style: 'currency', currency: 'EUR' }`. Con `style: 'percent'`, 0,73 es `73 %` |
+| `(valor) => string` | lo que devuelva la función |
 
-Las props `legend`, `tooltip` y `zoom` bastan. Para ajustarlos, sus componentes: `KoreChartLegend` (`position`), `KoreChartTooltip` (`crosshair`) y `KoreChartZoom` (`slider`, `wheel`).
+El idioma y la moneda son los de `form.number`, o los de `chart.locale` y `chart.currency`.
 
-- La leyenda apaga y enciende series. Con todas apagadas quedan los ejes.
-- El tooltip sigue al ratón, al dedo y a las flechas. En un gráfico tumbado se recorre con arriba y abajo.
-- El zoom se hace arrastrando sobre el dibujo, con Ctrl o ⌘ y la rueda, con la barra de abajo o con los botones. Doble clic vuelve. El eje del valor se ajusta a lo que se ve. Con el dedo, si hay tooltip, arrastrar recorre los datos y se amplía con los botones.
+## Señalar y elegir un dato
 
-## Datos que llegan solos
+`v-model:active` es la posición de la fila señalada en `data`. Dos gráficos que la comparten se mueven a la vez:
 
 ```vue
-<KoreChartStream every="5s" :load="() => visitAsync((cb) => router.reload({ only: ['lecturas'], ...cb }))" />
+<KoreChart v-model:active="dia" :data="ventas" x="fecha" tooltip><KoreChartLine y="total" /></KoreChart>
+<KoreChart v-model:active="dia" :data="ventas" x="fecha" tooltip><KoreChartBar y="pedidos" /></KoreChart>
 ```
 
-`load` trae los datos como quieras. Si devuelve una promesa, no se vuelve a pedir hasta que acabe. Se para con la pestaña oculta, con el gráfico ampliado y mientras alguien señala un dato. Dos gráficos con la **misma función** en `load` piden una sola vez, y señalar uno para los dos: decláralas en el `<script>`, porque dos funciones iguales escritas en la plantilla son distintas. Fija `min` y `max` del eje para que no cambie de escala con cada lectura.
+`@select` llega al pulsar un dato, o con Intro cuando está señalado con el teclado:
 
-Barras y puntos se deslizan a su sitio. Si hay una línea o un área no se anima nada, porque el trazo no puede y se despegarían de él.
+```vue
+<KoreChart :data="ventas" x="mes" @select="({ row }) => router.visit(`/ventas/${row.mes}`)">
+    <KoreChartBar y="ingresos" />
+</KoreChart>
+```
+
+## Estados
+
+- **Cargando:** `skeleton` pinta una silueta en lugar del gráfico. Un número dice cuántas barras tiene.
+- **Sin datos:** un mensaje con el icono `chart.emptyIcon`. Se cambia con el slot `empty`.
+- **Todas las series apagadas:** quedan los ejes.
+
+## Props
+
+| Prop | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `data` | `T[] \| null` | — | Una fila por punto |
+| `x` | `string \| (fila, i) => unknown` | el número de fila | La propiedad del eje X, o la de los nombres |
+| `marks` | `KoreChartMark[]` | — | [Las marcas](#marcas) como lista, en vez de en el slot o además de ellas |
+| `title` | `string` | — | El título. Es también su nombre para un lector de pantalla |
+| `ariaLabel` | `string` | `title` | El nombre para un lector de pantalla |
+| `height` | `string \| number` | `16rem` | El alto: una medida CSS, o píxeles. De fábrica, `chart.height` |
+| `aspect` | `string \| number` | — | La proporción, en vez del alto: `16 / 9` |
+| `orientation` | `vertical \| horizontal` | `vertical` | `horizontal` tumba las barras |
+| `grid` | `boolean` | `true` | La rejilla |
+| `legend` | `boolean \| 'top' \| 'bottom'` | `false` | [La leyenda](legend-tooltip.md) |
+| `tooltip` | `boolean` | `false` | [El tooltip](legend-tooltip.md) |
+| `zoom` | `boolean` | `false` | [El zoom](zoom.md) |
+| `format` | `KoreChartFormat` | `number` | [Cómo se escriben los valores](#formato) |
+| `skeleton` | `boolean \| number` | `false` | La silueta, mientras llegan los datos |
+| `v-model:active` | `number \| null` | — | La posición en `data` de la fila señalada |
+| `v-model:hidden` | `string[]` | — | Las series apagadas en la leyenda, por su `id` o por la columna de `y` |
+| `v-model:window` | `[number, number] \| null` | — | El tramo que se ve, en tanto por ciento del total: `[25, 50]`. `null` es todo |
+
+Los tres `v-model` son opcionales: sin ellos, el gráfico lleva ese estado solo.
+
+## Slots
+
+| Slot | Recibe | Descripción |
+|---|---|---|
+| `default` | — | Las marcas |
+| `title` | — | El título, si hace falta algo más que un texto |
+| `tooltip` | `{ row, index, label, series }` | El contenido del tooltip |
+| `empty` | `{ isZoomed }` | Cuando no hay nada que pintar. `isZoomed` dice si es porque el tramo ampliado está vacío |
+| `center` | `{ value, label }` | El hueco de un donut o de un medidor. `value` es el total o el valor, y `label`, ese número ya escrito |
+
+## Eventos
+
+| Evento | Datos | Descripción |
+|---|---|---|
+| `select` | `{ row, index, indexes, series }` | Se ha pulsado un dato. `indexes` trae más de una fila en la porción «Otros» de un donut, y `series` es `null` si no se ha pulsado justo encima de una marca |
+| `update:active` | `number \| null` | Se ha señalado otra fila |
+| `update:hidden` | `string[]` | Se ha apagado o encendido una serie |
+| `update:window` | `[number, number] \| null` | Ha cambiado el tramo que se ve |
+
+## Teclado
+
+Con `tooltip` o `@select`, el gráfico recibe el foco:
+
+| Tecla | Qué hace |
+|---|---|
+| `←` `→` | Va al dato anterior o al siguiente. En un gráfico tumbado, `↑` y `↓` |
+| `Inicio` `Fin` | Va al primero o al último |
+| `Intro` `Espacio` | Lo elige: `select` |
+| `Escape` | Deja de señalar |
 
 ## Configuración
 
-`createKoreUi({ chart: { … } })`: `height`, `ticks`, `xTicks`, `maxXLabels`, `barPadding`, `tableMaxRows` (500), `timezone` (`UTC`), `locale`, `currency`, `highlight` y `emptyIcon`.
+Los valores de fábrica de todos los gráficos, en `createKoreUi({ chart: { … } })`:
+
+| Clave | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `height` | `string` | `16rem` | El alto |
+| `ticks` | `number` | `5` | Cuántas marcas buscar en el eje Y |
+| `xTicks` | `number` | `6` | Cuántas buscar en un eje X de fechas o de números |
+| `maxXLabels` | `number` | `12` | Cuántas etiquetas como mucho en un eje X de categorías |
+| `barPadding` | `number` | `0.2` | Qué parte del ancho de cada categoría queda libre entre barras |
+| `tableMaxRows` | `number` | `500` | Cuántas filas como mucho en la tabla accesible |
+| `timezone` | `string` | `UTC` | La zona en la que se leen y se escriben las fechas |
+| `locale` | `string` | `es` | El idioma de los números y las fechas. Si no se pone, el de `form.number` |
+| `currency` | `string` | `USD` | La moneda de `format="currency"`. Si no se pone, la de `form.number` |
+| `highlight` | `boolean` | `true` | Señalar una porción de un donut o una etapa de un embudo atenúa las demás |
+| `emptyIcon` | `Component \| string` | `ChartLine` | El icono del gráfico sin datos |
 
 ## Accesibilidad
 
-El dibujo está oculto para los lectores de pantalla, que leen una tabla con los mismos datos (hasta `tableMaxRows` filas). Con tooltip o `select`, el gráfico recibe el foco y las flechas leen cada dato.
-
-## Diferencias con kore-ui
-
-- `compact` escribe como cada idioma: «7 mil» en español y «7K» en inglés.
-- `call`, en los datos en directo, es `load`.
-- La moneda es la de `form.number` y no el euro. Se cambia en `chart.currency`.
-- La geometría se calcula en TypeScript y no en PHP, en el servidor con SSR y en el navegador. El resultado es el mismo.
-- El zoom no pide nada al servidor, y no necesita un `v-model`.
-- Lo que allí es una excepción (mezclar un donut con una línea, un color mal escrito, una novena serie) aquí avisa en la consola y pinta lo que se puede.
-- Una nube de puntos usa un eje de números sin pedirlo.
-- Nuevo: `KoreChartReference`, `marks`, `select`, teclado, gráficos sincronizados, rueda, `orientation` con tooltip, formato con `Intl` o función, donut con `max`, ejes que se reajustan al apagar una serie, y etiquetas que se ajustan al ancho en vez de recortarse.
+- El dibujo está oculto para los lectores de pantalla. En su lugar leen una tabla con los mismos datos, hasta `tableMaxRows` filas.
+- Pon siempre `title` o `aria-label`. Sin ninguno, la tabla se llama «Datos del gráfico».
+- Las flechas leen cada dato en voz alta.
