@@ -1,5 +1,6 @@
 /** Cómo se escriben los números de un gráfico, y cuánto ocupa un texto. */
 import { localeTag } from '../utils/text';
+import { stepDecimals } from './ticks';
 
 /** `percent` recibe 73 y escribe «73 %». Con las opciones de `Intl.NumberFormat`, manda `Intl`: ahí 0,73 es «73 %». */
 export type KoreChartFormat = 'number' | 'currency' | 'percent' | 'compact' | Intl.NumberFormatOptions | ((value: number) => string);
@@ -7,8 +8,10 @@ export type KoreChartFormat = 'number' | 'currency' | 'percent' | 'compact' | In
 export interface ChartFormat {
     /** Un dato: con los decimales que pide su serie. */
     value: (value: number | null, decimals?: number) => string;
-    /** Un tick: con los que pide el paso del eje. */
-    tick: (value: number, decimals: number) => string;
+    /** Un tick: con los que hacen falta para que dos seguidos no se escriban igual. */
+    tick: (value: number, step: number) => string;
+    /** Los decimales de una serie entera escrita así. */
+    decimals: (values: readonly (number | null)[]) => number;
 }
 
 /** Un hueco se escribe como hueco, no como «0». */
@@ -25,24 +28,46 @@ export function createChartFormat(format: KoreChartFormat, locale: string, curre
     };
     const digits = (decimals: number) => ({ minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
+    /** `Intl` ya multiplica por cien: 0,012 son «1,2 %». */
+    const isRatio = typeof format === 'object' && format.style === 'percent';
+
     const apply = (value: number, decimals: number, compact: number): string => {
         if (typeof format === 'function') return format(value);
         if (typeof format === 'object') {
             const isOwn = format.minimumFractionDigits !== undefined || format.maximumFractionDigits !== undefined || format.maximumSignificantDigits !== undefined;
-            return write(value, isOwn || format.style === 'percent' || format.notation === 'compact' ? format : { ...digits(decimals), ...format });
+            if (isOwn) return write(value, format);
+            if (format.notation === 'compact') return write(value, { maximumFractionDigits: compact, ...format });
+            return write(value, { ...digits(isRatio ? Math.max(0, decimals - 2) : decimals), ...format });
         }
         if (format === 'compact') return write(value, { notation: 'compact', maximumFractionDigits: compact });
         if (format === 'percent') return write(value / 100, { style: 'percent', ...digits(decimals) });
         return write(value, format === 'currency' ? { style: 'currency', currency, ...digits(decimals) } : digits(decimals));
     };
     return {
-        value: (value, decimals = 0) => (value === null || !Number.isFinite(value) ? NOTHING : apply(value, decimals, 1)),
-        tick: (value, decimals) => apply(value, decimals, 2),
+        value: (value, decimals = 0) => (value === null || !Number.isFinite(value) ? NOTHING : apply(value, decimals, Math.abs(value) < 1 ? Math.max(1, decimals) : 1)),
+        tick: (value, step) => apply(value, stepDecimals(step), compactDecimals(value, step)),
+        decimals: (values) => decimalsFor(values, isRatio ? 4 : 2),
     };
+}
+
+/** Entre 1.000.000 y 1.010.000, con dos decimales medio eje diría «1 M». Sobrar no importa: son un máximo. */
+function compactDecimals(value: number, step: number): number {
+    if (value === 0 || !(Math.abs(step) > 0)) return 0;
+    const power = (n: number): number => Math.floor(Math.log10(Math.abs(n)) + 1e-12);
+    return Math.max(0, Math.min(20, Math.max(0, power(value)) - power(step)));
 }
 
 /** Los decimales que necesita una serie entera para no mentir: los mismos para todos sus valores. */
 export function decimalsFor(values: readonly (number | null)[], max = 2): number {
+    let [least, most] = [Infinity, 0];
+    for (const value of values) {
+        const size = value === null || !Number.isFinite(value) ? 0 : Math.abs(value);
+        if (size > most) most = size;
+        if (size > 0 && size < least) least = size;
+    }
+    // Un 0,0012 escrito «0,00» sería mentira. Un resto de coma flotante no cuenta como dato.
+    if (least < 0.01 && least > most * 1e-6) max = Math.max(max, Math.min(8, Math.ceil(-Math.log10(least)) + 1));
+
     let needed = 0;
     for (const value of values) {
         if (value === null || !Number.isFinite(value)) continue;

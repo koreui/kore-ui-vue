@@ -1,6 +1,6 @@
 <!-- Un gráfico con ejes: las etiquetas, el dibujo y lo que pasa al señalarlo. -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onDeactivated, shallowRef, useTemplateRef, watch } from 'vue';
 import type { Plot } from '../../charts/plot';
 import { round } from '../../charts/path';
 import type { ChartSpec } from '../../charts/spec';
@@ -58,8 +58,9 @@ const content = computed<ChartTipContent | null>(() => {
 /** Un punto más grande sobre cada línea, donde está el dato señalado. */
 const marks = computed(() =>
     active.value === null ? [] : props.plot.series.flatMap(({ key, color, type, points }) => {
-        const point = type === 'line' || type === 'area' ? points[active.value!.row] : null;
-        return point ? [{ key, style: { '--kore-series': color, '--kx': point[0], '--ky': point[1], width: '8px', height: '8px' } }] : [];
+        const point = type === 'line' || type === 'area' || (type === 'scatter' && !hasTip.value) ? points[active.value!.row] : null;
+        // Con el eje fijado a mano, el dato puede quedar fuera del dibujo.
+        return point && point.every((at) => at >= -0.01 && at <= 100.01) ? [{ key, style: { '--kore-series': color, '--kx': point[0], '--ky': point[1], width: '8px', height: '8px' } }] : [];
     }),
 );
 
@@ -90,29 +91,32 @@ function nearest(pos: number): { row: number; pos: number } | undefined {
     return a && b && Math.abs(b.pos - pos) < Math.abs(a.pos - pos) ? b : a;
 }
 
-function showAt(event: PointerEvent): void {
-    if (!hasTip.value) return;
+/** El dato más cercano y dónde cuelga su tooltip. En % y no en píxeles: un antepasado puede estar escalado. */
+function locate(event: MouseEvent): { row: number; place: { left: string; top: string } } | null {
     const rect = box.value!.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
+    if (rect.width === 0 || rect.height === 0) return null;
     const [x, y] = [event.clientX - rect.left, event.clientY - rect.top];
 
     if (hasScatter.value) {
         // En una nube, el más cercano lo es en las dos direcciones.
-        let best: { row: number; left: number; top: number; far: number } | null = null;
+        let best: { row: number; left: string; top: string; far: number } | null = null;
         for (const serie of props.plot.series) {
             for (const dot of serie.dots) {
-                const [left, top] = [(dot.x / 100) * rect.width, (dot.y / 100) * rect.height];
-                const far = (left - x) ** 2 + (top - y) ** 2;
-                if (!best || far < best.far) best = { row: dot.row, left, top, far };
+                const far = ((dot.x / 100) * rect.width - x) ** 2 + ((dot.y / 100) * rect.height - y) ** 2;
+                if (!best || far < best.far) best = { row: dot.row, left: `${dot.x}%`, top: `${dot.y}%`, far };
             }
         }
-        if (best) point(best.row, { left: `${best.left}px`, top: `${best.top}px` });
-        return;
+        return best && { row: best.row, place: { left: best.left, top: best.top } };
     }
     const isHorizontal = props.plot.isHorizontal;
-    const spot = nearest(((isHorizontal ? y : x) / (isHorizontal ? rect.height : rect.width)) * 100);
+    const [across, down] = [(x / rect.width) * 100, (y / rect.height) * 100];
+    const spot = nearest(isHorizontal ? down : across);
     // Se engancha al dato en su eje, y en el otro sigue al ratón: dentro de una banda no tiembla.
-    if (spot) point(spot.row, isHorizontal ? { left: `${x}px`, top: `${spot.pos}%` } : { left: `${spot.pos}%`, top: `${y}px` });
+    return spot ? { row: spot.row, place: isHorizontal ? { left: `${across}%`, top: `${spot.pos}%` } : { left: `${spot.pos}%`, top: `${down}%` } } : null;
+}
+function showAt(event: PointerEvent): void {
+    const found = hasTip.value && locate(event);
+    if (found) point(found.row, found.place);
 }
 
 /** El rectángulo que se está arrastrando para ampliar, en % de lo que se ve. */
@@ -132,7 +136,16 @@ function onDown(event: PointerEvent): void {
     if (canZoom.value && event.button === 0 && event.isPrimary && !(isTouch && hasTip.value)) origin = { x: event.clientX, pos: posOf(event) };
 }
 
+/** Safari selecciona el texto de alrededor aunque el arrastre empiece donde no se puede seleccionar. Sin lo de fábrica, el foco se da a mano. */
+function onMousedown(event: MouseEvent): void {
+    if (!canZoom.value) return;
+    event.preventDefault();
+    box.value!.focus({ preventScroll: true });
+}
+
 function onMove(event: PointerEvent): void {
+    // Se soltó fuera, y aquí no llegó.
+    if (origin && !(event.buttons & 1)) cancelBrush();
     if (!origin) return showAt(event);
     if (!brush.value && Math.abs(event.clientX - origin.x) < 4) return;
     if (!brush.value) {
@@ -176,7 +189,7 @@ function onWheel(event: WheelEvent): void {
 function onClick(event: MouseEvent): void {
     if (wasDragged || !props.isSelectable) return;
     const mark = (event.target as Element).closest<HTMLElement>('[data-row]');
-    const row = mark ? Number(mark.dataset.row) : active.value?.row;
+    const row = mark ? Number(mark.dataset.row) : locate(event)?.row;
     if (row !== undefined) emit('select', props.plot.order[row]!, mark?.dataset.koreSerie ?? null);
 }
 
@@ -215,22 +228,30 @@ watch(() => tip.value !== null, (isOpen) => {
     document[isOpen ? 'addEventListener' : 'removeEventListener']('pointerdown', onOutside as EventListener, true);
 });
 watch(() => tip.value !== null || brush.value !== null, (isBusy) => emit('busy', isBusy));
-onBeforeUnmount(() => {
-    document.removeEventListener('pointerdown', onOutside as EventListener, true);
+function stop(): void {
+    cancelBrush();
     leave();
-});
+    // Los vigilantes de arriba ya no se enteran, y los datos en directo seguirían parados.
+    document.removeEventListener('pointerdown', onOutside as EventListener, true);
+    emit('busy', false);
+}
+onBeforeUnmount(stop);
+onDeactivated(stop);
 
 const showsX = computed(() => props.spec.axisX.show !== false);
 const showsY = computed(() => props.spec.axisY.show !== false);
 const lane = useTemplateRef('lane');
 const bottomTicks = usePlotTicks(lane, () => props.plot, () => props.spec.axisX.ticks ?? chart.xTicks);
 const leftTicks = computed(() => (props.plot.isHorizontal ? props.plot.bandTicks : props.plot.valueTicks));
-/** Se recorta por donde el eje no llega a los datos: los lados al ampliar, y arriba y abajo con los límites fijados a mano. */
+/**
+ * Se recorta por donde el eje no llega a los datos: los lados al ampliar, y arriba y abajo con los límites fijados a mano.
+ * Al ampliar, el trazo hacia un pico de fuera sube más allá del dibujo: se le deja el sitio de su grosor, o el de media burbuja.
+ */
 const clip = computed(() => {
     const isBound = props.spec.axisY.min !== undefined || props.spec.axisY.max !== undefined;
-    const isZoomed = props.zoom.isZoomed.value;
+    const isZoomed = props.zoom.isZoomed.value && !props.plot.isHorizontal;
     if (!isBound && !isZoomed) return undefined;
-    const [value, band] = [isBound ? '-1px' : '-100%', isZoomed ? '0' : '-100%'];
+    const [value, band] = [isBound ? '-1px' : hasScatter.value ? '-20px' : '-4px', isZoomed ? '0' : '-100%'];
     return `inset(${props.plot.isHorizontal ? `${band} ${value}` : `${value} ${band}`})`;
 });
 const spoken = computed(() => (isByKeyboard.value && content.value ? [content.value.label, ...content.value.series.map(({ name, label }) => `${name}: ${label}`)].join(', ') : ''));
@@ -246,16 +267,17 @@ const spoken = computed(() => (isByKeyboard.value && content.value ? [content.va
         <div
             ref="box"
             class="kore-chart-plot"
-            :class="[(hasTip || isSelectable) && 'kore-focus rounded-kore-sm', isSelectable && 'cursor-pointer', hasTip && (plot.isHorizontal ? 'touch-pan-x' : 'touch-pan-y')]"
+            :class="[(hasTip || isSelectable) && 'kore-focus rounded-kore-sm', isSelectable && 'cursor-pointer', (hasTip || canZoom) && (plot.isHorizontal ? 'touch-pan-x' : 'touch-pan-y'), canZoom && 'select-none']"
             :tabindex="hasTip || isSelectable ? 0 : undefined"
             :role="hasTip || isSelectable ? 'group' : undefined"
             :aria-label="hasTip || isSelectable ? `${label}. ${messages.vue.chart_explore}` : undefined"
             @pointerdown="onDown"
+            @mousedown="onMousedown"
             @pointermove="onMove"
             @pointerup="onUp"
             @pointercancel="cancelBrush(), leave()"
             @pointerleave="onLeave"
-            @lostpointercapture="cancelBrush"
+            @lostpointercapture.self="cancelBrush"
             @click="onClick"
             @dblclick="canZoom && zoom.reset()"
             @wheel="onWheel"
@@ -265,7 +287,7 @@ const spoken = computed(() => (isByKeyboard.value && content.value ? [content.va
             <ChartMarks :plot :has-grid :clip :is-live />
             <template v-if="active">
                 <div
-                    v-if="spec.tooltip && spec.tooltip.crosshair !== false && !hasScatter"
+                    v-if="(spec.tooltip ? spec.tooltip.crosshair !== false : isByKeyboard) && !hasScatter"
                     class="kore-chart-crosshair"
                     aria-hidden="true"
                     :style="plot.isHorizontal ? { left: 0, right: 0, top: `${active.pos}%`, bottom: 'auto', width: 'auto', height: '1px' } : { '--kx': round(active.pos) }"
@@ -283,5 +305,5 @@ const spoken = computed(() => (isByKeyboard.value && content.value ? [content.va
             >
         </div>
     </div>
-    <p v-if="hasTip" class="sr-only" aria-live="polite">{{ spoken }}</p>
+    <p v-if="hasTip || isSelectable" class="sr-only" aria-live="polite">{{ spoken }}</p>
 </template>

@@ -6,9 +6,9 @@ import { decimalsFor, textWidth, type ChartFormat } from './format';
 import type { KoreChartField, MarkType } from './marks';
 import { areaPath, bandPath, linePath, round, type Point } from './path';
 import { seriesColor } from './palette';
-import { bandScale, domainOf, FULL, linearScale, timeScale, type Window, type XScale, type XTick } from './scales';
+import { bandScale, domainOf, FULL, keyOf, linearScale, timeScale, type Window, type XScale, type XTick } from './scales';
 import type { ChartSpec, Mark } from './spec';
-import { stepDecimals, ticks, tickStep } from './ticks';
+import { ticks, tickStep } from './ticks';
 import { duration, looksLikeDate, rowLabel, toInstant } from './time';
 
 export interface Bar {
@@ -66,6 +66,8 @@ export interface Plot {
     rows: number;
     x: XScale;
     label: (row: number) => string;
+    /** Lo que distingue a una fila de otra: dos lecturas del mismo segundo se llaman igual. */
+    id: (row: number) => string;
     xTicks: XTick[];
     /** Los del dato. En horizontal van tumbados debajo. */
     valueTicks: XTick[];
@@ -126,7 +128,8 @@ function kindOf(input: PlotInput, raw: readonly unknown[]): XScale['kind'] {
         return 'band';
     }
     if (wanted === 'linear') return present.some((value) => toNumber(value) !== null) ? 'linear' : 'band';
-    if (present.every(looksLikeDate)) return 'time';
+    // `0000-00-00` tiene la forma de una fecha y no lo es.
+    if (present.every(looksLikeDate) && present.some((value) => toInstant(value, 'UTC') !== null)) return 'time';
     // Una nube de puntos sin eje numérico no dice nada.
     return input.spec.marks.some((mark) => mark.type === 'scatter') && present.every((value) => toNumber(value) !== null) ? 'linear' : 'band';
 }
@@ -134,10 +137,12 @@ function kindOf(input: PlotInput, raw: readonly unknown[]): XScale['kind'] {
 /** Un salto mueve el acumulado; un total lo fija, y si viene vacío se queda con el que hay. */
 const levelAfter = (level: number, value: number | null, isTotal: boolean): number => (isTotal ? value || level : level + (value ?? 0));
 
-export function buildPlot(input: PlotInput): Plot {
-    const { spec, data, isHorizontal = false, window = FULL, hidden, format, settings } = input;
+/** Las filas ya leídas y en orden. Aparte de la geometría: con 50.000 fechas es casi todo el coste, y ampliar no lo cambia. */
+export type PlotRows = ReturnType<typeof readRows>;
+
+export function readRows(input: Omit<PlotInput, 'window'>) {
+    const { spec, data, hidden } = input;
     const marks = spec.marks.filter((mark) => mark.show && !hidden?.has(mark.key));
-    const has = (...types: MarkType[]): boolean => marks.some((mark) => types.includes(mark.type));
     const zone = spec.axisX.timezone ?? input.timezone;
 
     // En un eje de fechas o de números las filas se ordenan: el trazo une los puntos como vienen, y sin ordenar iría y volvería.
@@ -148,13 +153,30 @@ export function buildPlot(input: PlotInput): Plot {
     const order = data.map((_, i) => i);
     if (places) order.sort((a, b) => (places[a] ?? Infinity) - (places[b] ?? Infinity) || a - b);
     const xs = places && order.map((i) => places[i]!);
+    const values = marks.map((mark) => {
+        const all = valuesOf(data, mark.y);
+        return order.map((i) => all[i]!);
+    });
+    /** Tumbado no hay eje de fechas, pero siguen siendo fechas. */
+    const isDated = input.isHorizontal === true && spec.axisX.scale !== 'band' && raw.every((value) => value === null || value === undefined || value === '' || looksLikeDate(value));
+    const texts = kind !== 'band' ? [] : raw.map((value) => {
+        const at = isDated || value instanceof Date ? toInstant(value, zone) : null;
+        return at === null ? String(value ?? '') : rowLabel(at, input.locale, zone);
+    });
+    return { marks, zone, raw, kind, read, order, xs, values, texts };
+}
+
+export function buildPlot(input: PlotInput, rows: PlotRows = readRows(input)): Plot {
+    const { spec, data, isHorizontal = false, window = FULL, format, settings } = input;
+    const { marks, zone, raw, kind, read, order, xs, values, texts } = rows;
+    const has = (...types: MarkType[]): boolean => marks.some((mark) => types.includes(mark.type));
 
     const hasBands = has('bar', 'waterfall');
     const padding = hasBands ? Math.max(0, Math.min(0.95, settings.barPadding)) : 0;
     const x =
         kind === 'time' ? timeScale(xs!, read, { padding, hasBands, window, zone, locale: input.locale })
         : kind === 'linear' ? linearScale(xs!, read, { padding, hasBands, window, format: input.xFormat })
-        : bandScale(raw.map((value) => String(value ?? '')), { padding, isPoint: !hasBands && !isHorizontal, window });
+        : bandScale(texts, raw.map(keyOf), { padding, isPoint: !hasBands && !isHorizontal, window });
     const isSeen = (row: number): boolean => {
         const pos = x.at(row);
         return pos !== null && pos >= -0.01 && pos <= 100.01;
@@ -162,12 +184,7 @@ export function buildPlot(input: PlotInput): Plot {
     const label = (row: number): string =>
         kind === 'time' ? (xs![row] == null ? '' : rowLabel(xs![row]!, input.locale, zone))
         : kind === 'linear' ? input.xFormat.value(xs![row] ?? null, decimalsFor([xs![row] ?? null], 4))
-        : String(raw[row] ?? '');
-
-    const values = marks.map((mark) => {
-        const all = valuesOf(data, mark.y);
-        return order.map((i) => all[i]!);
-    });
+        : (texts[row] ?? '');
 
     /** Lo que se apila: positivos hacia un lado y negativos hacia el otro, o se taparían. */
     const stacks = new Map<string, { up: number[]; down: number[] }>();
@@ -223,7 +240,7 @@ export function buildPlot(input: PlotInput): Plot {
         });
         const trace = isTrace ? breakOnGaps(points, mark.maxGap, x) : [];
         const curve = isTrace ? mark.curve : undefined;
-        const decimals = decimalsFor(own);
+        const decimals = format.decimals(own);
         const bars: Bar[] = [];
 
         if (mark.type === 'bar') {
@@ -273,7 +290,7 @@ export function buildPlot(input: PlotInput): Plot {
     });
     for (const bar of caps.values()) bar.isCap = true;
 
-    const step = stepDecimals(tickStep(domain.min, domain.max, count));
+    const step = tickStep(domain.min, domain.max, count);
     const valueTicks = ticks(domain.min, domain.max, count).map((value) => {
         const text = format.tick(value, step);
         return { label: text, context: null, pos: round(isHorizontal ? valueAt(value) : yAt(value)), width: textWidth(text), room: 100 };
@@ -288,6 +305,7 @@ export function buildPlot(input: PlotInput): Plot {
     return {
         series, order, x, label, valueTicks, bandTicks, isHorizontal, isEmpty,
         rows: order.length,
+        id: (row) => (xs ? String(xs[row]) : keyOf(raw[row])),
         layers: series.reduce<Plot['layers']>((layers, serie) => {
             const isTrace = serie.type === 'line' || serie.type === 'area';
             if (layers.at(-1)?.isTrace === isTrace) layers.at(-1)!.series.push(serie);

@@ -146,7 +146,7 @@ export const looksLikeDate = (value: unknown): boolean => value instanceof Date 
 /** Lo que manda un servidor como fecha. Sin zona escrita, es la hora de pared de la zona del gráfico. */
 export function toInstant(value: unknown, zone: string): number | null {
     if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.getTime();
-    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value === 'number') return Math.abs(value) <= 8.64e15 ? value : null;
     const match = typeof value === 'string' ? ISO.exec(value.trim()) : null;
     if (!match) return null;
     const [, year, month, day = '1', hour = '0', minute = '0', second = '0', fraction = '0', written] = match;

@@ -14,9 +14,10 @@ export interface KoreChartSelection<T> {
 import { getCurrentInstance, useSlots } from 'vue';
 import type { KoreChartFormat } from '../charts/format';
 import type { KoreChartField, KoreChartMark } from '../charts/marks';
-import { readSpec } from '../charts/spec';
+import { readSpec, type ChartSpec } from '../charts/spec';
 import type { ChartState, ChartTipContent, KoreChartWindow } from '../composables/chart-view';
 import { useKoreConfig } from '../config';
+import { equalPlain } from '../utils/plain';
 import ChartView from './chart/ChartView.vue';
 import KoreSkeletonChart from './KoreSkeletonChart.vue';
 
@@ -73,8 +74,12 @@ const slots = useSlots();
 const instance = getCurrentInstance();
 const state: ChartState = { active, hidden: hidden as ChartState['hidden'], window };
 
-/** Se llama al pintar: ahí es donde el slot dice qué marcas hay. */
-const read = () => readSpec(slots.default?.(), props, props.orientation === 'horizontal');
+let spec: ChartSpec | undefined;
+/** Se llama al pintar: ahí es donde el slot dice qué marcas hay. Si dice lo mismo, es el mismo: si no, se releerían todas las filas. */
+function read(): ChartSpec {
+    const next = readSpec(slots.default?.(), props, props.orientation === 'horizontal');
+    return spec && equalPlain(spec, next) ? spec : (spec = next);
+}
 const cssHeight = (): string => (typeof props.height === 'number' ? `${props.height}px` : (props.height ?? chart.height));
 </script>
 

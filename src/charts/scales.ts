@@ -1,7 +1,7 @@
 /** Del dato al espacio del gráfico, siempre de 0 a 100. Portado de kore-ui/src/Charts/{Scales,Domain.php}. */
 import { textWidth, type ChartFormat } from './format';
 import { round } from './path';
-import { nice, stepDecimals, ticks, tickStep } from './ticks';
+import { nice, ticks, tickStep } from './ticks';
 import { tickLabel, timeTicks } from './time';
 
 export interface XTick {
@@ -33,10 +33,14 @@ export const FULL: Window = [0, 100];
 const linear = (value: number, [from, to]: readonly [number, number], [start, end]: readonly [number, number]): number =>
     start + ((value - from) / (to - from || 1)) * (end - start);
 
+/** Lo que pueden medir dos vecinas sin tocarse. Las de los bordes se corren hacia dentro, y les queda menos. */
+const between = (a: { pos: number }, b: { pos: number }): number => Math.min(b.pos - a.pos, b.pos / 1.5, (100 - a.pos) / 1.5);
+
 /** Cada etiqueta tiene hasta su vecina más cercana, con un poco de aire. */
 function withRoom(list: Omit<XTick, 'room'>[]): XTick[] {
     return list.map((tick, i) => {
-        const gaps = [list[i - 1], list[i + 1]].flatMap((near) => (near ? [Math.abs(near.pos - tick.pos)] : []));
+        const [before, after] = [list[i - 1], list[i + 1]];
+        const gaps = [...(before ? [between(before, tick)] : []), ...(after ? [between(tick, after)] : [])];
         return { ...tick, room: gaps.length ? round(Math.min(...gaps) * 0.9) : 100 };
     });
 }
@@ -45,8 +49,11 @@ const tick = (label: string, pos: number, context: string | null = null): Omit<X
     label, context, pos: round(pos), width: Math.max(2, textWidth(label), context === null ? 0 : textWidth(context)),
 });
 
-/** Categorías. Con barras, cada fila es una banda; sin ellas, los puntos se reparten de borde a borde. */
-export function bandScale(labels: readonly string[], { padding, isPoint, window }: { padding: number; isPoint: boolean; window: Window }): XScale {
+/** Un `Date` como texto lleva la zona de cada máquina. */
+export const keyOf = (value: unknown): string => (value instanceof Date ? `@${value.getTime()}` : String(value ?? ''));
+
+/** Categorías. Con barras, cada fila es una banda; sin ellas, los puntos se reparten de borde a borde. `keys` es lo que traían los datos. */
+export function bandScale(labels: readonly string[], keys: readonly string[], { padding, isPoint, window }: { padding: number; isPoint: boolean; window: Window }): XScale {
     const zoom = 100 / (window[1] - window[0]);
     const count = Math.max(1, labels.length);
     const spread = (pos: number): number => (pos - window[0]) * zoom;
@@ -55,7 +62,7 @@ export function bandScale(labels: readonly string[], { padding, isPoint, window 
         kind: 'band',
         at,
         locate: (value) => {
-            const row = labels.indexOf(String(value));
+            const row = keys.indexOf(keyOf(value));
             return row === -1 ? null : at(row);
         },
         bandwidth: (100 / count) * (1 - padding) * zoom,
@@ -63,8 +70,7 @@ export function bandScale(labels: readonly string[], { padding, isPoint, window 
         ticks(max) {
             const seen = labels.map((label, row) => tick(label, at(row))).filter(({ pos }) => pos >= -0.01 && pos <= 100.01);
             const stride = Math.max(1, Math.ceil(seen.length / Math.max(1, max)));
-            // Se saltan de N en N. La última, solo si no queda pegada a la anterior.
-            return withRoom(seen.filter((_, i) => i % stride === 0 || (i === seen.length - 1 && i % stride >= stride / 2)));
+            return withRoom(seen.filter((_, i) => i % stride === 0));
         },
     };
 }
@@ -115,15 +121,19 @@ export function timeScale(values: readonly (number | null)[], read: (value: unkn
             const { label, context } = tickLabel(value, i === 0 ? null : at[i - 1]!, options.locale, options.zone);
             return tick(label, 0, context);
         }),
-    }, (from, to, count) => timeTicks(from, to, count, options.zone));
+    }, (from, to, count) => {
+        const found = timeTicks(from, to, count, options.zone);
+        // En medio segundo no cae ninguna frontera, y el eje no diría ni qué día es.
+        return found.length ? found : [from];
+    });
 }
 
 export function linearScale(values: readonly (number | null)[], read: (value: unknown) => number | null, options: Omit<ContinuousOptions, 'label'> & { format: ChartFormat }): XScale {
     return continuousScale('linear', values, read, {
         ...options,
         label: (at, domain, count) => {
-            const decimals = stepDecimals(tickStep(domain[0], domain[1], count));
-            return at.map((value) => tick(options.format.tick(value, decimals), 0));
+            const step = tickStep(domain[0], domain[1], count);
+            return at.map((value) => tick(options.format.tick(value, step), 0));
         },
     }, ticks);
 }
@@ -150,7 +160,8 @@ export function domainOf(series: Iterable<readonly (number | null)[]>, { include
     high = max ?? (includeZero ? Math.max(high, 0) : high);
     // Todo el dato queda al otro lado del límite que se ha fijado.
     if (low > high) [low, high] = min != null ? [low, low] : [high, high];
-    if (low === high) {
+    // 0,3 y 0,1 + 0,2 son el mismo número: la diferencia es de la coma flotante.
+    if (high - low <= Math.max(Math.abs(low), Math.abs(high)) * 1e-12) {
         // Un dominio plano no se puede escalar: se abre un margen sin inventar negativos.
         const margin = Math.abs(low) * 0.1;
         [low, high] = low === 0 ? [0, 1] : low > 0 ? [Math.max(0, low - margin), high + margin] : [low - margin, Math.min(0, high + margin)];

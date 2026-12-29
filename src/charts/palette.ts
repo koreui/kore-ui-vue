@@ -18,11 +18,17 @@ const TOKEN = /^(primary|secondary|accent|destructive|success|warning|info|muted
 /** Sin colores de sobra, gris: repetir el de la primera serie haría pasar a una por otra. */
 export const slotColor = (slot: number): string => (slot >= 1 && slot <= SLOTS ? `var(--kore-chart-${slot})` : 'var(--kore-muted-fg)');
 
+const FUNCTIONS = new Set(['rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'color', 'color-mix', 'light-dark', 'var', 'calc', 'min', 'max', 'clamp']);
+
+/** Con cualquier función, un color guardado en la base de datos podría ser `url(…)`, y el navegador haría la petición. */
+const isColorFunction = (text: string): boolean =>
+    /^[a-z-]+\([^;{}\\]*\)$/i.test(text) && [...text.matchAll(/([\w-]*)\s*\(/g)].every(([, name]) => name === '' || FUNCTIONS.has(name!.toLowerCase()));
+
 export function seriesColor(slot: number, color?: string | null): string {
     const wanted = color?.trim();
     if (!wanted) return slotColor(slot);
     if (TOKEN.test(wanted)) return `var(--kore-${wanted})`;
-    if (/^(#[\da-f]{3,8}|[a-z-]+\([^;{}]*\))$/i.test(wanted)) return wanted;
+    if (/^#[\da-f]{3,8}$/i.test(wanted) || isColorFunction(wanted)) return wanted;
     if (process.env.NODE_ENV !== 'production') {
         console.warn(`[kore-ui] «${wanted}» no es un color de gráfico. Usa un token (primary, success, chart-1…chart-8) o un color CSS (#e11d48, oklch(…)).`);
     }

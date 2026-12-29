@@ -5,8 +5,7 @@ import { donutFigure, funnelStages, gaugeFigure, heatmapFigure } from '../../cha
 import { createChartFormat, decimalsFor } from '../../charts/format';
 import type { KoreChartField } from '../../charts/marks';
 import { linePath } from '../../charts/path';
-import { buildPlot, type PlotInput } from '../../charts/plot';
-import { FULL } from '../../charts/scales';
+import { buildPlot, readRows, type PlotInput } from '../../charts/plot';
 import type { ChartSpec, Mark } from '../../charts/spec';
 import { useChartStream, useChartZoom, type ChartState, type ChartTipContent } from '../../composables/chart-view';
 import { useKoreConfig } from '../../config';
@@ -53,7 +52,7 @@ const format = computed(() => createChartFormat(props.spec.axisY.format ?? 'numb
 /** La única marca de un gráfico sin ejes. */
 const alone = computed(() => props.spec.marks.find((mark) => mark.show && ['donut', 'funnel', 'gauge', 'heatmap'].includes(mark.type)));
 const only = <T extends Mark['type']>(type: T): (Mark & { type: T }) | undefined => (alone.value?.type === type ? (alone.value as Mark & { type: T }) : undefined);
-const figureInput = (mark: Mark) => ({ data: props.data, x: props.x, y: mark.y, format: format.value });
+const figureInput = (mark: Mark) => ({ data: props.data, x: props.x, y: mark.y, format: format.value, locale: chart.locale, timezone: chart.timezone });
 const donut = computed(() => {
     const mark = only('donut');
     return mark && { mark, figure: donutFigure(figureInput(mark), mark, messages.vue.chart_others) };
@@ -80,11 +79,14 @@ const input = computed((): PlotInput => ({
     locale: chart.locale, timezone: chart.timezone,
     settings: { ticks: chart.ticks, xTicks: chart.xTicks, maxXLabels: chart.maxXLabels, barPadding: chart.barPadding },
 }));
-const plot = computed(() => (alone.value ? null : buildPlot({ ...input.value, window: canZoom.value ? zoom.view.value : FULL })));
-/** El de abajo enseña siempre el periodo entero. */
+const rows = computed(() => (alone.value ? null : readRows(input.value)));
+/** También sin controles de zoom: así un gráfico puede seguir a otro. */
+const isWindowed = computed(() => !alone.value && !props.isHorizontal && zoom.isZoomed.value);
+const plot = computed(() => rows.value && buildPlot({ ...input.value, ...(isWindowed.value && { window: zoom.view.value }) }, rows.value));
+/** El de abajo enseña siempre el periodo entero, también lo que se sale de un eje fijado a mano. */
 const overview = computed(() =>
     canZoom.value && props.spec.zoom!.slider !== false
-        ? buildPlot({ ...input.value, spec: { ...props.spec, references: [] } }).series.map(({ key, color, points, line }) => ({ key, color, d: line || linePath(points) }))
+        ? buildPlot({ ...input.value, spec: { ...props.spec, references: [], axisY: { ...props.spec.axisY, min: undefined, max: undefined } } }, rows.value!).series.map(({ key, color, points, line }) => ({ key, color, d: line || linePath(points) }))
         : [],
 );
 
@@ -104,8 +106,9 @@ function toggle(key: string): void {
     props.state.hidden.value = [...next];
 }
 
-const isBusy = shallowRef(false);
-useChartStream(() => props.spec.stream, () => isBusy.value || (props.state.active.value ?? null) !== null || (canZoom.value && zoom.isZoomed.value));
+const isPointing = shallowRef(false);
+const isSliding = shallowRef(false);
+useChartStream(() => props.spec.stream, () => isPointing.value || isSliding.value || (props.state.active.value ?? null) !== null || (canZoom.value && zoom.isZoomed.value));
 /** El trazo salta de golpe: ningún motor lo anima bien. Lo que se moviera despacio a su lado se despegaría de él. */
 const isGliding = computed(() => Boolean(props.spec.stream) && props.spec.stream!.transition !== false && Boolean(plot.value) && !plot.value!.layers.some((layer) => layer.isTrace));
 
@@ -145,13 +148,13 @@ const pick = (rows: number[], series: string | null = alone.value?.key ?? null):
         <div v-if="title || $slots.title" class="kore-chart-title text-sm font-medium text-kore-fg"><slot name="title">{{ title }}</slot></div>
         <ChartLegend v-if="legendAt === 'top'" :marks="legendMarks" :hidden @toggle="toggle" />
 
-        <slot v-if="isEmpty" name="empty" :is-zoomed="canZoom && zoom.isZoomed.value">
-            <KoreEmptyState size="sm" title-as="p" :icon="chart.emptyIcon" :title="canZoom && zoom.isZoomed.value ? messages.vue.chart_empty_range : messages.vue.chart_empty" />
+        <slot v-if="isEmpty" name="empty" :is-zoomed="isWindowed">
+            <KoreEmptyState size="sm" title-as="p" :icon="chart.emptyIcon" :title="isWindowed ? messages.vue.chart_empty_range : messages.vue.chart_empty" />
         </slot>
         <ChartDonut
             v-else-if="donut"
             :figure="donut.figure"
-            :total="format.value(donut.figure.total, 0)"
+            :total="donut.figure.totalLabel"
             :percent
             :is-highlighted="donut.mark.highlight ?? chart.highlight"
             :has-legend="!spec.isLegendOff"
@@ -174,16 +177,16 @@ const pick = (rows: number[], series: string | null = alone.value?.key ?? null):
             :has-legend="!spec.isLegendOff"
             :is-selectable
             @select="pick([$event])"
-            @busy="isBusy = $event"
+            @busy="isPointing = $event"
         >
             <template #tooltip="scope"><slot name="tooltip" v-bind="scope" /></template>
         </ChartHeatmap>
-        <ChartPlot v-else :plot="plot!" :spec :state :zoom :label="name" :has-grid :is-live="Boolean(spec.stream)" :is-selectable @select="(index, series) => pick([index], series)" @busy="isBusy = $event">
+        <ChartPlot v-else :plot="plot!" :spec :state :zoom :label="name" :has-grid :is-live="Boolean(spec.stream)" :is-selectable @select="(index, series) => pick([index], series)" @busy="isPointing = $event">
             <template #tooltip="scope"><slot name="tooltip" v-bind="scope" /></template>
         </ChartPlot>
 
         <!-- También sin datos en el tramo: si no, no habría forma de volver. -->
-        <ChartZoom v-if="canZoom && data.length > 2" :zoom :rows="data.length" :has-slider="spec.zoom!.slider !== false" :traces="overview" @busy="isBusy = $event" />
+        <ChartZoom v-if="canZoom && data.length > 2" :zoom :rows="data.length" :has-slider="spec.zoom!.slider !== false" :traces="overview" @busy="isSliding = $event" />
         <ChartLegend v-if="legendAt === 'bottom'" class="mt-2" :marks="legendMarks" :hidden @toggle="toggle" />
 
         <!-- El donut y el embudo ya llevan sus datos escritos, y el medidor es un número. -->

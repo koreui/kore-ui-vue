@@ -54,16 +54,21 @@ function warn(message: string): void {
 
 function toMarks(given: readonly KoreChartMark[]): Mark[] {
     const taken = new Set<string>();
-    let scatters = 0;
+    // Por orden de aparición y no por las que se ven: al ocultar una, las demás no cambian de color.
+    const used = new Set(given.flatMap((mark, i) => (mark.type === 'scatter' ? [] : [i + 1])));
+    const nextScatter = (): number => {
+        const slot = SCATTER_ORDER.find((free) => !used.has(free)) ?? 0;
+        used.add(slot);
+        return slot;
+    };
     return given.map((mark, i) => {
         const own = 'id' in mark && mark.id ? mark.id : typeof mark.y === 'string' ? mark.y : `s${i + 1}`;
         let key = own;
         while (taken.has(key)) key = `${key}_`;
         taken.add(key);
-        // Por orden de aparición y no por las que se ven: al ocultar una, las demás no cambian de color.
-        const slot = mark.type === 'scatter' ? (SCATTER_ORDER[scatters++] ?? 0) : i + 1;
+        const slot = mark.type === 'scatter' ? nextScatter() : i + 1;
         if (slot < 1 || slot > 8) warn(`hay más series que colores distinguibles, y «${key}» sale en gris. Agrupa las menores, o reparte los datos en varios gráficos.`);
-        return { ...mark, key, name: mark.label ?? key, cssColor: seriesColor(slot, 'color' in mark ? mark.color : null), show: mark.show !== false };
+        return { ...mark, key, name: mark.label ?? own, cssColor: seriesColor(slot, 'color' in mark ? mark.color : null), show: mark.show !== false };
     });
 }
 

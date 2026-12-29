@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, onDeactivated, shallowRef, useTemplateRef, watch } from 'vue';
 import type { HeatmapFigure } from '../../charts/figures';
 import type { ChartState, ChartTipContent } from '../../composables/chart-view';
 import { useColumnTicks } from '../../composables/chart-ticks';
@@ -12,6 +12,7 @@ defineSlots<{ tooltip?(props: ChartTipContent): unknown }>();
 
 const { messages } = useKoreConfig();
 const lane = useTemplateRef('lane');
+const box = useTemplateRef('box');
 const colTicks = useColumnTicks(lane, () => props.figure.colTicks);
 const byCross = computed(() => new Map(props.figure.cells.map((cell) => [`${cell.col}\n${cell.row}`, cell])));
 const active = computed(() => props.figure.cells.find((cell) => cell.index === props.state.active.value) ?? null);
@@ -22,7 +23,7 @@ const content = computed<ChartTipContent | null>(() =>
     active.value && {
         index: active.value.index,
         label: `${active.value.col} · ${active.value.row}`,
-        series: [{ key: 'value', name: props.name, color: active.value.shade ? `var(--kore-seq-${active.value.shade})` : 'var(--kore-muted)', value: null, label: active.value.label }],
+        series: [{ key: 'value', name: props.name, color: active.value.shade ? `var(--kore-seq-${active.value.shade})` : 'var(--kore-muted)', value: active.value.value, label: active.value.label }],
     },
 );
 
@@ -35,6 +36,17 @@ function point(index: number | null, byKeyboard = false): void {
 const leave = (): void => {
     if (isPointed.value) point(null);
 };
+
+const onOutside = (event: Event): void => {
+    if (!box.value?.contains(event.target as Node)) leave();
+};
+watch(isPointed, (isOpen) => document[isOpen ? 'addEventListener' : 'removeEventListener']('pointerdown', onOutside, true));
+function stop(): void {
+    leave();
+    document.removeEventListener('pointerdown', onOutside, true);
+}
+onBeforeUnmount(stop);
+onDeactivated(stop);
 
 /** Un solo oyente para todas: una matriz de 365 × 7 son 2.555 celdas. */
 const cellAt = (event: Event): number | null => {
@@ -84,6 +96,7 @@ function onKeydown(event: KeyboardEvent): void {
                 <span v-for="(tick, i) in figure.rowTicks" :key="i" class="kore-chart-tick max-w-full truncate" :style="{ '--pos': tick.pos }">{{ tick.label }}</span>
             </div>
             <div
+                ref="box"
                 class="kore-chart-heatmap-plot kore-focus rounded-kore-sm"
                 :class="isSelectable && 'cursor-pointer'"
                 tabindex="0"
@@ -91,6 +104,7 @@ function onKeydown(event: KeyboardEvent): void {
                 :aria-label="`${label}. ${messages.vue.chart_explore}`"
                 @pointermove="onMove"
                 @pointerdown="onMove"
+                @pointercancel="leave"
                 @pointerleave="$event.pointerType !== 'touch' && leave()"
                 @click="isSelectable && cellAt($event) !== null && $emit('select', cellAt($event)!)"
                 @keydown="onKeydown"

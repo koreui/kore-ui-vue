@@ -1,28 +1,38 @@
 /** Las figuras sin ejes: donut, embudo, medidor y mapa de calor. Portado de kore-ui/src/Charts/Plot.php. */
-import { decimalsFor, type ChartFormat } from './format';
+import type { ChartFormat } from './format';
 import type { KoreChartDonutProps, KoreChartField, KoreChartGaugeProps, KoreChartHeatmapProps } from './marks';
 import { arcPath, arcTick, donutSlices, round } from './path';
 import { bucketOf, RAMP_STEPS, seriesColor, shadeOf, SLOTS, slotColor } from './palette';
 import { fieldOf, valuesOf } from './plot';
+import { rowLabel } from './time';
 
 export interface FigureInput {
     data: readonly unknown[];
     x?: KoreChartField;
     y: KoreChartField;
     format: ChartFormat;
+    locale: string;
+    timezone: string;
 }
 
-const labelsOf = ({ data, x }: FigureInput): string[] => data.map((row, i) => String(fieldOf(row, x, i) ?? ''));
+/** Un `Date` como texto lleva la zona de cada máquina: el servidor escribiría otra cosa que el navegador. */
+const textsOf = ({ data, locale, timezone }: FigureInput, field: KoreChartField | undefined): string[] =>
+    data.map((row, i) => {
+        const value = fieldOf(row, field, i);
+        return value instanceof Date && !Number.isNaN(value.getTime()) ? rowLabel(value.getTime(), locale, timezone) : String(value ?? '');
+    });
+const labelsOf = (input: FigureInput): string[] => textsOf(input, input.x);
 
 export interface DonutFigure {
     slices: { path: string; label: string; value: string; percent: number; color: string; /** Las filas que junta. */ rows: number[] }[];
     total: number;
+    totalLabel: string;
 }
 
 export function donutFigure(input: FigureInput, { inner = 0.6, pad = 1, max = SLOTS }: Pick<KoreChartDonutProps, 'inner' | 'pad' | 'max'>, others: string): DonutFigure {
     const labels = labelsOf(input);
     const values = valuesOf(input.data, input.y);
-    const decimals = decimalsFor(values);
+    const decimals = input.format.decimals(values);
     const total = values.reduce<number>((sum, value) => sum + Math.max(0, value ?? 0), 0);
     let parts = values.map((value, row) => ({ value, label: labels[row]!, rows: [row] }));
 
@@ -36,6 +46,7 @@ export function donutFigure(input: FigureInput, { inner = 0.6, pad = 1, max = SL
     }
     return {
         total,
+        totalLabel: input.format.value(total, decimals),
         slices: donutSlices(parts.map((part) => part.value), inner, pad).map(({ path, index, fraction }, i) => ({
             path, label: parts[index]!.label, value: input.format.value(parts[index]!.value, decimals), percent: round(fraction * 100, 1), color: slotColor(i + 1), rows: parts[index]!.rows,
         })),
@@ -64,7 +75,7 @@ export function funnelStages(input: FigureInput): FunnelStage[] {
 
     const count = values.length;
     const gap = count > 1 ? Math.min(1.5, 40 / count) : 0;
-    const decimals = decimalsFor(values);
+    const decimals = input.format.decimals(values);
     const width = (i: number): number => ((values[i] ?? values[i - 1]!) / max) * 50;
     return values.map((value, i) => ({
         label: labels[i]!,
@@ -104,7 +115,7 @@ export function gaugeFigure(input: FigureInput, props: Pick<KoreChartGaugeProps,
     const band = bands.find(([to]) => value <= to) ?? bands.at(-1);
     return {
         value,
-        label: input.format.value(value, decimalsFor([value])),
+        label: input.format.value(value, input.format.decimals([value])),
         track: arcPath(start, start + sweep, 40),
         arc: arcPath(start, angle(value), 40),
         ticks: bands.filter(([to]) => to > min && to < max).map(([to]) => arcTick(angle(to), 40, 6)),
@@ -119,6 +130,7 @@ export interface HeatmapCell {
     row: string;
     /** El tono, de 1 a 7. `null` si no hay dato: no es un cero. */
     shade: number | null;
+    value: number | null;
     label: string;
     index: number;
 }
@@ -139,7 +151,7 @@ export interface HeatmapFigure {
 /** El orden de columnas y filas es el de los datos. */
 export function heatmapFigure(input: FigureInput, props: Pick<KoreChartHeatmapProps, 'row' | 'buckets'>): HeatmapFigure | null {
     const colOf = labelsOf(input);
-    const rowOf = input.data.map((row, i) => String(fieldOf(row, props.row, i) ?? ''));
+    const rowOf = textsOf(input, props.row);
     const values = valuesOf(input.data, input.y);
     const known = values.filter((value): value is number => value !== null);
     if (known.length === 0) return null;
@@ -149,7 +161,7 @@ export function heatmapFigure(input: FigureInput, props: Pick<KoreChartHeatmapPr
     const [min, max] = [known.reduce((a, b) => Math.min(a, b)), known.reduce((a, b) => Math.max(a, b))];
     const [width, height] = [100 / cols.length, 100 / rows.length];
     const steps = Math.max(3, Math.min(RAMP_STEPS, Math.floor(props.buckets ?? 5)));
-    const decimals = decimalsFor(values);
+    const decimals = input.format.decimals(values);
     // 24 horas en un móvil se pisan: como mucho, trece etiquetas.
     const stride = Math.ceil(cols.length / 13);
     return {
@@ -159,7 +171,7 @@ export function heatmapFigure(input: FigureInput, props: Pick<KoreChartHeatmapPr
         cells: values.map((value, index) => ({
             x: round(colAt.get(colOf[index]!)! * width, 3),
             y: round(rowAt.get(rowOf[index]!)! * height, 3),
-            col: colOf[index]!, row: rowOf[index]!, index,
+            col: colOf[index]!, row: rowOf[index]!, index, value,
             shade: value === null ? null : shadeOf(bucketOf(value, min, max, steps), steps),
             label: input.format.value(value, decimals),
         })),

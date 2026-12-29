@@ -1,7 +1,7 @@
 /** Lo que se mueve en un gráfico: el tramo que se ve y los datos que llegan solos. */
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch, type Ref } from 'vue';
 import type { KoreChartStreamProps } from '../charts/marks';
-import { clampWindow } from '../charts/plot';
+import { clampWindow, minWindow } from '../charts/plot';
 import { FULL, type Window } from '../charts/scales';
 import { duration } from '../charts/time';
 
@@ -45,7 +45,8 @@ export function useChartZoom(model: Ref<KoreChartWindow | null | undefined>, row
         /** Con menos de 1 amplía. `focus` es el punto que se queda quieto, en % de lo que se ve. */
         zoomBy(factor: number, focus = 50): void {
             const [from, to] = view.value;
-            const size = (to - from) * factor;
+            // En el límite, antes de colocarla: si no, seguiría girando la rueda y el tramo se iría de debajo del ratón.
+            const size = Math.max(minWindow(rows()), (to - from) * factor);
             const start = from + ((to - from) * focus) / 100 - (size * focus) / 100;
             commit(size >= 100 ? null : [start, start + size]);
         },

@@ -31,7 +31,7 @@ Gráficos en SVG y HTML, sin librerías. El servidor los pinta enteros y siguen 
 |---|---|---|
 | `v-model:active` | `number \| null` | La fila señalada. Compartido entre dos gráficos, los sincroniza |
 | `v-model:hidden` | `string[]` | Las series apagadas en la leyenda |
-| `v-model:window` | `[number, number] \| null` | El tramo que se ve, en % del total |
+| `v-model:window` | `[number, number] \| null` | El tramo que se ve, en % del total. Funciona también sin `zoom`, para seguir a otro gráfico |
 
 Los tres son opcionales. Evento `select` (`{ row, index, indexes, series }`) al pulsar un dato, o con Intro. Slots: `title`, `empty` (`isZoomed`), `tooltip` (`row`, `index`, `label`, `series`) y `center` (`value`, `label`), el hueco de un donut o de un medidor.
 
@@ -57,7 +57,7 @@ Línea, área, barra y puntos se mezclan, y se pintan en el orden en que se escr
 
 Hay ocho colores que se distinguen con daltonismo, y cinco en una nube de puntos. La serie siguiente sale en gris y avisa en la consola: agrupa las menores. Un donut lo hace solo: a partir de `max` porciones, las menores se juntan en «Otros».
 
-`color` es un token (`primary`, `success`, `chart-1`…`chart-8`) o un color CSS.
+`color` es un token (`primary`, `success`, `chart-1`…`chart-8`) o un color CSS con `#` o función: `#e11d48`, `oklch(…)`, `var(--mio)`. Los nombres (`tomato`) no valen.
 
 ```vue
 <KoreChart :data="[{ uso: 72.5 }]" format="percent" aria-label="Disco">
@@ -89,7 +89,7 @@ En una cascada, cada fila es un cambio y las marcadas en `total` son el acumulad
 | `format` | el del gráfico | |
 | `show` | `true` | |
 
-En un eje de fechas cada punto está en su momento: tres días sin datos ocupan tres días. La línea cruza ese hueco salvo que le pongas `max-gap="2d"`. Los números hay que pedirlos con `scale="linear"`, porque unos años son categorías; una nube de puntos ya los usa.
+En un eje de fechas cada punto está en su momento: tres días sin datos ocupan tres días. La línea cruza ese hueco salvo que le pongas `max-gap="2d"`. Las barras miden lo que la separación más pequeña entre dos fechas: si dos lecturas van muy juntas, todas salen finas, y con `scale="band"` no. Los números hay que pedirlos con `scale="linear"`, porque unos años son categorías; una nube de puntos ya los usa.
 
 La zona es fija (UTC) y no la del navegador: el servidor no la conoce y pintaría otra hora. Una fecha sin zona escrita se lee en la del gráfico.
 

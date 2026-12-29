@@ -1,7 +1,7 @@
 <!-- El periodo entero en pequeño, con la parte que se ve, y los botones de ampliar. -->
 <script setup lang="ts">
 import { ZoomIn, ZoomOut } from '@lucide/vue';
-import { computed, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, onDeactivated, useTemplateRef } from 'vue';
 import { minWindow } from '../../charts/plot';
 import type { ChartZoom } from '../../composables/chart-view';
 import { useKoreConfig } from '../../config';
@@ -58,6 +58,9 @@ function onEnd(isCancelled = false): void {
     else props.zoom.commit(view.value);
     emit('busy', false);
 }
+
+onBeforeUnmount(() => onEnd(true));
+onDeactivated(() => onEnd(true));
 
 function onKeydown(event: KeyboardEvent): void {
     if (event.ctrlKey || event.metaKey || event.altKey) return;

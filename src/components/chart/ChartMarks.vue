@@ -23,6 +23,17 @@ const references = computed(() =>
         }];
     }),
 );
+/** Por lo que traía el dato, y no por cómo se escribe. Si se repite, con un número. */
+const ids = computed(() => {
+    if (!props.isLive) return null;
+    const seen = new Map<string, number>();
+    return Array.from({ length: props.plot.rows }, (_, row) => {
+        const id = props.plot.id(row);
+        const times = seen.get(id) ?? 0;
+        seen.set(id, times + 1);
+        return `b${id}#${times}`;
+    });
+});
 const barStyle = (serie: Serie, bar: Bar) => ({ '--kore-series': serie.color, '--kx': bar.x, '--kw': bar.w, '--ky': bar.y, '--kh': bar.h });
 </script>
 
@@ -57,7 +68,7 @@ const barStyle = (serie: Serie, bar: Bar) => ({ '--kore-series': serie.color, '-
             <template v-for="serie in layer.series" :key="serie.key">
                 <div
                     v-for="bar in serie.bars"
-                    :key="isLive ? `b${plot.label(bar.row)}` : bar.row"
+                    :key="ids ? ids[bar.row] : bar.row"
                     class="kore-chart-bar"
                     :data-kore-serie="serie.key"
                     :data-row="bar.row"

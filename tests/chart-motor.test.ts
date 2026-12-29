@@ -296,7 +296,7 @@ describe('tramo visible', () => {
 });
 
 describe('figuras sin ejes', () => {
-    const entrada = (data: unknown[]) => ({ data, x: 'x', y: 'y', format: formato });
+    const entrada = (data: unknown[]) => ({ data, x: 'x', y: 'y', format: formato, locale: 'es', timezone: 'UTC' });
     it('donut: las que sobran se juntan en «Otros», con todas sus filas', () => {
         const { slices, total } = donutFigure(entrada(filas(10, 1, 20, 2, 3)), { max: 3 }, 'Otros');
         expect(slices.map(({ label }) => label)).toEqual(['c0', 'c2', 'Otros']);

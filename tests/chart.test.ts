@@ -18,7 +18,7 @@ const medir = (w: ReturnType<typeof chart>) => {
     (caja.element as any).setPointerCapture = () => {};
     return caja;
 };
-const puntero = (tipo: string, x: number, y = 50, extra = {}) => new PointerEvent(tipo, { clientX: x, clientY: y, bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: tipo === 'pointermove' ? -1 : 0, ...extra });
+const puntero = (tipo: string, x: number, y = 50, extra = {}) => new PointerEvent(tipo, { clientX: x, clientY: y, bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: tipo === 'pointermove' ? -1 : 0, buttons: tipo === 'pointerup' ? 0 : 1, ...extra });
 
 afterEach(() => {
     vi.useRealTimers();
@@ -62,7 +62,7 @@ describe('lo que se pinta', () => {
 
     it('las marcas también valen como lista', () => {
         const w = chart({ marks: [{ type: 'bar', y: 'a' }, { type: 'bar', y: (fila: any) => fila.b * 2, label: 'Doble' }] }, undefined);
-        expect(tabla(w)[0]).toEqual(['Categoría', 'a', 'Doble', 'a_']);
+        expect(tabla(w)[0]).toEqual(['Categoría', 'a', 'Doble', 'a']);
         expect(tabla(w)[1]).toEqual(['ene', '10', '60', '10']);
     });
 
