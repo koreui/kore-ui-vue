@@ -296,6 +296,17 @@ export const en: KoreMessages = {
         "spotlight_placeholder": "Search actions, pages...",
         "spotlight_continue": "Press Enter to continue",
         "spotlight_count": ":count results",
-        "theme_current": "Theme: :mode"
+        "theme_current": "Theme: :mode",
+        "chart_empty": "No data to show",
+        "chart_empty_range": "No data in this range",
+        "chart_data": "Chart data",
+        "chart_category": "Category",
+        "chart_explore": "Chart: use the arrow keys to go through the data",
+        "chart_rows": "Showing the first :count rows of :total",
+        "chart_window": "Visible range: :from% to :to%",
+        "chart_others": "Other",
+        "zoom_in": "Zoom in",
+        "zoom_out": "Zoom out",
+        "zoom_reset": "Show all"
     }
 };

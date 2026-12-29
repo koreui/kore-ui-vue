@@ -294,7 +294,18 @@ export const es = {
         "spotlight_placeholder": "Buscar acciones, páginas...",
         "spotlight_continue": "Pulsa Intro para continuar",
         "spotlight_count": ":count resultados",
-        "theme_current": "Tema: :mode"
+        "theme_current": "Tema: :mode",
+        "chart_empty": "No hay datos que mostrar",
+        "chart_empty_range": "No hay datos en este tramo",
+        "chart_data": "Datos del gráfico",
+        "chart_category": "Categoría",
+        "chart_explore": "Gráfico: recorre los datos con las flechas",
+        "chart_rows": "Se muestran las primeras :count filas de :total",
+        "chart_window": "Tramo visible: del :from % al :to %",
+        "chart_others": "Otros",
+        "zoom_in": "Ampliar",
+        "zoom_out": "Reducir",
+        "zoom_reset": "Ver todo"
     }
 };
 

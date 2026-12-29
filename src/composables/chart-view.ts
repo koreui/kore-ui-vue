@@ -1,0 +1,97 @@
+/** Lo que se mueve en un gráfico: el tramo que se ve y los datos que llegan solos. */
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch, type Ref } from 'vue';
+import type { KoreChartStreamProps } from '../charts/marks';
+import { clampWindow } from '../charts/plot';
+import { FULL, type Window } from '../charts/scales';
+import { duration } from '../charts/time';
+
+/** El principio y el fin de lo que se ve, en % del total. */
+export type KoreChartWindow = [from: number, to: number];
+
+/** Refs y no valores: `KoreChart` se los pasa a sus piezas sin repintarse él, que volvería a leer su slot. */
+export interface ChartState {
+    /** El índice en `data` de la fila señalada. */
+    active: Ref<number | null | undefined>;
+    hidden: Ref<readonly string[] | undefined>;
+    window: Ref<KoreChartWindow | null | undefined>;
+}
+
+/** Los datos de una fila, para el tooltip. */
+export interface ChartTipContent {
+    index: number;
+    label: string;
+    series: { key: string; name: string; color: string; value: number | null; label: string }[];
+}
+
+export type ChartZoom = ReturnType<typeof useChartZoom>;
+
+export function useChartZoom(model: Ref<KoreChartWindow | null | undefined>, rows: () => number) {
+    /** Mientras se arrastra: el `v-model` cambia al soltar. */
+    const draft = shallowRef<Window | null>(null);
+    const view = computed<Window>(() => draft.value ?? clampWindow(model.value, rows()) ?? FULL);
+    const isZoomed = computed(() => view.value[0] > 0.01 || view.value[1] < 99.99);
+
+    function commit(next: Window | null): void {
+        draft.value = null;
+        const wanted = clampWindow(next, rows());
+        if (String(wanted) !== String(clampWindow(model.value, rows()))) model.value = wanted as KoreChartWindow | null;
+    }
+    return {
+        draft,
+        view,
+        isZoomed,
+        commit,
+        reset: () => commit(null),
+        /** Con menos de 1 amplía. `focus` es el punto que se queda quieto, en % de lo que se ve. */
+        zoomBy(factor: number, focus = 50): void {
+            const [from, to] = view.value;
+            const size = (to - from) * factor;
+            const start = from + ((to - from) * focus) / 100 - (size * focus) / 100;
+            commit(size >= 100 ? null : [start, start + size]);
+        },
+        /** Desplaza lo que se ve, en % de su tamaño. */
+        nudge(percent: number): void {
+            const [from, to] = view.value;
+            const step = Math.max(-from, Math.min(100 - to, ((to - from) * percent) / 100));
+            commit([from + step, to + step]);
+        },
+    };
+}
+
+/** Pide datos cada cierto tiempo, salvo mientras alguien los está mirando de cerca. */
+export function useChartStream(stream: () => KoreChartStreamProps | null, isBusy: () => boolean): void {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let isLoading = false;
+
+    async function tick(): Promise<void> {
+        // Con la pestaña oculta serían peticiones para nadie.
+        if (isLoading || document.hidden || isBusy()) return;
+        isLoading = true;
+        try {
+            await stream()?.load();
+        } catch (error) {
+            console.error('[kore-ui] KoreChartStream no pudo traer los datos:', error);
+        } finally {
+            isLoading = false;
+        }
+    }
+    const every = computed(() => {
+        const given = stream();
+        if (!given) return null;
+        const ms = duration(given.every ?? '5s');
+        if (!ms && process.env.NODE_ENV !== 'production') console.warn(`[kore-ui] KoreChartStream: «${given.every}» no es un intervalo. Escribe «5s», «500ms» o milisegundos.`);
+        return Math.max(100, ms || 5000);
+    });
+    const stop = (): void => clearInterval(timer);
+    const start = (): void => {
+        stop();
+        if (every.value !== null) timer = setInterval(() => void tick(), every.value);
+    };
+    onMounted(() => {
+        start();
+        watch(every, start);
+    });
+    onActivated(start);
+    onDeactivated(stop);
+    onBeforeUnmount(stop);
+}

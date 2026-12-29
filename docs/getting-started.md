@@ -55,6 +55,7 @@ Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
 | `ui.button` | `{ variant: 'solid', color: 'primary' }` | Aspecto por defecto del botón |
 | `link` | `'a'` | Con qué se pinta lo que tiene `href`. Con el `Link` de Inertia, navega sin recargar |
 | `currentUrl`, `cookies` | — | Con SSR, para que la barra y el tema lleguen pintados: [KoreShell](shell/shell.md#con-ssr) |
+| `chart` | `{ height: '16rem', timezone: 'UTC', … }` | [Gráficos](chart/chart.md) |
 | `theme` | `{ default: 'system' }` | [Tema](theme/theme.md) de la primera visita |
 | `shell.sidebar`, `shell.navbar` | — | [Barra lateral y cabecera](shell/shell.md) |
 | `spotlight` | `{ shortcut: 'k', debounce: 300, … }` | [Búsqueda rápida](shell/spotlight.md) |

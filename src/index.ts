@@ -36,6 +36,16 @@ export { default as KoreButtonGroup } from './components/KoreButtonGroup.vue';
 export { default as KoreCard } from './components/KoreCard.vue';
 export { default as KoreCarousel, type KoreCarouselVisible } from './components/KoreCarousel.vue';
 export { default as KoreCarouselSlide } from './components/KoreCarouselSlide.vue';
+export { default as KoreChart, type KoreChartSelection } from './components/KoreChart.vue';
+export {
+    KoreChartArea, KoreChartAxisX, KoreChartAxisY, KoreChartBar, KoreChartDonut, KoreChartFunnel, KoreChartGauge, KoreChartHeatmap,
+    KoreChartLegend, KoreChartLine, KoreChartReference, KoreChartScatter, KoreChartStream, KoreChartTooltip, KoreChartWaterfall, KoreChartZoom,
+} from './charts/marks';
+export type { KoreChartField, KoreChartMark } from './charts/marks';
+export type { KoreChartFormat } from './charts/format';
+export type { KoreChartColor } from './charts/palette';
+export type { KoreChartCurve } from './charts/path';
+export type { KoreChartWindow } from './composables/chart-view';
 export { default as KoreCheckbox } from './components/KoreCheckbox.vue';
 export { default as KoreCheckboxGroup } from './components/KoreCheckboxGroup.vue';
 export { default as KoreChip } from './components/KoreChip.vue';

@@ -1,4 +1,4 @@
-import { ChevronRight } from '@lucide/vue';
+import { ChartLine, ChevronRight } from '@lucide/vue';
 import { inject, type Component, type InjectionKey } from 'vue';
 import { en } from './locale/en';
 import { es, type KoreMessages } from './locale/es';
@@ -147,6 +147,28 @@ export interface KoreConfig {
         swipeToDismiss: boolean;
     };
     confirm: { size: KoreSize; closeOnEscape: boolean; closeOnClickAway: boolean };
+    chart: {
+        /** Una medida CSS. */
+        height: string;
+        /** Cuántas marcas buscar en el eje del dato. Es una pista. */
+        ticks: number;
+        /** Lo mismo en un eje X de fechas o de números. */
+        xTicks: number;
+        /** Cuántas etiquetas como mucho en un eje de categorías. */
+        maxXLabels: number;
+        /** De 0 a 1, lo que queda libre de cada banda entre barras. */
+        barPadding: number;
+        /** Hasta cuántas filas lleva la tabla que leen los lectores de pantalla. */
+        tableMaxRows: number;
+        /** La zona de las fechas con hora. Fija, y no la del navegador: el servidor no la conoce. */
+        timezone: string;
+        /** De fábrica, los de `form.number`. */
+        locale: string;
+        currency: string;
+        /** Atenuar las demás porciones de un donut o etapas de un embudo al pasar por una. */
+        highlight: boolean;
+        emptyIcon: KoreIconSource;
+    };
     /** El de la primera visita. */
     theme: { default: KoreThemeMode };
     shell: {
@@ -285,6 +307,20 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             ...options.toast,
         },
         confirm: { size: 'md', closeOnEscape: true, closeOnClickAway: false, ...options.confirm },
+        chart: {
+            height: '16rem',
+            ticks: 5,
+            xTicks: 6,
+            maxXLabels: 12,
+            barPadding: 0.2,
+            tableMaxRows: 500,
+            timezone: 'UTC',
+            locale: options.form?.number?.locale ?? (base === en ? 'en' : 'es'),
+            currency: options.form?.number?.currency ?? 'USD',
+            highlight: true,
+            emptyIcon: ChartLine,
+            ...options.chart,
+        },
         theme: { default: 'system', ...options.theme },
         shell: {
             sidebar: {

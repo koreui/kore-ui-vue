@@ -70,7 +70,18 @@
         "spotlight_placeholder": "Buscar acciones, páginas...",
         "spotlight_continue": "Pulsa Intro para continuar",
         "spotlight_count": ":count resultados",
-        "theme_current": "Tema: :mode"
+        "theme_current": "Tema: :mode",
+        "chart_empty": "No hay datos que mostrar",
+        "chart_empty_range": "No hay datos en este tramo",
+        "chart_data": "Datos del gráfico",
+        "chart_category": "Categoría",
+        "chart_explore": "Gráfico: recorre los datos con las flechas",
+        "chart_rows": "Se muestran las primeras :count filas de :total",
+        "chart_window": "Tramo visible: del :from % al :to %",
+        "chart_others": "Otros",
+        "zoom_in": "Ampliar",
+        "zoom_out": "Reducir",
+        "zoom_reset": "Ver todo"
     },
     "en": {
         "more": ":count more",
@@ -143,6 +154,17 @@
         "spotlight_placeholder": "Search actions, pages...",
         "spotlight_continue": "Press Enter to continue",
         "spotlight_count": ":count results",
-        "theme_current": "Theme: :mode"
+        "theme_current": "Theme: :mode",
+        "chart_empty": "No data to show",
+        "chart_empty_range": "No data in this range",
+        "chart_data": "Chart data",
+        "chart_category": "Category",
+        "chart_explore": "Chart: use the arrow keys to go through the data",
+        "chart_rows": "Showing the first :count rows of :total",
+        "chart_window": "Visible range: :from% to :to%",
+        "chart_others": "Other",
+        "zoom_in": "Zoom in",
+        "zoom_out": "Zoom out",
+        "zoom_reset": "Show all"
     }
 }
