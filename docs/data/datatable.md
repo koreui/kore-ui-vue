@@ -158,7 +158,7 @@ const guardar = (cliente: Cliente, campo: string, valor: unknown) =>
 
 `async` es necesario: sin él, Inertia cancela un guardado en cuanto se guarda otra celda o se cambia de página, y la tabla lo da por fallido.
 
-Intro y salir de la celda guardan, y Escape lo deja. Si no se ha cambiado el texto, no se guarda nada. Si el servidor lo rechaza, la celda se abre otra vez con lo escrito y el motivo. En una fecha con hora se edita el día, y se guarda sin la hora. `editable.input` es `text`, `number`, `email`, `date`, `textarea` o `select`; una columna `boolean` se cambia con un interruptor.
+Intro y salir de la celda guardan, y Escape lo deja. Si no se ha cambiado el texto, no se guarda nada. Si el servidor lo rechaza, la celda se abre otra vez con lo escrito y el motivo. Si llegan datos nuevos mientras se escribe, la celda sigue abierta; si su fila ya no viene en ellos, se cierra sin guardar. En una fecha con hora se edita el día, y se guarda sin la hora. `editable.input` es `text`, `number`, `email`, `date`, `textarea` o `select`; una columna `boolean` se cambia con un interruptor.
 
 ## Exportar
 
