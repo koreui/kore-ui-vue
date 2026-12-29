@@ -1,6 +1,8 @@
 # Aspecto común
 
-Borde, sombra, relleno y densidad de todas las superficies a la vez:
+Borde, sombra, relleno y densidad de todas las superficies a la vez.
+
+## Uso básico
 
 ```ts
 createKoreUi({
@@ -13,9 +15,11 @@ createKoreUi({
 
 Manda lo más concreto: la prop, después `ui.<componente>`, después `ui.look` y, por último, lo que haga el componente. `null` es «no opino».
 
-| Bandera | La usan |
+## Banderas
+
+| Clave | La usan |
 |---|---|
-| `bordered` | `KoreCard`, `KoreStats`, `KoreTable`, `KoreDescriptions` |
-| `shadow` | `KoreCard`, `KoreStats`, `KoreTable` |
-| `padding` | `KoreCard`, `KoreStats` |
+| `bordered` | [KoreCard](card.md), `KoreStats`, `KoreTable`, [KoreDescriptions](descriptions.md) y `KoreNavbar` |
+| `shadow` | [KoreCard](card.md), `KoreStats`, `KoreTable` |
+| `padding` | [KoreCard](card.md), `KoreStats` |
 | `compact` | `KoreTable` |

@@ -1,13 +1,49 @@
-# KoreEmptyState y KoreResult
+# KoreEmptyState
+
+Lo que se enseña donde no hay datos: título, explicación, icono o imagen y una acción.
+
+## Uso básico
 
 ```vue
-<KoreEmptyState title="Sin facturas" description="Crea la primera." icon="search">
-    <template #action><KoreButton label="Nueva factura" /></template>
-</KoreEmptyState>
+<script setup lang="ts">
+import { KoreButton, KoreEmptyState } from '@kore-ui/vue';
+import { Search } from '@lucide/vue';
+</script>
 
-<KoreResult :status="404" title="No está" description="Puede que se haya borrado." />
+<template>
+    <KoreEmptyState title="Sin facturas" description="Crea la primera." :icon="Search">
+        <template #action><KoreButton label="Nueva factura" /></template>
+    </KoreEmptyState>
+</template>
 ```
 
-`KoreEmptyState` es para un hueco sin datos: `title`, `description`, `icon` o `image`, `size` (`sm` o `md`) y `titleAs`. Slots: `default`, `icon`, `action`.
+## Icono o imagen
 
-`KoreResult` es para el final de un proceso o una página de error: `status` (`success`, `info`, `warning`, `error`, `403`, `404`, `500`), `title`, `description`, `icon` y `titleAs`. Slots: `default`, `action`.
+`icon` admite un componente o el nombre con el que se registró en `createKoreUi({ icons })`; `image` es una dirección y manda sobre `icon`.
+
+## Tamaños
+
+`size="sm"` es para un hueco pequeño, como una lista o una tarjeta.
+
+## Props
+
+| Prop | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `title` | `string` | — | Título |
+| `description` | `string` | — | Explicación |
+| `icon` | `Component \| string` | — | Icono |
+| `image` | `string` | — | Imagen, en lugar del icono |
+| `size` | `sm \| md` | `md` | Tamaño |
+| `titleAs` | `string` | `h3` | La etiqueta del título |
+
+## Slots
+
+| Slot | Descripción |
+|---|---|
+| `default` | Contenido bajo la descripción |
+| `icon` | En el lugar del icono |
+| `action` | Botones o enlaces |
+
+## Accesibilidad
+
+- La imagen es decorativa (`alt=""`): lo que haya que saber va en `title` y `description`.

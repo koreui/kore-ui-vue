@@ -158,3 +158,65 @@ Documentos: [KoreButton](ui/button.md) y [KoreButtonGroup](ui/button-group.md).
 | `aria-label` en `button-group` | `label` |
 
 Además, `as`, los slots de icono y `orientation="vertical"`. Un enlace deshabilitado o en carga tampoco navega con el teclado.
+
+## KoreCard
+
+Documento: [KoreCard](ui/card.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `collapsed` | `:open="false"`, o `v-model:open` |
+| `href` envuelve toda la tarjeta en un `<a>` | El enlace es el título, estirado: `action` y `footer` pueden llevar botones |
+
+Además, `titleAs` e `imageAlt`.
+
+## KoreCarousel
+
+Documento: [KoreCarousel](ui/carousel.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `<x-kore::carousel.slide>` | `<KoreCarouselSlide>` |
+| Con `loop` en `false`, las flechas se ocultan en los extremos | Quedan apagadas |
+
+Además, `v-model`, `numVisible` por ancho de pantalla, la última página siempre completa y arrastrar desde un control. La zona que se pulsa de cada punto es mayor que el punto, así que quedan algo más separados.
+
+## KoreChip
+
+Documento: [KoreChip](ui/chip.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| El evento `chip-removed` | `@remove` |
+
+Además, `selectable`, `v-model:open`, quitar con el teclado y el paso del foco.
+
+## KoreClipboard
+
+Documento: [KoreClipboard](ui/clipboard.md). Además, `text` como función, `size`, el evento `failed` y el slot.
+
+## KoreDescriptions
+
+Documento: [KoreDescriptions](ui/descriptions.md). Además, `true` y `false` se escriben «Sí» y «No», `emptyText` y los slots `item-<key>` sustituyen al `html` de los datos, y las etiquetas quedan alineadas aunque un dato ocupe varias columnas.
+
+## KoreDivider
+
+Documento: [KoreDivider](ui/divider.md). `align="left"` deja el texto a la izquierda y `right` a la derecha; con Livewire salen al revés.
+
+## KoreDropdown
+
+Documento: [KoreDropdown](ui/dropdown.md). Además, `label` sin slot, `v-model:open`, opciones marcables, `color`, `shortcut`, búsqueda por letras, Inicio y Fin. `width="auto"` no recorta las opciones al ancho del botón, y elegir un enlace también cierra el menú.
+
+## KorePopover
+
+Documento: [KorePopover](ui/popover.md). No existe en kore-ui.
+
+## KoreIcon
+
+Documento: [KoreIcon](ui/icon.md).
+
+Con Livewire basta el nombre porque los iconos están en el servidor. Aquí un nombre suelto obligaría a enviar todo Lucide al navegador: se pasa el componente, o se registra. Por eso no hay `raw` ni `ui.icon.prefix`.
+
+## KoreKbd
+
+Documento: [KoreKbd](ui/kbd.md). Además, `keys` y `variant`.

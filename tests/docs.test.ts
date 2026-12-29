@@ -20,6 +20,17 @@ const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: k
     'ui/breadcrumbs.md': { componentes: ['KoreBreadcrumbs'] },
     'ui/button.md': { componentes: ['KoreButton'] },
     'ui/button-group.md': { componentes: ['KoreButtonGroup'] },
+    'ui/card.md': { componentes: ['KoreCard'] },
+    'ui/carousel.md': { componentes: ['KoreCarousel'] },
+    'ui/chip.md': { componentes: ['KoreChip'] },
+    'ui/clipboard.md': { componentes: ['KoreClipboard'] },
+    'ui/descriptions.md': { componentes: ['KoreDescriptions', 'KoreDescriptionsItem'] },
+    'ui/divider.md': { componentes: ['KoreDivider'] },
+    'ui/dropdown.md': { componentes: ['KoreDropdown', 'KoreDropdownItem', 'KoreDropdownHeader'] },
+    'ui/popover.md': { componentes: ['KorePopover'] },
+    'ui/empty-state.md': { componentes: ['KoreEmptyState'] },
+    'ui/icon.md': { componentes: ['KoreIcon'] },
+    'ui/kbd.md': { componentes: ['KoreKbd'] },
 };
 
 const COLUMNAS = ['Tipo', 'De fábrica', 'Descripción'];
