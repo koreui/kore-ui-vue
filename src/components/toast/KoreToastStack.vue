@@ -178,7 +178,7 @@ const covered = (index: number) => props.stacked && !expanded.value && index > 0
                     :toast="toast"
                     :covered="covered(i)"
                     :paused="paused || (stacked && (over || expanded))"
-                    @dismiss="store.dismiss(toast.id)"
+                    @dismiss="store.dismiss(toast.id, $event)"
                     @action="store.runAction(toast.id, $event)"
                     @announce="emit('announce', toast)"
                     @height="heights.set(toast.id, $event)"

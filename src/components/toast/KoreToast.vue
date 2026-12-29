@@ -3,7 +3,7 @@ import { CircleCheck, CircleQuestionMark, CircleX, Info, LoaderCircle, TriangleA
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, shallowRef, watch } from 'vue';
 import { useHover } from '../../composables/hover';
 import { useKoreConfig } from '../../config';
-import type { KoreToastItem, KoreToastType, ToastButton } from '../../composables/toast';
+import type { KoreToastCloseReason, KoreToastItem, KoreToastType, ToastButton } from '../../composables/toast';
 import KoreIcon from '../KoreIcon.vue';
 import KoreSpinner from '../KoreSpinner.vue';
 
@@ -15,7 +15,7 @@ const props = defineProps<{
     covered?: boolean;
 }>();
 
-const emit = defineEmits<{ dismiss: []; announce: []; action: [button: ToastButton]; height: [value: number] }>();
+const emit = defineEmits<{ dismiss: [reason: KoreToastCloseReason]; announce: []; action: [button: ToastButton]; height: [value: number] }>();
 
 const slots = defineSlots<{
     toast?(props: { toast: KoreToastItem; dismiss: () => void }): unknown;
@@ -96,7 +96,7 @@ function start(): void {
     if (!running.value) return;
     startedAt = Date.now();
     startedRun = props.toast.run;
-    timer = setTimeout(() => emit('dismiss'), Math.max(0, props.toast.remaining));
+    timer = setTimeout(() => emit('dismiss', 'timeout'), Math.max(0, props.toast.remaining));
 }
 
 watch(running, (value) => (value ? start() : stop()));
@@ -120,6 +120,21 @@ watch(
         clearTimeout(peekTimer);
         const delay = over ? config.toast.expandDelay : config.toast.collapseDelay;
         peekTimer = setTimeout(() => (peeking.value = over), delay);
+    },
+);
+
+/** De dónde vino el foco: al cerrarse vuelve allí, y no se pierde lo que se estaba escribiendo. */
+let previous: HTMLElement | null = null;
+
+function onFocusIn(event: FocusEvent): void {
+    if (!focused.value) previous = event.relatedTarget as HTMLElement | null;
+    focused.value = true;
+}
+
+watch(
+    () => props.toast.leaving,
+    (leaving) => {
+        if (leaving && previous?.isConnected && root.value?.contains(document.activeElement)) previous.focus({ preventScroll: true });
     },
 );
 
@@ -163,7 +178,7 @@ function endSwipe(event: PointerEvent): void {
     const delta = event.clientX - swipe.value.start;
     const towardsEdge = props.toast.position.includes('right') ? 1 : -1;
     swipe.value = null;
-    if (Math.abs(delta) > 30 && Math.sign(delta) === towardsEdge) emit('dismiss');
+    if (Math.abs(delta) > 30 && Math.sign(delta) === towardsEdge) emit('dismiss', 'swipe');
 }
 
 const swipeStyle = computed(() =>
@@ -218,14 +233,14 @@ onBeforeUnmount(() => {
 <template>
     <div
         ref="root"
-        class="kore-toast pointer-events-auto w-full max-w-sm overflow-hidden rounded-kore-lg bg-kore-surface text-kore-surface-fg shadow-kore-lg ring-1 ring-kore-border kore-transition touch-none"
+        class="kore-toast pointer-events-auto w-full max-w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-kore-lg bg-kore-surface text-kore-surface-fg shadow-kore-lg ring-1 ring-kore-border kore-transition touch-none"
         :class="[hiddenClass, covered && 'h-full']"
         :style="swipeStyle"
         :data-type="toast.type"
         :data-resolving="resolving"
         @mouseenter="hovered = true"
         @mouseleave="hovered = false"
-        @focusin="focused = true"
+        @focusin="onFocusIn"
         @focusout="onFocusOut"
         @pointerdown="startSwipe"
         @pointermove="moveSwipe"
@@ -233,12 +248,12 @@ onBeforeUnmount(() => {
         @pointercancel="swipe = null"
     >
         <div ref="content" :class="covered && 'opacity-0'">
-            <slot v-if="slots.toast && !toast.component" name="toast" :toast="toast" :dismiss="() => emit('dismiss')" />
+            <slot v-if="slots.toast && !toast.component" name="toast" :toast="toast" :dismiss="() => emit('dismiss', 'button')" />
 
             <template v-else>
                 <div class="flex items-center gap-3 p-4">
                     <div v-if="toast.component" class="flex-1 min-w-0">
-                        <component :is="toast.component" v-bind="toast.props" @dismiss="emit('dismiss')" />
+                        <component :is="toast.component" v-bind="toast.props" @dismiss="emit('dismiss', 'button')" />
                     </div>
 
                     <template v-else>
@@ -255,7 +270,7 @@ onBeforeUnmount(() => {
                         </div>
 
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium truncate">
+                            <p class="line-clamp-2 text-sm font-medium wrap-anywhere">
                                 <span data-toast-title>{{ toast.title }}</span>
                                 <span
                                     v-if="toast.count > 1"
@@ -271,14 +286,14 @@ onBeforeUnmount(() => {
                         class="shrink-0 rounded-kore-sm p-1 text-kore-muted-fg hover:text-kore-fg hover:bg-kore-fg/5 kore-transition kore-focus"
                         :aria-label="config.messages.ui.close_notification"
                         data-toast-close
-                        @click="emit('dismiss')"
+                        @click="emit('dismiss', 'button')"
                     >
                         <X class="h-4 w-4" aria-hidden="true" />
                     </button>
                 </div>
 
+                <!-- Siempre presente: si naciera ya abierto, el toast crecería de golpe al resolverse. -->
                 <div
-                    v-if="hasContent"
                     class="grid transition-[grid-template-rows] kore-duration-slow"
                     :class="open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
                     :inert="!open || undefined"
@@ -286,7 +301,7 @@ onBeforeUnmount(() => {
                 >
                     <div class="overflow-hidden">
                         <div class="px-4 pb-4" :class="!toast.component && 'pl-15'">
-                            <p v-if="description" class="text-sm text-kore-muted-fg">{{ description }}</p>
+                            <p v-if="description" class="text-sm text-kore-muted-fg wrap-anywhere">{{ description }}</p>
                             <p v-if="toast.failed" class="text-sm text-kore-destructive-text" data-toast-error>{{ config.messages.vue.action_error }}</p>
 
                             <div v-if="toast.actions.length" class="mt-3 flex flex-wrap gap-2">

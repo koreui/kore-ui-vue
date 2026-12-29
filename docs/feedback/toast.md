@@ -57,7 +57,7 @@ Fuera de un componente (eventos del router, cliente HTTP) usa la instancia: `con
 | `component` / `props` | componente y sus props | Contenido propio |
 | `confirm` | `{ label, onClick }` | Botón principal |
 | `cancel` | `{ label, onClick? }` | |
-| `onClose` | `() => void` | Al cerrarse, lo cierre quien lo cierre (no con `clear()` ni `sole`) |
+| `onClose` | `(motivo) => void` | Al cerrarse (no con `clear()` ni `sole`). Motivos: `timeout`, `button`, `swipe`, `action` y `api` |
 | `group` | `boolean` | `false`: nunca se agrupa |
 | `sole` | `boolean` | Quita los demás |
 | `expanded` | `boolean` | `false`: nace plegado |
@@ -110,6 +110,7 @@ createKoreUi({
         expandDelay: 150,
         collapseDelay: 300,
         swipeToDismiss: true,
+        hotkey: 'F8',
     },
 });
 ```
@@ -118,7 +119,8 @@ createKoreUi({
 
 - Una región `role="region"` («Notificaciones») teleportada a `body`, con dos regiones vivas presentes antes del primer toast: `role="status"` (`polite`) y `role="alert"` (`assertive`, solo errores). Los toasts visibles no son regiones vivas, para no anunciarlos dos veces.
 - El botón de cerrar tiene nombre («Cerrar notificación»).
-- Ningún toast mueve el foco.
+- Ningún toast mueve el foco al salir. Si se cierra con el foco dentro, vuelve a donde estaba.
+- F8 (`hotkey`) lleva el foco a los toasts, también con un modal abierto, y lo devuelve al pulsarla otra vez. `false` la quita.
 - Van en `z-index: 60`, sobre los modales, y marcados con `data-kore-layer`.
 
 ## Novedades frente a kore-ui
@@ -193,6 +195,8 @@ Para cambiar todos los toasts, slots:
 - Las acciones son funciones, no nombres de método Livewire. `hooks.close` es `onClose`.
 - El tiempo lo lleva un temporizador y no la animación de la barra: con movimiento reducido el toast ya no se cierra al instante.
 - `dismissible: false` con `timeout` sí caduca (en el original se quedaba fijo).
+- No hay `spacing` ni `z_index`: la separación es de 12 px, y los toasts salen siempre por encima de los modales.
+- El título ocupa hasta dos líneas en lugar de una.
 - Se desliza agarrando cualquier punto que no sea un control.
 - El agrupado tiene en cuenta la posición.
 - `success`, `info` y `default` usan `toast.timeout`.

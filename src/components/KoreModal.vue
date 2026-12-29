@@ -92,14 +92,15 @@ function firstFocus(): HTMLElement | null | undefined {
     // Mientras carga no hay contenido que enfocar.
     if (!caja || props.loading) return caja;
 
+    const vale = (el: HTMLElement): boolean => el !== closeButton.value && !el.hasAttribute('data-kore-swipe');
+    const primero = focusableWithin(caja).find(vale);
+    // En un texto largo, el primer control puede ser el botón del final: enfocado
+    // sin verse, Intro lo pulsaría. Mejor el panel, que se lee desde arriba.
+    const lejos = primero && primero.getBoundingClientRect().top - caja.getBoundingClientRect().top > window.innerHeight;
     const pedido = typeof props.initialFocus === 'function' ? props.initialFocus() : props.initialFocus && caja.querySelector<HTMLElement>(props.initialFocus);
     // El aspa y el asa van antes en el orden de tabulación, pero abrir un
     // formulario con el foco en «Cerrar» no sirve de nada.
-    return (
-        pedido ||
-        caja.querySelector<HTMLElement>('[autofocus]') ||
-        focusableWithin(caja).find((el) => el !== closeButton.value && !el.hasAttribute('data-kore-swipe'))
-    );
+    return pedido || caja.querySelector<HTMLElement>('[autofocus]') || (lejos ? caja : primero);
 }
 
 function release(): void {
@@ -246,7 +247,8 @@ function onPointerdown(event: PointerEvent): void {
 function onClick(event: MouseEvent): void {
     const fuera = pressedOutside && isOutside(event);
     pressedOutside = false;
-    if (fuera && (props.persistent || (props.closeOnClickAway ?? config.overlay.closeOnClickAway))) void dismiss('backdrop');
+    // El segundo clic de un doble clic en el botón que lo abre cae ya en el velo.
+    if (fuera && event.detail < 2 && (props.persistent || (props.closeOnClickAway ?? config.overlay.closeOnClickAway))) void dismiss('backdrop');
 }
 
 const sheet = useSheet(props, snap, () => void dismiss('swipe'));
@@ -256,11 +258,13 @@ const sheetHandle = sheet.handle;
 const titleId = computed(() => (props.title && !slots.header ? `${id}-title` : undefined));
 const descriptionId = computed(() => (props.description && !slots.header ? `${id}-description` : undefined));
 const hasHeader = computed(() => Boolean(props.title || props.description || slots.header || props.closable));
+/** Sin relleno y sin título propio, el aspa va sobre el contenido. */
+const floating = computed(() => props.flush && (Boolean(slots.header) || !(props.title || props.description)));
 const layout = computed(() => modalLayout(props.type, props.position));
 const size = computed(() => {
+    if (props.type === 'fullscreen') return 'full';
     if (props.size) return props.size;
-    const ancho = props.type === 'fullscreen' || (props.type === 'drawer' && (props.position === 'top' || props.position === 'bottom'));
-    return ancho ? 'full' : '2xl';
+    return props.type === 'drawer' && (props.position === 'top' || props.position === 'bottom') ? 'full' : config.overlay.size;
 });
 
 defineExpose({ close });
@@ -279,9 +283,10 @@ defineExpose({ close });
         >
             <!-- `--kore-backdrop` y no `--kore-fg`: el color de texto se invierte con
                  el tema y en oscuro el velo aclaraba la página. -->
+            <!-- Con otro modal encima (`inert`) se apaga: dos velos a la vez oscurecían el doble. -->
             <div
                 v-show="open"
-                class="fixed inset-0 bg-kore-backdrop/50 kore-fade"
+                class="fixed inset-0 bg-kore-backdrop/50 kore-fade in-[[inert]]:opacity-0"
                 :class="(backdropBlur ?? config.overlay.backdropBlur) && 'backdrop-blur-sm'"
                 aria-hidden="true"
             />
@@ -308,7 +313,7 @@ defineExpose({ close });
                             v-bind="sheetHandle"
                             data-kore-swipe
                             :aria-label="sheetHandle.role && config.messages.vue.sheet_height"
-                            class="flex shrink-0 kore-focus-inset justify-center pt-3 pb-1 cursor-grab active:cursor-grabbing touch-none"
+                            class="sticky top-0 z-10 flex shrink-0 kore-focus-inset justify-center bg-kore-surface pt-3 pb-1 cursor-grab active:cursor-grabbing touch-none"
                             @pointerdown="sheet.start"
                             @pointermove="sheet.move"
                             @pointerup="sheet.end"
@@ -317,7 +322,7 @@ defineExpose({ close });
                             <div class="w-10 h-1 rounded-full bg-kore-muted-fg/30" />
                         </div>
 
-                        <div v-if="hasHeader" class="flex shrink-0 items-start justify-between gap-4 px-6 pt-6">
+                        <div v-if="hasHeader" :class="floating ? 'contents' : 'flex shrink-0 items-start justify-between gap-4 px-6 pt-6'">
                             <div class="min-w-0 flex-1">
                                 <slot name="header" :close>
                                     <h2 v-if="title" :id="titleId" class="text-lg font-semibold text-kore-fg">{{ title }}</h2>
@@ -330,6 +335,7 @@ defineExpose({ close });
                                 type="button"
                                 :aria-label="config.messages.ui.close"
                                 class="shrink-0 rounded-kore-sm p-1 text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus"
+                                :class="floating && 'absolute top-4 right-4 z-20 bg-kore-surface/80'"
                                 @click="dismiss('button')"
                             >
                                 <X class="size-5" aria-hidden="true" />
@@ -338,11 +344,11 @@ defineExpose({ close });
 
                         <div class="relative flex flex-1 flex-col">
                             <div ref="region" class="flex flex-1 flex-col" :inert="loading || undefined">
-                                <div class="flex-1 px-6 pb-6" :class="hasHeader ? 'pt-4' : 'pt-6'">
+                                <div class="flex-1" :class="flush ? !floating && 'pt-4' : ['px-6 pb-6', hasHeader ? 'pt-4' : 'pt-6']">
                                     <slot :close />
                                 </div>
 
-                                <div v-if="$slots.footer" class="flex shrink-0 flex-wrap justify-end gap-3 px-6 pb-6">
+                                <div v-if="$slots.footer" class="flex shrink-0 flex-wrap justify-end gap-3" :class="!flush && 'px-6 pb-6'">
                                     <slot name="footer" :close />
                                 </div>
                             </div>

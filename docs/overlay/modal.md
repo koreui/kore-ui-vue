@@ -27,10 +27,11 @@ const abierto = ref(false);
 |---|---|---|---|
 | `v-model:open` | `boolean` | `false` | |
 | `type` | `modal`, `drawer`, `bottom-sheet`, `fullscreen` | `modal` | |
-| `size` | `sm`, `md`, `lg`, `xl`, `2xl` … `7xl`, `full` | `2xl` | `full` en `fullscreen` y en los cajones de arriba y abajo |
+| `size` | `sm`, `md`, `lg`, `xl`, `2xl` … `7xl`, `full` | config | De fábrica `2xl`, y `full` en los cajones de arriba y abajo. `fullscreen` lo ignora |
 | `position` | `right`, `left`, `top`, `bottom` | `right` | De qué lado sale el `drawer` |
 | `title` / `description` | `string` | | Cabecera, nombre y descripción accesibles |
 | `closable` | `boolean` | `true` | Botón de cerrar |
+| `flush` | `boolean` | `false` | Contenido, pie y `#header` de borde a borde. Sin `title`, el botón de cerrar va sobre el contenido |
 | `closeOnClickAway` | `boolean` | config | |
 | `closeOnEscape` | `boolean` | config | |
 | `persistent` | `boolean` | `false` | Ver [Impedir el cierre](#impedir-el-cierre) |
@@ -38,7 +39,7 @@ const abierto = ref(false);
 | `destroyOnClose` | `boolean` | `true` | `false` conserva el contenido y lo escrito en él |
 | `beforeClose` | `(motivo) => boolean \| Promise<boolean>` | | |
 | `loading` | `boolean` | `false` | Tapa el contenido y el pie, y lo anuncia. El botón de cerrar sigue activo |
-| `initialFocus` | selector o función | | De fábrica, `[autofocus]` o el primer control del contenido |
+| `initialFocus` | selector o función | | De fábrica, `[autofocus]` o el primer control del contenido; el panel, si ese control queda a más de una pantalla |
 | `returnFocus` | `boolean`, selector o función | `true` | De fábrica, a quien lo tenía al abrir |
 | `snapPoints` | `number[]` | | Solo `bottom-sheet` |
 | `v-model:snap` | `number` | `0` | Punto actual, de menor a mayor |
@@ -128,7 +129,7 @@ Hasta `1` es la parte de la pantalla que ocupa; más de `1`, píxeles. Se abre e
 
 ## Uno sobre otro
 
-Escape y el clic fuera cierran solo el de arriba, sea un modal o la lista de un select. El foco vuelve en cadena y el scroll de la página se libera al cerrar el último. Si la página se desmonta con el modal abierto, se suelta todo, y la nueva no hereda el scroll de la anterior. Dentro de un `<KeepAlive>` se esconde al salir y vuelve con lo escrito.
+Solo se ve el velo del de arriba. Escape y el clic fuera cierran solo el de arriba, sea un modal o la lista de un select. El foco vuelve en cadena y el scroll de la página se libera al cerrar el último. Si la página se desmonta con el modal abierto, se suelta todo, y la nueva no hereda el scroll de la anterior. Dentro de un `<KeepAlive>` se esconde al salir y vuelve con lo escrito.
 
 Un clic que empieza dentro y acaba fuera (seleccionar texto) no lo cierra.
 
@@ -160,6 +161,7 @@ createKoreUi({ overlay: { closeOnClickAway: true, closeOnEscape: true, backdropB
 
 - Es declarativo: no hay gestor, ni `kore:open`, ni `skipBack` o `closeWith`.
 - Un modal sobre otro no oculta al de debajo.
+- De `overlay.defaults` está `size`; `type` y `position` se ponen en cada modal. `z_index` no existe: el orden lo llevan las capas.
 - Escape cierra solo el de arriba. No existe `escape_closes_all`, que venía activo.
 - `destroyOnClose` es `true`. En el original era `false`, pero al cerrar el último se destruían todos.
 - El scroll y el foco se devuelven al empezar a cerrar, no al acabar la animación.

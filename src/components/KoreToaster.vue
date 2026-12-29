@@ -3,6 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useKoreConfig, type KoreToastPosition } from '../config';
 import { useToast, type InternalToastStore, type KoreToastItem } from '../composables/toast';
+import { focusableWithin } from '../utils/focus-trap';
 import KoreToastStack from './toast/KoreToastStack.vue';
 
 const props = defineProps<{
@@ -70,8 +71,26 @@ function push(urgent: boolean, text: string): void {
 
 const onVisibility = () => (tabHidden.value = document.visibilityState === 'hidden');
 
+// --- El atajo: con un modal abierto, el tabulador no sale de él y no llegaría a un «Deshacer» ---
+
+const root = ref<HTMLElement>();
+let before: HTMLElement | null = null;
+
+function onKeydown(event: KeyboardEvent): void {
+    const { hotkey } = config.toast;
+    if (!hotkey || event.key !== hotkey || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || !root.value) return;
+
+    const active = document.activeElement as HTMLElement | null;
+    const target = root.value.contains(active) ? before : focusableWithin(root.value)[0];
+    if (!target?.isConnected) return;
+    if (!root.value.contains(active)) before = active;
+    event.preventDefault();
+    target.focus({ preventScroll: true });
+}
+
 onMounted(() => {
     mounted.value = true;
+    document.addEventListener('keydown', onKeydown);
     readyTimer = setTimeout(() => (ready.value = true), 100);
     onVisibility();
     document.addEventListener('visibilitychange', onVisibility);
@@ -81,13 +100,14 @@ onBeforeUnmount(() => {
     clearTimeout(readyTimer);
     forgetTimers.forEach(clearTimeout);
     document.removeEventListener('visibilitychange', onVisibility);
+    document.removeEventListener('keydown', onKeydown);
 });
 </script>
 
 <template>
     <Teleport v-if="mounted" to="body">
         <!-- data-kore-layer: con un modal abierto, pulsar o enfocar un toast no es salirse de él. -->
-        <div class="pointer-events-none" role="region" :aria-label="config.messages.ui.notifications" data-kore-layer data-kore-toaster>
+        <div ref="root" class="pointer-events-none" role="region" :aria-keyshortcuts="config.toast.hotkey || undefined" :aria-label="config.messages.ui.notifications" data-kore-layer data-kore-toaster>
             <div class="sr-only" role="status" aria-live="polite" aria-atomic="false">
                 <div v-for="a in announcements.filter((a) => !a.urgent)" :key="a.key">{{ a.text }}</div>
             </div>

@@ -1,5 +1,6 @@
 import { ChartLine, ChevronRight, Inbox } from '@lucide/vue';
 import { inject, type Component, type InjectionKey } from 'vue';
+import type { KoreModalSize } from './composables/modal-layout';
 import { en } from './locale/en';
 import { es, type KoreMessages } from './locale/es';
 import type { KoreCarouselVisible } from './components/KoreCarousel.vue';
@@ -146,7 +147,7 @@ export interface KoreConfig {
             retryDelay: number;
         };
     };
-    overlay: { closeOnClickAway: boolean; closeOnEscape: boolean; backdropBlur: boolean };
+    overlay: { size: KoreModalSize; closeOnClickAway: boolean; closeOnEscape: boolean; backdropBlur: boolean };
     toast: {
         position: KoreToastPosition;
         /** Segundos; 0 lo deja fijo. */
@@ -156,6 +157,8 @@ export interface KoreConfig {
         expandDelay: number;
         collapseDelay: number;
         swipeToDismiss: boolean;
+        /** Lleva el foco a los avisos, y otra vez de vuelta. `false` lo quita. */
+        hotkey: string | false;
     };
     confirm: { size: KoreSize; closeOnEscape: boolean; closeOnClickAway: boolean };
     /** `KoreDataTable`. */
@@ -338,7 +341,7 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             repeater: { min: 0, max: null, ...options.form?.repeater },
             upload: { maxSize: null, autoUpload: true, parallel: 3, retryable: false, maxRetries: 3, retryDelay: 2000, ...options.form?.upload },
         },
-        overlay: { closeOnClickAway: true, closeOnEscape: true, backdropBlur: false, ...options.overlay },
+        overlay: { size: '2xl', closeOnClickAway: true, closeOnEscape: true, backdropBlur: false, ...options.overlay },
         toast: {
             position: 'top-right',
             timeout: 5,
@@ -347,6 +350,7 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             expandDelay: 150,
             collapseDelay: 300,
             swipeToDismiss: true,
+            hotkey: 'F8',
             ...options.toast,
         },
         confirm: { size: 'md', closeOnEscape: true, closeOnClickAway: false, ...options.confirm },

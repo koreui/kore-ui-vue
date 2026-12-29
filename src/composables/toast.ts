@@ -11,6 +11,9 @@ import type { KoreConfig, KoreIconSource, KoreToastPosition } from '../config';
 
 export type KoreToastType = 'default' | 'success' | 'error' | 'warning' | 'info' | 'question' | 'loading';
 
+/** Qué lo ha cerrado. `button`: el aspa. `action`: uno de sus botones. `api`: `dismiss()`. */
+export type KoreToastCloseReason = 'timeout' | 'button' | 'swipe' | 'action' | 'api';
+
 export interface KoreToastAction {
     label: string;
     /** Si devuelve una promesa, el botón espera: se cierra al cumplirse y sigue abierto si falla. */
@@ -38,7 +41,7 @@ export interface KoreToastOptions {
     /** Props de `component`, que además puede emitir `dismiss`. */
     props?: Record<string, unknown>;
     /** Se ejecuta al cerrarse, lo cierre quien lo cierre (menos `clear()` y `sole`). */
-    onClose?: () => void;
+    onClose?: (reason: KoreToastCloseReason) => void;
     /** `false`: nunca se funde con otro igual. */
     group?: boolean;
     /** Quita los demás antes de mostrarse. */
@@ -94,7 +97,7 @@ export interface KoreToastItem {
     actions: KoreToastAction[];
     confirm?: KoreToastAction;
     cancel?: { label: string; onClick?: KoreToastAction['onClick'] };
-    onClose?: () => void;
+    onClose?: (reason: KoreToastCloseReason) => void;
     key?: string;
     component?: Component;
     props?: Record<string, unknown>;
@@ -123,6 +126,7 @@ export type ToastButton = number | 'confirm' | 'cancel';
 
 export interface InternalToastStore extends ToastStore {
     readonly items: KoreToastItem[];
+    dismiss(id: number, reason?: KoreToastCloseReason): void;
     runAction(id: number, button: ToastButton): void;
     /** Último valor mostrado de cada clave de flash. */
     readonly lastFlash: Map<string, unknown>;
@@ -181,7 +185,7 @@ export function createToastStore(config: KoreConfig): ToastStore {
         gone.forEach(commit);
     };
 
-    const dismiss = (id: number): void => {
+    const dismiss = (id: number, reason: KoreToastCloseReason = 'api'): void => {
         const item = find(id);
         if (!item || item.leaving) return;
 
@@ -191,7 +195,7 @@ export function createToastStore(config: KoreConfig): ToastStore {
         else removals.set(id, setTimeout(() => remove(id), isStill() ? 0 : LEAVE_MS));
 
         commit(item);
-        item.onClose?.();
+        item.onClose?.(reason);
     };
 
     const raw = <T>(icon: T): T => (typeof icon === 'object' || typeof icon === 'function' ? markRaw(icon as object) as T : icon);
@@ -299,7 +303,7 @@ export function createToastStore(config: KoreConfig): ToastStore {
             console.error(error);
         };
         const done = () => {
-            if (item.generation === generation) dismiss(id);
+            if (item.generation === generation) dismiss(id, 'action');
         };
 
         let result: unknown;

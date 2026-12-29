@@ -137,7 +137,7 @@ export type { KoreUploadItem, KoreUploadStatus } from './composables/upload-queu
 export { useModal, useModalInstance, type KoreModalInstance, type KoreModalOptions, type ModalStore } from './composables/modal';
 export type { KoreModalCloseReason, KoreModalGuard, KoreModalPosition, KoreModalProps, KoreModalSize, KoreModalType } from './composables/modal-layout';
 export { useConfirm, type KoreConfirmOptions } from './composables/confirm';
-export { useToast, type KoreToastAction, type KoreToastItem, type KoreToastOptions, type KoreToastPromiseMessages, type KoreToastType, type KoreToastUndoOptions, type ToastStore } from './composables/toast';
+export { useToast, type KoreToastAction, type KoreToastCloseReason, type KoreToastItem, type KoreToastOptions, type KoreToastPromiseMessages, type KoreToastType, type KoreToastUndoOptions, type ToastStore } from './composables/toast';
 export type { KoreSelectGroups, KoreSelectItem, KoreSelectList, KoreSelectModel, KoreSelectOptions, KoreSelectValue } from './composables/select-options';
 export type { KoreSelectAsync, KoreSelectPage } from './composables/select-search';
 export type { KoreTableExport } from './composables/data-table';

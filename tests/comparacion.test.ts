@@ -3,8 +3,8 @@ import { Star } from '@lucide/vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h, nextTick } from 'vue';
 import {
-    KoreAlert, KoreCard, KoreChart, KoreChartFunnel, KoreChartLine, KoreCheckbox, KoreColorPicker, KoreDataTable, KoreDatepicker, KoreDescriptions, KoreIcon, KoreInput, KoreInputOtp, KoreKbd, KoreKeyValue, KoreNumber, KoreProse,
-    KoreRating, KoreRepeater, KoreResult, KoreSelect, KoreSidebar, KoreSpotlight, KoreTagInput, KoreTextarea, KoreThemeSwitch, KoreTooltip, KoreTransfer, KoreUpload, type KoreOptions,
+    KoreAlert, KoreCard, KoreChart, KoreChartFunnel, KoreChartLine, KoreCheckbox, KoreColorPicker, KoreDataTable, KoreDatepicker, KoreDescriptions, KoreIcon, KoreInput, KoreInputOtp, KoreKbd, KoreKeyValue, KoreModal, KoreNumber, KoreProse,
+    KoreRating, KoreRepeater, KoreResult, KoreSelect, KoreSidebar, KoreSpotlight, KoreTagInput, KoreTextarea, KoreThemeSwitch, KoreToaster, KoreTooltip, KoreTransfer, KoreUpload, type KoreOptions,
 } from '../src';
 import { createChartFormat } from '../src/charts/format';
 import { montar } from './helpers';
@@ -328,5 +328,89 @@ describe('gráficos', () => {
     it('la caída del embudo lleva el signo menos', () => {
         const w = m(KoreChart, { data: [{ n: 'a', v: 10 }, { n: 'b', v: 4 }], x: 'n' } as never, { default: () => h(KoreChartFunnel, { y: 'v' }) });
         expect(w.get('.kore-chart-funnel-drop').text()).toMatch(/^−60/);
+    });
+});
+
+describe('ventanas y avisos', () => {
+    const enfocable = () => vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function (this: HTMLElement) { return this.parentElement; });
+    const espera = (ms = 60) => new Promise((r) => setTimeout(r, ms));
+    const abiertos: { unmount(): void }[] = [];
+    afterEach(() => { abiertos.splice(0).forEach((w) => w.unmount()); vi.restoreAllMocks(); });
+    const abrir = (c: any, props: Record<string, unknown> = {}, slots: Record<string, any> = {}, kore: KoreOptions = {}) => {
+        const r = montar(c, { props, slots, kore });
+        abiertos.push(r.wrapper);
+        return r;
+    };
+
+    it.each([[2000, 'dialog'], [100, 'fin']])('con el primer control a %i px, el foco va a %s', async (top, destino) => {
+        window.scrollTo = vi.fn() as never;
+        enfocable();
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) { return { top: this.id === 'fin' ? top : 0 } as DOMRect; });
+        abrir(KoreModal, { open: true, title: 'Largo' }, { default: () => h('button', { id: 'fin' }, 'Cerrar') });
+        await espera();
+        const activo = document.activeElement!;
+        expect(activo.id === 'fin' ? 'fin' : activo.getAttribute('role')).toBe(destino);
+    });
+
+    it('el segundo clic de un doble clic no cierra la ventana', async () => {
+        window.scrollTo = vi.fn() as never;
+        const { wrapper } = abrir(KoreModal, { open: true });
+        await espera();
+        const velo = q('[role=dialog]').parentElement!.parentElement!;
+        const clic = (detail: number) => {
+            for (const tipo of ['pointerdown', 'click']) velo.dispatchEvent(new MouseEvent(tipo, { bubbles: true, composed: true, detail }));
+            return nextTick();
+        };
+        await clic(2);
+        expect(wrapper.emitted('close')).toBeUndefined();
+        await clic(1);
+        expect(wrapper.emitted('close')).toEqual([['backdrop']]);
+    });
+
+    it('`flush` quita el relleno, `fullscreen` ignora `size` y el tamaño sale de la configuración', async () => {
+        window.scrollTo = vi.fn() as never;
+        const { wrapper } = abrir(KoreModal, { open: true, flush: true, type: 'fullscreen', size: 'sm' }, { default: () => 'x', footer: () => 'y' });
+        await espera();
+        expect(q('[role=dialog]').innerHTML).not.toMatch(/\bpx-6\b/);
+        expect(q('[role=dialog]').className).toContain('max-w-full');
+        wrapper.unmount();
+        abrir(KoreModal, { open: true }, {}, { overlay: { size: 'sm' } });
+        await espera();
+        expect(q('[role=dialog]').className).toContain('sm:max-w-sm');
+    });
+
+    it('F8 lleva el foco al aviso y lo devuelve; al cerrarlo, también', async () => {
+        enfocable();
+        const { kore } = abrir(KoreToaster);
+        const campo = document.body.appendChild(document.createElement('input'));
+        await espera(130);
+        const onClose = vi.fn();
+        kore.toast.success('a', { timeout: 0, onClose });
+        await espera();
+        campo.focus();
+        const f8 = () => campo.ownerDocument.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'F8', bubbles: true, cancelable: true }));
+        f8();
+        expect(document.activeElement).toBe(q('[data-toast-close]'));
+        f8();
+        expect(document.activeElement).toBe(campo);
+        f8();
+        q('[data-toast-close]').click();
+        await nextTick();
+        expect(document.activeElement).toBe(campo);
+        expect(onClose).toHaveBeenCalledWith('button');
+    });
+
+    it('`onClose` dice por qué: tiempo, botón de acción o código', async () => {
+        vi.useFakeTimers();
+        const { kore } = abrir(KoreToaster);
+        await vi.advanceTimersByTimeAsync(150);
+        const onClose = vi.fn();
+        kore.toast.success('a', { timeout: 1, onClose });
+        await vi.advanceTimersByTimeAsync(1500);
+        kore.toast.success('b', { onClose, action: { label: 'Ya', onClick: () => {} } });
+        await vi.advanceTimersByTimeAsync(50);
+        q('[data-toast-body] button').click();
+        kore.toast.dismiss(kore.toast.success('c', { onClose }));
+        expect(onClose.mock.calls.flat()).toEqual(['timeout', 'action', 'api']);
     });
 });

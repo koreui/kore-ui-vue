@@ -6,7 +6,9 @@
 - `KoreSelect` sin buscador: escribir el principio de una opción lleva hasta ella. `KoreTooltip` sale en táctil al mantener el dedo. Pulsar la descripción de una casilla, un radio o un interruptor lo cambia, y pulsar el prefijo de un campo lo enfoca.
 - `KoreNumber` con botones ocupa lo justo; con `block`, todo el ancho. `KoreKbd` gana `variant="flat"`.
 - `KoreDataTable`: la fila elegida vuelve a tener fondo, y sus celdas fijas son opacas; el botón de copiar va en la línea de su texto; sí/no, imagen y acciones van centradas; `exportHidden`. Los gráficos miden de verdad las etiquetas de fechas, y en el móvil salen más.
-- Configuración nueva: `ui.icon.size`, `ui.descriptions.size`, `ui.kbd`, `ui.prose`, `ui.result`, `form.rating`, `form.keyValue`, `shell.sidebar.placement`, `spotlight.placeholder` y `spotlight.search`.
+- `KoreModal`: `flush` para contenido de borde a borde; uno sobre otro ya no oscurece el doble; un modal largo no nace con el foco en un botón que no se ve; el doble clic no lo cierra; `fullscreen` ignora `size`, y las duraciones son las de kore-ui.
+- Toasts: F8 lleva el foco a ellos, `onClose` recibe el motivo, al cerrarlos el foco vuelve a su sitio y en el móvil no se salen de la pantalla.
+- Configuración nueva: `overlay.size`, `toast.hotkey`, `ui.icon.size`, `ui.descriptions.size`, `ui.kbd`, `ui.prose`, `ui.result`, `form.rating`, `form.keyValue`, `shell.sidebar.placement`, `spotlight.placeholder` y `spotlight.search`.
 - `visitAsync()`: el error lleva en `errors` todos los de validación, por campo.
 - `useLinkTag()`: la etiqueta con la que otro paquete pinta sus enlaces, la misma que usan los componentes.
 - `KoreDataTable`: búsqueda, filtros, orden, páginas, selección, acciones, edición, vistas y exportación, con las filas en el navegador o con el servidor mediante `useTableVisit()`. `KorePagination` gana `variant` y `more`.
