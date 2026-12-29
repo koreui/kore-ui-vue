@@ -103,19 +103,21 @@ const yesNo = (filter: KoreTableFilter): { value: string; label: string }[] =>
                 <span class="mb-1 block text-xs font-medium text-kore-muted-fg" aria-hidden="true">{{ filter.label }}</span>
                 <div class="flex items-center gap-2">
                     <template v-for="side in (['min', 'max'] as const)" :key="side">
-                    <span v-if="side === 'max'" class="shrink-0 text-sm text-kore-muted-fg" aria-hidden="true">—</span>
-                    <div class="min-w-0 flex-1"><KoreNumber
-                        size="sm"
-                        :controls="false"
-                        :min="filter.min"
-                        :max="filter.max"
-                        :step="filter.step"
-                :precision="filter.step === undefined ? 6 : undefined"
-                        :aria-label="`${filter.label}: ${side === 'min' ? messages.vue.filter_min : messages.vue.filter_max}`"
-                        :placeholder="side === 'min' ? messages.form.range_from : messages.form.range_to"
-                        :model-value="rangeOf(filter)[side]"
-                        @update:model-value="later(filter, { ...rangeOf(filter), [side]: $event })"
-                    /></div>
+                        <span v-if="side === 'max'" class="shrink-0 text-sm text-kore-muted-fg" aria-hidden="true">—</span>
+                        <div class="min-w-0 flex-1">
+                            <KoreNumber
+                                size="sm"
+                                :controls="false"
+                                :min="filter.min"
+                                :max="filter.max"
+                                :step="filter.step"
+                                :precision="filter.step === undefined ? 6 : undefined"
+                                :aria-label="`${filter.label}: ${side === 'min' ? messages.vue.filter_min : messages.vue.filter_max}`"
+                                :placeholder="side === 'min' ? messages.form.range_from : messages.form.range_to"
+                                :model-value="rangeOf(filter)[side]"
+                                @update:model-value="later(filter, { ...rangeOf(filter), [side]: $event })"
+                            />
+                        </div>
                     </template>
                 </div>
             </div>
