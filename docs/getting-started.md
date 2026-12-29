@@ -53,7 +53,7 @@ Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
 | `motion` | `true` | `false` apaga el movimiento en toda la aplicación |
 | `ui.size`, `form.size` | `'md'` | Tamaño por defecto |
 | `ui.button` | `{ variant: 'solid', color: 'primary' }` | Aspecto por defecto del botón |
-| `link` | `'a'` | Con qué se pinta lo que tiene `href`. Con el `Link` de Inertia, navega sin recargar |
+| `link` | `'a'` | Con qué se pinta lo que tiene `href`. Con el `Link` de Inertia, navega sin recargar. En un componente propio, `useLinkTag()` da la etiqueta que toca para cada dirección |
 | `currentUrl`, `cookies` | — | Con SSR, para que la barra y el tema lleguen pintados: [KoreShell](shell/shell.md#con-ssr) |
 | `datatable` | `{ perPage: 25, responsive: 'scroll', … }` | [Tabla de datos](data/datatable.md) |
 | `chart` | `{ height: '16rem', timezone: 'UTC', … }` | [Gráficos](chart/chart.md) |

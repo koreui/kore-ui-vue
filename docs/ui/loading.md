@@ -16,6 +16,8 @@
 | `blur` | `boolean` | `false` | Desenfoca lo que cubre |
 | `announce` | `boolean` | `true` | `false` si otra cosa ya anuncia la espera |
 
+Para poner solo el giro, dentro de un botón propio por ejemplo, está `<KoreSpinner class="size-4" />`. No anuncia nada.
+
 ## Página entera
 
 Pon `<KorePageLoading />` una vez en el layout:
