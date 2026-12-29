@@ -68,7 +68,7 @@ export const escapeHtml = (text: string): string =>
     text.replace(/[&<>"\u00a0]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? '&nbsp;');
 
 /** Un trozo de HTML que es solo texto: conserva sus entidades y escapa lo demás. */
-const safeText = (raw: string): string =>
+export const safeText = (raw: string): string =>
     raw.replace(/&(?!#\d+;|#x[\da-f]+;|[a-z][a-z\d]*;)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replaceAll('\u00a0', '&nbsp;');
 
 /** El navegador se salta estos caracteres al leer una dirección, así que `java\nscript:` se ejecuta. */
@@ -174,15 +174,32 @@ interface Open {
     lifted?: boolean;
 }
 
+/** Un párrafo que en Word era un elemento de lista. */
+interface WordItem {
+    level: number;
+    ordered: boolean | null;
+}
+
 export interface RichOptions {
     /** Los formatos que se admiten. Sin él, todos. */
     formats?: readonly KoreRichFormat[];
+    /** El área del editor. Los estilos que haya los pone el navegador al unir bloques, no son formato. */
+    own?: boolean;
+    /** Lo que llega del portapapeles: un trozo de otra página, con las manías de Word y Google Docs. */
+    pasted?: boolean;
 }
 
 /** Más anidado que esto no lo ha escrito una persona, y agotaría la pila del servidor. */
 const MAX_DEPTH = 60;
 
-export function parseRichText(html: string, { formats }: RichOptions = {}): RichNode[] {
+/** Lo que se copia al reabrir formatos en cada bloque. Sin tope, un enlace enorme alrededor de mil párrafos son gigas. */
+const MAX_COPIED = 200_000;
+
+export function parseRichText(source: string, { formats, own, pasted }: RichOptions = {}): RichNode[] {
+    const html = pasted ? (/<!--StartFragment-->([\s\S]*)<!--EndFragment-->/.exec(source)?.[1] ?? source) : source;
+    const wordItems = new Map<RichNode, WordItem>();
+    let bullet: WordItem | undefined;
+    let copied = 0;
     const root: RichElement = { tag: '', attrs: {}, children: [] };
     const stack: Open[] = [{ source: '', nodes: [root], kind: 'block' }];
     const allows = (format: KoreRichFormat): boolean => !formats || formats.includes(format);
@@ -205,7 +222,11 @@ export function parseRichText(html: string, { formats }: RichOptions = {}): Rich
     }
 
     const reopen = (opened: Open[]): void =>
-        opened.forEach((o) => push(o.source, o.nodes.map((n) => element(n.tag, n.attrs)), o.kind, true));
+        opened.forEach((o) => {
+            copied += o.nodes.reduce((sum, n) => sum + (n.attrs.href?.length ?? 0), 0);
+            const nodes = copied > MAX_COPIED ? o.nodes.filter((n) => n.tag !== 'a') : o.nodes;
+            push(o.source, nodes.map((n) => element(n.tag, n.attrs)), o.kind, true);
+        });
 
     /** Cierra la entrada `index` y lo que tenga dentro. */
     function closeAt(index: number): void {
@@ -247,7 +268,10 @@ export function parseRichText(html: string, { formats }: RichOptions = {}): Rich
     }
 
     function addText(raw: string): void {
-        if (stack.some((o) => o.kind === 'dropped')) return;
+        if (stack.some((o) => o.kind === 'dropped')) {
+            if (bullet?.ordered === null && raw.trim()) bullet.ordered = /^[\da-z]{1,4}[.)]/i.test(raw.trim());
+            return;
+        }
         if (block().tag === 'pre') {
             parent().children.push(safeText(raw));
             return;
@@ -264,7 +288,7 @@ export function parseRichText(html: string, { formats }: RichOptions = {}): Rich
 
         if (tag === 'br' || tag === 'hr') {
             if (inPre) parent().children.push('\n');
-            else if (tag === 'br') {
+            else if (tag === 'br' && attrs.class !== 'Apple-interchange-newline') {
                 ensureText();
                 parent().children.push(element('br'));
             }
@@ -312,11 +336,20 @@ export function parseRichText(html: string, { formats }: RichOptions = {}): Rich
                 } else openBlock('p', name, alignment(attrs));
                 return;
             }
-            openBlock(tag, name, ALIGNABLE.has(tag) || tag === 'blockquote' ? alignment(attrs) : {});
+            const start = tag === 'ol' && /^\d{1,9}$/.test(attrs.start ?? '') ? Number(attrs.start) : 1;
+            openBlock(tag, name, start !== 1 ? { start: String(start) } : ALIGNABLE.has(tag) || tag === 'blockquote' ? alignment(attrs) : {});
+            const level = pasted && tag === 'p' ? /mso-list:\s*l\d+\s+level(\d)/i.exec(attrs.style ?? '')?.[1] : undefined;
+            if (level) wordItems.set(block(), { level: Number(level), ordered: null });
             return;
         }
 
-        const style = styleFormats(attrs.style ?? '');
+        // El número o el punto de una lista de Word, escrito como texto.
+        if (pasted && /mso-list:\s*ignore/i.test(attrs.style ?? '')) {
+            bullet = wordItems.get(block());
+            stack.push({ source: name, nodes: [], kind: 'dropped' });
+            return;
+        }
+        const style = styleFormats(own ? '' : (attrs.style ?? ''));
         const wanted: RichElement[] = [];
         const add = (inline: string, attributes: Record<string, string> = {}): void => {
             if (allows(FORMAT_OF[inline]!) && !inside(inline) && !wanted.some((n) => n.tag === inline)) wanted.push(element(inline, attributes));
@@ -374,8 +407,12 @@ export function parseRichText(html: string, { formats }: RichOptions = {}): Rich
                 const found = end.exec(html);
                 if (!found) break;
                 i = readTag(html, found.index)?.end ?? html.length;
-            } else if (DROPPED.has(tag.name) && !stack.some((o) => o.kind === 'dropped')) stack.push({ source: tag.name, nodes: [], kind: 'dropped' });
-            else if (stack.length < MAX_DEPTH && !stack.some((o) => o.kind === 'dropped')) open(tag.name, tag.attrs);
+            } else if (stack.length < MAX_DEPTH || DROPPED.has(tag.name)) {
+                const dropped = stack.find((o) => o.kind === 'dropped');
+                if (!dropped && !DROPPED.has(tag.name)) open(tag.name, tag.attrs);
+                // Otra igual dentro: que su cierre no termine la de fuera.
+                else if (!dropped || (dropped.source === tag.name && stack.length < MAX_DEPTH)) stack.push({ source: tag.name, nodes: [], kind: 'dropped' });
+            }
         } else if (/^<[!?/]/.test(html.slice(lt, lt + 2))) {
             const end = html.indexOf('>', lt);
             if (end === -1) break;
@@ -386,7 +423,43 @@ export function parseRichText(html: string, { formats }: RichOptions = {}): Rich
         }
     }
 
-    return tidyRichText(root.children);
+    const edges = pasted && root.children.length === 1 && isElement(root.children[0]) && root.children[0].tag === 'p' ? richTextOf(root.children) : '';
+    const lists = allows('ul') && allows('ol') && wordItems.size > 0;
+    const result = tidyRichText(lists ? wordLists(root.children, wordItems) : root.children);
+    // «dos » pegado delante de «tres»: sin el espacio se juntarían las palabras.
+    if (edges && !edges.trim()) return [element('p', {}), ...result].slice(0, 1).map((p) => ({ ...(p as RichElement), children: [' '] }));
+    const only = result[0];
+    if (result.length === 1 && isElement(only) && only.tag === 'p') {
+        if (edges.startsWith(' ')) only.children.unshift(' ');
+        if (edges.endsWith(' ')) only.children.push(' ');
+    }
+    return result;
+}
+
+/** Los párrafos con un punto delante que escribe Word, como listas de verdad. */
+function wordLists(nodes: readonly RichNode[], items: ReadonlyMap<RichNode, WordItem>): RichNode[] {
+    const out: RichNode[] = [];
+    /** La lista abierta en cada nivel. */
+    const open: RichElement[] = [];
+    for (const node of nodes) {
+        const item = items.get(node);
+        if (!item || !isElement(node)) {
+            open.length = 0;
+            out.push(node);
+            continue;
+        }
+        const tag = item.ordered ? 'ol' : 'ul';
+        const depth = Math.min(item.level, open.length + 1);
+        open.length = Math.min(open.length, depth);
+        if (open.length === depth && open[depth - 1]!.tag !== tag) open.length--;
+        if (open.length < depth) {
+            const list: RichElement = { tag, attrs: {}, children: [] };
+            (depth === 1 ? out : (open[depth - 2]!.children.at(-1) as RichElement).children).push(list);
+            open.push(list);
+        }
+        open[depth - 1]!.children.push({ ...node, tag: 'li' });
+    }
+    return out;
 }
 
 // ── Orden ───────────────────────────────────────────────────────────────────
@@ -401,21 +474,34 @@ export const tidyRichText = (nodes: RichNode[]): RichNode[] => tidy({ tag: '', a
 /** Quita lo vacío y junta lo que el navegador ha partido, para que el mismo texto dé siempre el mismo HTML. */
 function tidy(node: RichElement): RichElement {
     const merged: RichNode[] = [];
+    // Los textos seguidos se juntan de una vez: de uno en uno, con miles sería muy lento.
+    let texts: string[] = [];
+    const flush = (): void => {
+        if (texts.length) merged.push(texts.join(''));
+        texts = [];
+    };
     for (const child of node.children) {
-        const last = merged.at(-1);
-        if (typeof child === 'string' && typeof last === 'string') {
-            merged[merged.length - 1] = last.endsWith(' ') && node.tag !== 'pre' ? last + child.replace(/^ /, '') : last + child;
+        if (typeof child === 'string') {
+            const text = texts.at(-1)?.endsWith(' ') && node.tag !== 'pre' ? child.replace(/^ /, '') : child;
+            if (text) texts.push(text);
+            continue;
         }
-        else if (isElement(last) && isElement(child) && (sameInline(last, child) || (last.tag === 'blockquote' && child.tag === 'blockquote'))) {
+        flush();
+        const last = merged.at(-1);
+        if (isElement(last) && isElement(child) && (sameInline(last, child) || (last.tag === 'blockquote' && child.tag === 'blockquote'))) {
             for (const inner of child.children) last.children.push(inner);
-        } else if (child) merged.push(child);
+        } else merged.push(child);
     }
+    flush();
     const children = merged
         .map((child) => (isElement(child) ? tidy(child) : child))
         .filter((child) => !isElement(child) || child.children.length > 0 || ['br', 'img', 'li'].includes(child.tag));
 
     if (node.tag === 'pre') {
-        const code = children.join('').replace(/\n+$/, '');
+        let code = children.join('');
+        let end = code.length;
+        while (code[end - 1] === '\n') end--;
+        code = code.slice(0, end);
         return { ...node, children: code ? [code] : [] };
     }
     if (LEAF.has(node.tag) || node.tag === 'li') return { ...node, ...tidyLines(node, children) };
@@ -466,6 +552,25 @@ export function renderRichText(nodes: readonly RichNode[]): string {
 /** El texto sin formato, sin saltos entre bloques: lo que cuenta un límite de caracteres. */
 export const richTextOf = (nodes: readonly RichNode[]): string =>
     nodes.map((n) => (typeof n === 'string' ? decodeEntities(n) : richTextOf(n.children))).join('');
+
+/** Los primeros `room` caracteres, con su formato y sin partir un emoji. */
+export function cutRichText(nodes: readonly RichNode[], room: number): RichNode[] {
+    let left = room;
+    const cut = (list: readonly RichNode[]): RichNode[] =>
+        list.flatMap((node): RichNode[] => {
+            if (left <= 0) return [];
+            if (isElement(node)) return [{ ...node, children: cut(node.children) }];
+            const text = decodeEntities(node);
+            const kept = text.length <= left ? text : text.slice(0, characterStart(text, left));
+            left = kept === text ? left - text.length : 0;
+            return [escapeHtml(kept)];
+        });
+    return tidyRichText(cut(nodes));
+}
+
+/** El principio del carácter que ocupa la posición `at`: un emoji o una letra con tilde son varias. */
+export const characterStart = (text: string, at: number): number =>
+    at >= text.length ? text.length : (new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text).containing(at)?.index ?? at);
 
 /** Sin texto ni imágenes: una lista vacía o una línea en blanco no son contenido. */
 export const isRichTextEmpty = (nodes: readonly RichNode[]): boolean =>

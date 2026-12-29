@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { htmlToMarkdown, markdownToHtml, sanitizeHtml } from '../src';
-import { autoformat, breakBlock, editRichText, END, eraseBlock, indentList, insertBlocks, outdentList, START, toggleBlock, toggleInline, toggleList, toggleQuote, withoutMarkers, type RichOperation } from '../src/utils/rich-edit';
-import { parseRichText, renderRichText } from '../src/utils/rich-text';
+import { autoformat, breakBlock, deleteSelected, editRichText, END, eraseBlock, indentList, inOrder, insertAt, insertBlocks, linkSelected, outdentList, PLACES, splitBlock, START, toggleBlock, toggleInline, toggleList, toggleQuote, withoutMarkers, type RichOperation } from '../src/utils/rich-edit';
+import { cutRichText, parseRichText, renderRichText, richTextOf } from '../src/utils/rich-text';
 
 describe('sanitizeHtml', () => {
     it.each([
@@ -49,6 +49,35 @@ describe('sanitizeHtml', () => {
         for (const trozo of ['[', '![', '**a', '> ', '- ', '`a``']) markdownToHtml(trozo.repeat(20_000));
         expect(performance.now() - inicio).toBeLessThan(8000);
     });
+
+    it.each<[string, () => unknown]>([
+        ['saltos en una lista', () => markdownToHtml(`- - - - - - - a${'\n'.repeat(50_000)}  b`)],
+        ['espacios en un enlace', () => markdownToHtml(`[a](${' '.repeat(50_000)}x y`)],
+        ['código en línea largo', () => markdownToHtml(`\` ${'a'.repeat(100_000)}\``)],
+        ['apertura de código larga', () => markdownToHtml(`\`\`\`${' '.repeat(100_000)}a b`)],
+        ['saltos en un <pre>', () => sanitizeHtml(`<pre>${'\n'.repeat(100_000)}x</pre>`)],
+        ['«<» sueltos', () => sanitizeHtml('<'.repeat(100_000))],
+    ])('tarda poco: %s', (_, leer) => {
+        const inicio = performance.now();
+        leer();
+        expect(performance.now() - inicio).toBeLessThan(1000);
+    });
+
+    it('un enlace enorme sobre muchos bloques no multiplica la salida', () => {
+        const html = `<a href="https://x.test/${'a'.repeat(25_000)}">${'<p>x'.repeat(6_000)}`;
+        expect(sanitizeHtml(html).length).toBeLessThan(html.length * 10);
+    });
+
+    it('conserva el número por el que empieza una lista', () => {
+        expect(sanitizeHtml('<ol start="3" type="a"><li>a</li></ol>')).toBe('<ol start="3"><li>a</li></ol>');
+        expect(sanitizeHtml('<ol start="x"><li>a</li></ol>')).toBe('<ol><li>a</li></ol>');
+    });
+
+    it('recorta por caracteres completos y conserva el formato y las líneas', () => {
+        const cortar = (html: string, n: number) => cutRichText(parseRichText(html), n);
+        expect(richTextOf(cortar('<p>ab👨‍👩‍👧</p>', 4))).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/);
+        expect(renderRichText(cortar('<p><strong>uno</strong></p><p>dos</p>', 5))).toMatch(/^<p><strong>uno<\/strong><\/p><p>d/);
+    });
 });
 
 describe('markdown', () => {
@@ -69,6 +98,25 @@ describe('markdown', () => {
             const html = `<p>${texto}</p>`;
             expect(markdownToHtml(htmlToMarkdown(html))).toBe(html);
         }
+    });
+
+    it('acentos graves sin pareja o escapados son texto', () => {
+        for (const texto of ['\\```', 'usa \\`` y ya ``', '`', '`` a `']) expect(markdownToHtml(texto)).toMatch(/^<p>.*`.*<\/p>$/);
+    });
+
+    it.each([
+        ['código dentro de una lista', '1. paso\n\n   ```\n   if a:\n       b\n   ```\n2. dos'],
+        ['tabuladores en el código', '```\n\tx\n```'],
+        ['lista que no empieza en 1', '3. tres\n4. cuatro'],
+    ])('no cambia %s', (_, md) => expect(htmlToMarkdown(markdownToHtml(md))).toBe(md));
+
+    it('lee autoenlaces y entidades', () => {
+        expect(markdownToHtml('<https://x.test> &copy;')).toBe('<p><a href="https://x.test">https://x.test</a> &copy;</p>');
+    });
+
+    it('la negrita que acaba en puntuación pegada a una letra se escribe como la lee CommonMark', () => {
+        expect(htmlToMarkdown('<p><strong>Nota:</strong>texto</p>')).toBe('**Nota**:texto');
+        expect(htmlToMarkdown('<p><strong>Nota:</strong> texto</p>')).toBe('**Nota:** texto');
     });
 
     it('el HTML escrito en markdown es texto, y un enlace peligroso no se enlaza', () => {
@@ -101,6 +149,12 @@ describe('operaciones', () => {
         ['Intro en un elemento vacío sale de la lista', '<ul><li>a</li><li>|</li></ul>', breakBlock, '<ul><li>a</li></ul><p>|</p>'],
         ['borrar al principio de un título', '<h2>|a</h2>', eraseBlock, '<p>|a</p>'],
         ['pegar en medio de un párrafo', '<p>a|c</p>', insertBlocks([{ tag: 'p', attrs: {}, children: ['b'] }]), '<p>ab|c</p>'],
+        ['Intro con texto elegido parte el párrafo', '<p>uno [dos] tres</p>', inOrder(deleteSelected, splitBlock), '<p>uno</p><p>| tres</p>'],
+        ['borrar de un párrafo a un título', '<p>uno [dos</p><h2>Ti]tulo</h2>', deleteSelected, '<p>uno |tulo</p>'],
+        ['pegar una palabra con sus espacios', '<p>uno|dos</p>', insertBlocks(parseRichText(' y ', { pasted: true })), '<p>uno y |dos</p>'],
+        ['pegar texto dentro de un enlace', '<p><a href="/x">tres|ca</a></p>', insertBlocks(parseRichText('Y', { pasted: true })), '<p><a href="/x">tresY|ca</a></p>'],
+        ['enlazar a partir de medio enlace', '<p><a href="/x">un[o</a> dos]</p>', linkSelected('/y'), '<p><a href="/x">un</a><a href="/y">[o dos]</a></p>'],
+        ['negrita de un título a un párrafo', '<h2>[T</h2><p>a]</p>', toggleInline('strong'), '<h2>[T</h2><p><strong>a]</strong></p>'],
         ['«- » al empezar', '<p>- |</p>', autoformat(() => true), '<ul><li>|</li></ul>'],
         ['«- » si no se admiten listas', '<p>- |</p>', autoformat(() => false), null],
     ])('%s', (_, antes, operacion, despues) => {
@@ -108,5 +162,10 @@ describe('operaciones', () => {
         const sinMarcas = (h: string | null) => h && withoutMarkers(h).replace(/[[\]|]/g, '');
         expect(sinMarcas(real)).toBe(sinMarcas(despues));
         if (real) expect(real).toMatch(/\||\[.*\]/s);
+    });
+
+    it('una imagen va a su sitio guardado y la selección se queda donde está', () => {
+        const nodos = editRichText(parseRichText(`<p>uno${PLACES[0]}</p><p>[dos]</p>`.replace('[', START).replace(']', END)), insertAt(PLACES[0]!, [{ tag: 'img', attrs: { src: '/a.png', alt: '' }, children: [] }]));
+        expect(renderRichText(nodos!)).toMatch(new RegExp(`^<p>uno<img[^>]*>${PLACES[0]}?</p><p>${START}dos${END}</p>$`));
     });
 });

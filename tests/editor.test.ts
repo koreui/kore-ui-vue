@@ -81,6 +81,20 @@ describe('v-model', () => {
         await escribir('<h2>a <b>b</b> <i>c</i></h2>');
         expect(valor.value).toBe('<p>a <strong>b</strong> c</p>');
     });
+
+    it('una lista de formats nueva en cada pintado, con lo mismo, no borra el historial', async () => {
+        const valor = ref('');
+        const w = mount(
+            defineComponent(() => () => h(KoreEditor as any, { label: 'C', formats: ['bold'], toolbar: ['undo'], modelValue: valor.value, 'onUpdate:modelValue': (v: string) => (valor.value = v) })),
+            { attachTo: document.body, global: { plugins: [createKoreUi()] } },
+        );
+        const area = w.get<HTMLElement>('[role="textbox"]');
+        area.element.innerHTML = '<p>a</p>';
+        await area.trigger('input');
+        await fin();
+        expect(valor.value).toBe('<p>a</p>');
+        expect(w.get<HTMLButtonElement>('[data-tool="undo"]').element.disabled).toBe(false);
+    });
 });
 
 describe('barra', () => {
@@ -158,6 +172,33 @@ describe('imágenes', () => {
         expect(w.get('[role="alert"]').text()).toBe('Disco lleno');
         expect(failed).toHaveBeenCalledTimes(3);
         expect(valor.value).toBe('<p>a</p>');
+    });
+
+    it('las que llegan mientras sube otra esperan su turno y quedan en orden', async () => {
+        const listas: ((url: string) => void)[] = [];
+        const upload = vi.fn(() => new Promise<string>((r) => listas.push(r)));
+        const { w, valor } = montar('<p>a</p>', { upload });
+        await elegir(w, png('uno.png'));
+        await elegir(w, png('dos.png'));
+        expect(upload).toHaveBeenCalledTimes(1);
+        listas[0]!('/1.png');
+        await fin();
+        expect(upload).toHaveBeenCalledTimes(2);
+        listas[1]!('/2.png');
+        await fin();
+        expect(valor.value).toMatch(/^<p>a<img src="\/1\.png" alt="uno"[^>]*><img src="\/2\.png" alt="dos"[^>]*><\/p>$/);
+    });
+
+    it('si el campo se bloquea a mitad, avisa de cada imagen que no va a ponerse', async () => {
+        const failed = vi.fn();
+        const solo = ref(false);
+        const w = mount(defineComponent(() => () => h(KoreEditor as any, { label: 'C', readonly: solo.value, upload: () => new Promise(() => {}), onFailed: failed })), {
+            attachTo: document.body, global: { plugins: [createKoreUi()] },
+        });
+        await elegir(w as never, png('uno.png'), png('dos.png'));
+        solo.value = true;
+        await fin();
+        expect(failed.mock.calls.map(([f]) => f.name)).toEqual(['uno.png', 'dos.png']);
     });
 
     it('cancelar o desmontar corta la subida', async () => {

@@ -7,10 +7,13 @@
  */
 import { onBeforeUnmount, onMounted, reactive, ref, type Ref } from 'vue';
 import {
-    alignBlock, autoformat, breakBlock, clearFormats, editRichText, END, eraseBlock, indentList, insertBlocks, outdentList, setBlock, START, toggleBlock,
-    toggleInline, toggleList, toggleQuote, withoutMarkers, type RichOperation,
+    alignBlock, append, autoformat, breakBlock, clearFormats, deleteSelected, editRichText, END, eraseBlock, firstOf, indentList, inOrder, insertAt,
+    insertBlocks, linkSelected, outdentList, PLACES, plainIfEmpty, setBlock, splitBlock, START, toggleBlock, toggleInline, toggleList, toggleQuote,
+    typeMarked, typeText, withoutMarkers, type RichOperation,
 } from '../utils/rich-edit';
-import { ALIGN_CLASS, BLOCK, escapeHtml, parseRichText, renderRichText, richTextOf, safeUrl, type KoreRichFormat, type RichAlign, type RichNode } from '../utils/rich-text';
+import {
+    ALIGN_CLASS, BLOCK, characterStart, cutRichText, escapeHtml, parseRichText, renderRichText, richTextOf, safeUrl, type KoreRichFormat, type RichAlign, type RichElement, type RichNode,
+} from '../utils/rich-text';
 
 const FLAGS = ['bold', 'italic', 'underline', 'strike', 'code', 'h2', 'h3', 'ul', 'ol', 'quote', 'pre', 'link', 'left', 'center', 'right', 'justify'] as const;
 export type RichFlag = (typeof FLAGS)[number];
@@ -22,12 +25,17 @@ interface Snapshot {
     at: number;
 }
 
+/** La selección y los sitios guardados, dentro del texto. */
+const MARK = /[\ufdd0-\ufde1]/;
+
 const TYPING_PAUSE = 700;
 const MAX_HISTORY = 100;
 
 /** `ejemplo.com` es una página y `ana@ejemplo.com` un correo, aunque no lleven esquema. */
 export function normalizeUrl(typed: string): string | null {
     const url = typed.trim();
+    // Un servidor de pruebas o de la red de casa.
+    if (/^(?:localhost|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?(?:[/?#]\S*)?$/i.test(url)) return safeUrl(`http://${url}`);
     if (/^[^\s@/:]+@[^\s@/]+\.[^\s@/]+$/.test(url)) return `mailto:${url}`;
     const guessed = /^(?:[a-z][a-z\d+.-]*:(?!\d)|[/#?.])/i.test(url) || !/^[^\s/]+\.[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i.test(url) ? url : `https://${url}`;
     return /\s/.test(guessed) ? null : safeUrl(guessed);
@@ -51,8 +59,12 @@ export function useRichEditor(settings: {
     let composing = false;
     /** Safari avisa con `beforeinput` también de los comandos que lanza este código. */
     let commanding = false;
-    /** Una dirección pegada o el nombre de un botón, mientras el foco está en otro sitio. */
+    /** La selección, mientras el foco está en el panel del enlace o en el selector de archivos. */
     let saved: Range | null = null;
+    /** Dónde irá cada imagen que se está subiendo. `null` si ese sitio ya no existe. */
+    const places = new Map<string, Range | null>();
+    /** Se ha pulsado el botón de código sin nada elegido: lo siguiente que se escriba lo será. */
+    let pendingCode: Range | null = null;
 
     const el = (): HTMLElement => settings.root.value!;
 
@@ -72,11 +84,22 @@ export function useRichEditor(settings: {
         current?.addRange(range);
     }
 
+    const isSame = (a: Range, b: Range): boolean =>
+        a.startContainer === b.startContainer && a.startOffset === b.startOffset && a.endContainer === b.endContainer && a.endOffset === b.endOffset;
+
+    /** El área es de derecha a izquierda, y ahí lo normal es alinear a la derecha. */
+    const naturalAlign = (): RichAlign => (getComputedStyle(el()).direction === 'rtl' ? 'right' : 'left');
+
+    const blockAt = (node: Node): Element | null => (node instanceof Element ? node : node.parentElement)?.closest('p, h2, h3, li, pre') ?? null;
+    const crossesBlocks = (range = selection()): boolean => !!range && !range.collapsed && blockAt(range.startContainer) !== blockAt(range.endContainer);
+
     const hasFocus = (): boolean => document.activeElement === settings.root.value;
 
     function focus(): void {
+        // Con el foco ya en el texto manda lo que haya elegido ahí: `selectionchange` puede no haber llegado aún.
+        const back = hasFocus() ? null : saved;
         if (!hasFocus()) el().focus({ preventScroll: true });
-        if (saved) select(saved);
+        if (back) select(back);
         else if (!selection()) caretAtEnd();
         saved = null;
     }
@@ -92,24 +115,47 @@ export function useRichEditor(settings: {
         select(range);
     }
 
-    /** El HTML del área, con la selección metida como dos caracteres. No toca el DOM. */
+    /** Con «seleccionar todo», Firefox da los bloques enteros. Se baja hasta dentro del primero y del último. */
+    function inBlock(node: Node, offset: number, atEnd: boolean): [Node, number] {
+        for (;;) {
+            const child = node.childNodes[atEnd ? offset - 1 : offset];
+            if (!(child instanceof HTMLElement) || !BLOCK.has(child.tagName.toLowerCase())) return [node, offset];
+            node = child;
+            offset = atEnd ? child.childNodes.length : 0;
+        }
+    }
+
+    /** El HTML del área, con la selección y los sitios guardados metidos como caracteres. No toca el DOM. */
     function markedHtml(range = selection()): string {
         const root = el();
-        if (!range) return root.innerHTML;
+        const points: { node: Node; offset: number; mark: string }[] = [];
+        for (const [mark, place] of places) if (place && root.contains(place.startContainer)) points.push({ node: place.startContainer, offset: place.startOffset, mark });
+        if (range) {
+            const [endNode, endOffset] = range.collapsed ? [range.endContainer, range.endOffset] : inBlock(range.endContainer, range.endOffset, true);
+            const [startNode, startOffset] = range.collapsed ? [endNode, endOffset] : inBlock(range.startContainer, range.startOffset, false);
+            points.push({ node: endNode, offset: endOffset, mark: END }, { node: startNode, offset: startOffset, mark: START });
+        }
+        if (!points.length) return root.innerHTML;
+
         const copy = root.cloneNode(true) as HTMLElement;
         const twin = (node: Node): Node => {
             const path: number[] = [];
             for (let n = node; n !== root; n = n.parentNode!) path.push([...n.parentNode!.childNodes].indexOf(n as ChildNode));
             return path.reduceRight<Node>((n, i) => n.childNodes[i]!, copy);
         };
-        const put = (node: Node, offset: number, mark: string): void => {
+        const at = ({ node, offset }: { node: Node; offset: number }): Range => {
+            const spot = document.createRange();
+            spot.setStart(node, offset);
+            return spot;
+        };
+        // Del último al primero: cada marca correría la posición de las que van detrás.
+        // En el mismo punto quedan en el orden inicio, fin y sitio guardado.
+        const order = points.map((point, i) => ({ ...point, i, copy: twin(point.node), spot: at(point) }));
+        order.sort((x, y) => y.spot.compareBoundaryPoints(Range.START_TO_START, x.spot) || x.i - y.i);
+        for (const { copy: node, offset, mark } of order) {
             if (node instanceof Text) node.insertData(offset, mark);
             else node.insertBefore(document.createTextNode(mark), node.childNodes[offset] ?? null);
-        };
-        const [start, end] = [twin(range.startContainer), twin(range.endContainer)];
-        // El final primero: poner el inicio correría su posición.
-        put(end, range.endOffset, END);
-        put(start, range.startOffset, START);
+        }
         return copy.innerHTML;
     }
 
@@ -117,24 +163,32 @@ export function useRichEditor(settings: {
     function paint(html: string, withSelection = true): void {
         const root = el();
         root.innerHTML = html;
-        const points: Partial<Record<string, [Text, number]>> = {};
+        const points = new Map<string, [Text, number]>();
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         for (let text = walker.nextNode() as Text | null; text; text = walker.nextNode() as Text | null) {
-            for (const mark of [START, END]) {
-                const at = text.data.indexOf(mark);
-                if (at === -1) continue;
+            for (let at = text.data.search(MARK); at !== -1; at = text.data.search(MARK)) {
+                points.set(text.data[at]!, [text, at]);
                 text.deleteData(at, 1);
-                points[mark] = [text, at];
             }
         }
         root.querySelectorAll<HTMLElement>('p, h2, h3, li, pre').forEach(fill);
-        const start = points[START];
-        const end = points[END];
-        if (!withSelection || !start || !end) return;
-        const range = document.createRange();
-        range.setStart(...start);
-        range.setEnd(...end);
-        select(range);
+        for (const mark of places.keys()) {
+            const point = points.get(mark);
+            const place = point ? document.createRange() : null;
+            place?.setStart(...point!);
+            places.set(mark, place);
+        }
+        const start = points.get(START);
+        const end = points.get(END);
+        const range = start && end ? document.createRange() : null;
+        range?.setStart(...start!);
+        range?.setEnd(...end!);
+        // En un texto vacío, Firefox escribe en el siguiente que encuentra. Los rangos se corrigen solos.
+        for (const [text] of points.values()) if (!text.data) text.remove();
+        if (!range) return;
+        // Elegir algo en Safari trae el foco, y la persona puede estar escribiendo en otro campo.
+        if (withSelection) select(range);
+        else saved = range;
     }
 
     /** Un bloque vacío mide cero y el cursor no se ve: necesita un `<br>`. Igual tras un salto al final. */
@@ -152,7 +206,7 @@ export function useRichEditor(settings: {
     const toEditable = (nodes: readonly RichNode[]): string =>
         renderRichText(nodes).replaceAll('<pre><code>', '<pre>\n').replaceAll('</code></pre>', '</pre>') || '<p></p>';
 
-    const read = (html = el().innerHTML): RichNode[] => parseRichText(html, options());
+    const read = (html = el().innerHTML): RichNode[] => parseRichText(html, { ...options(), own: true });
 
     // ── Historial ───────────────────────────────────────────────────────────
 
@@ -161,8 +215,8 @@ export function useRichEditor(settings: {
         canRedo.value = position < history.length - 1;
     }
 
-    function record(kind: string): void {
-        const html = markedHtml();
+    function record(kind: string, range = selection()): void {
+        const html = markedHtml(range);
         const current = history[position];
         const now = Date.now();
         if (current && withoutMarkers(current.html) === withoutMarkers(html)) {
@@ -195,15 +249,19 @@ export function useRichEditor(settings: {
         readFlags();
     }
 
-    /** Aplica una operación de bloque. `false` si no había nada que hacer. */
-    function edit(operation: RichOperation): boolean {
+    /**
+     * Aplica una operación. `false` si no había nada que hacer. Con `quiet` no trae el foco:
+     * ha pasado algo por su cuenta, como llegar una imagen.
+     */
+    function edit(operation: RichOperation, quiet = false): boolean {
         if (!settings.editable()) return false;
-        focus();
-        record('');
-        const nodes = editRichText(read(markedHtml()), operation);
+        if (!quiet) focus();
+        const range = selection() ?? (quiet ? saved : null);
+        record('', range);
+        const nodes = editRichText(read(markedHtml(range)), operation);
         if (!nodes) return false;
-        paint(toEditable(nodes));
-        record('');
+        paint(toEditable(nodes), !quiet || hasFocus());
+        record('', selection() ?? (quiet ? saved : null));
         changed();
         return true;
     }
@@ -229,7 +287,10 @@ export function useRichEditor(settings: {
         before?.selectNodeContents(el());
         if (range) before!.setEnd(range.endContainer, range.endOffset);
         const offset = before?.toString().length;
-        paint(toEditable(read(html)), false);
+        // Lo que se estuviera componiendo ya no está.
+        composing = false;
+        pendingCode = null;
+        paint(toEditable(parseRichText(html, options())), false);
         saved = null;
         if (offset !== undefined) caretAt(offset);
         history = [];
@@ -274,14 +335,14 @@ export function useRichEditor(settings: {
     function readFlags(): void {
         if (!settings.root.value || !selection()) return;
         const block = closest('p, h2, h3, li, blockquote, div');
-        const align = (Object.keys(ALIGN_CLASS) as RichAlign[]).find((a) => a !== 'left' && block?.classList.contains(ALIGN_CLASS[a])) ?? 'left';
+        const align = (Object.keys(ALIGN_CLASS) as RichAlign[]).find((a) => block?.classList.contains(ALIGN_CLASS[a])) ?? naturalAlign();
         const heading = closest('h2, h3');
         const list = closest('ul, ol')?.tagName;
         Object.assign(flags, {
             // Un título ya es grueso: el navegador diría que siempre está en negrita.
             bold: state('bold') && (!heading || !!closest('b, strong')),
             italic: state('italic'), underline: state('underline') && !closest('a'), strike: state('strikeThrough'),
-            code: !!closest('code'), h2: heading?.tagName === 'H2', h3: heading?.tagName === 'H3',
+            code: !!closest('code') || !!pendingCode, h2: heading?.tagName === 'H2', h3: heading?.tagName === 'H3',
             ul: list === 'UL', ol: list === 'OL', quote: !!closest('blockquote'), pre: !!closest('pre'), link: !!closest('a'),
             left: align === 'left', center: align === 'center', right: align === 'right', justify: align === 'justify',
         } satisfies Record<RichFlag, boolean>);
@@ -317,7 +378,7 @@ export function useRichEditor(settings: {
         // Sin nada elegido, el texto del enlace es lo que se ha escrito.
         if (range?.collapsed) insertHtml(`<a href="${escapeHtml(url)}">${escapeHtml(typed.trim())}</a>`);
         else {
-            native('createLink', url);
+            edit(linkSelected(url));
             selection()?.collapse(false);
         }
         return true;
@@ -329,53 +390,69 @@ export function useRichEditor(settings: {
         selection()?.collapse(false);
     }
 
-    function removeSelected(): void {
-        if (selection()?.collapsed === false) {
-            commanding = true;
-            document.execCommand('delete');
-            commanding = false;
-        }
-    }
-
     /** Un salto dentro del párrafo. */
     function lineBreak(): void {
-        if (!settings.editable()) return;
-        if (closest('pre')) {
-            removeSelected();
-            edit(breakBlock);
-        } else insertHtml('<br>');
+        if (closest('pre')) edit(inOrder(deleteSelected, breakBlock));
+        else insertHtml('<br>');
     }
 
-    /** Mete HTML saneado donde está el cursor. */
+    /** Lo que cabe, contando con que lo elegido ya se ha borrado. */
+    const roomIn = (root: RichElement): number => (settings.maxLength() ?? Infinity) - withoutMarkers(richTextOf(root.children)).length;
+
+    /** Mete HTML saneado en lugar de lo elegido. */
     function insertHtml(html: string): void {
-        if (!settings.editable()) return;
-        focus();
-        const nodes = read(html);
-        const limit = settings.maxLength();
-        record('');
-        removeSelected();
-        if (limit !== undefined) {
-            const room = limit - textLength();
-            const text = richTextOf(nodes);
-            // Lo que no cabe se corta, y para cortarlo tiene que ser texto.
-            if ([...text].length > 0 && text.length > room) return void edit(insertBlocks([{ tag: 'p', attrs: {}, children: [escapeHtml(text.slice(0, Math.max(0, room)))] }]));
-        }
-        edit(insertBlocks(nodes));
+        const nodes = parseRichText(html, { ...options(), pasted: true });
+        edit(inOrder(deleteSelected, (root) => {
+            const room = roomIn(root);
+            return insertBlocks(richTextOf(nodes).length > room ? cutRichText(nodes, room) : nodes)(root);
+        }));
     }
 
-    const insertText = (text: string): void =>
-        insertHtml(
-            text.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split(/\n{2,}/).map((p) => `<p>${p.split('\n').map(escapeHtml).join('<br>')}</p>`).join(''),
-        );
+    function insertText(text: string): void {
+        const plain = text.replace(/\r\n?/g, '\n');
+        focus();
+        if (closest('pre')) {
+            edit(inOrder(deleteSelected, (root) => {
+                const room = roomIn(root);
+                return typeText(plain.length > room ? plain.slice(0, characterStart(plain, Math.max(0, room))) : plain)(root);
+            }));
+            return;
+        }
+        let end = plain.length;
+        while (plain[end - 1] === '\n') end--;
+        insertHtml(plain.slice(0, end).split(/\n{2,}/).map((p) => `<p>${p.split('\n').map(escapeHtml).join('<br>')}</p>`).join(''));
+    }
+
+    // ── Sitios guardados ────────────────────────────────────────────────────
+
+    /** Guarda dónde está el cursor para algo que llegará después. Lo que se escriba mientras tanto no lo mueve. */
+    function keepPlace(): string | null {
+        const mark = PLACES.find((p) => !places.has(p));
+        if (!mark) return null;
+        const place = (selection() ?? saved)?.cloneRange() ?? null;
+        place?.collapse(false);
+        places.set(mark, place);
+        return mark;
+    }
+
+    /** Pone una imagen en un sitio guardado, o donde esté el cursor. No mueve ni el cursor ni el foco. */
+    function insertImage(src: string, alt: string, mark: string | null = null): boolean {
+        const [paragraph] = read(`<p><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"></p>`) as RichElement[];
+        if (!paragraph || !allows('image')) return false;
+        const content = paragraph.children;
+        const spots = mark ? [insertAt(mark, content)] : [];
+        return edit(firstOf(...spots, insertAt(START + END, content), append(content)), true);
+    }
 
     const textLength = (): number => (el().textContent ?? '').length;
 
     const COMMANDS: Record<string, { format: KoreRichFormat | null; run: () => unknown }> = {
-        bold: { format: 'bold', run: () => closest('h2, h3') || native('bold') },
+        // Si lo elegido pasa por un título, el navegador lo pondría en negrita también a él.
+        bold: { format: 'bold', run: () => (crossesBlocks() ? edit(toggleInline('strong')) : closest('h2, h3') || native('bold')) },
         italic: { format: 'italic', run: () => native('italic') },
         underline: { format: 'underline', run: () => native('underline') },
         strike: { format: 'strike', run: () => native('strikeThrough') },
-        code: { format: 'code', run: () => edit(toggleInline('code')) },
+        code: { format: 'code', run: toggleCode },
         h2: { format: 'h2', run: () => edit(toggleBlock('h2')) },
         h3: { format: 'h3', run: () => edit(toggleBlock('h3')) },
         pre: { format: 'pre', run: () => edit(toggleBlock('pre')) },
@@ -383,10 +460,10 @@ export function useRichEditor(settings: {
         ul: { format: 'ul', run: () => edit(toggleList('ul')) },
         ol: { format: 'ol', run: () => edit(toggleList('ol')) },
         quote: { format: 'quote', run: () => edit(toggleQuote) },
-        left: { format: 'align', run: () => edit(alignBlock('left')) },
-        center: { format: 'align', run: () => edit(alignBlock('center')) },
-        right: { format: 'align', run: () => edit(alignBlock('right')) },
-        justify: { format: 'align', run: () => edit(alignBlock('justify')) },
+        left: { format: 'align', run: () => edit(alignBlock('left', naturalAlign())) },
+        center: { format: 'align', run: () => edit(alignBlock('center', naturalAlign())) },
+        right: { format: 'align', run: () => edit(alignBlock('right', naturalAlign())) },
+        justify: { format: 'align', run: () => edit(alignBlock('justify', naturalAlign())) },
         indent: { format: null, run: () => edit(indentList) },
         outdent: { format: null, run: () => edit(outdentList) },
         unlink: { format: 'link', run: unlink },
@@ -394,6 +471,13 @@ export function useRichEditor(settings: {
         undo: { format: null, run: () => travel(-1) },
         redo: { format: null, run: () => travel(1) },
     };
+
+    function toggleCode(): void {
+        const range = selection();
+        if (!range?.collapsed || closest('code')) return void edit(toggleInline('code'));
+        pendingCode = pendingCode ? null : range.cloneRange();
+        readFlags();
+    }
 
     function run(command: string): void {
         const found = COMMANDS[command];
@@ -410,7 +494,9 @@ export function useRichEditor(settings: {
     // ── Eventos del área ────────────────────────────────────────────────────
 
     function onBeforeInput(event: InputEvent): void {
-        if (event.isComposing || commanding) return;
+        if (commanding) return;
+        if (!settings.editable()) return event.preventDefault();
+        if (event.isComposing) return;
         const { inputType: type } = event;
         const own: Record<string, () => unknown> = {
             historyUndo: () => travel(-1),
@@ -423,25 +509,35 @@ export function useRichEditor(settings: {
             own[type]();
             return;
         }
-        const collapsed = selection()?.collapsed ?? true;
+        const range = selection();
+        const collapsed = range?.collapsed ?? true;
+        const act = (operation: RichOperation): void => {
+            if (edit(operation)) event.preventDefault();
+        };
         if (type === 'insertParagraph') {
-            if (!collapsed) {
-                record('');
-                removeSelected();
-            }
-            if (edit(breakBlock) || !collapsed) event.preventDefault();
-            if (!collapsed && !event.defaultPrevented) return;
-        } else if (type === 'insertLineBreak' && closest('pre')) {
+            // En un elemento con una lista dentro, Firefox lleva el cursor a esa lista.
+            const parts = firstOf(breakBlock, splitBlock);
+            act(!collapsed ? inOrder(deleteSelected, parts) : closest('li')?.querySelector('ul, ol') ? parts : breakBlock);
+        } else if (type === 'insertLineBreak' && (closest('pre') || !collapsed)) {
             event.preventDefault();
             lineBreak();
-        } else if (type === 'deleteContentBackward' && collapsed) {
-            if (edit(eraseBlock)) event.preventDefault();
-        } else if (type.startsWith('insertText') && collapsed) {
+        } else if (type === 'deleteContentBackward' && collapsed) act(eraseBlock);
+        else if (type.startsWith('delete') && type !== 'deleteByDrag' && crossesBlocks(range)) act(inOrder(deleteSelected, plainIfEmpty));
+        else if (type.startsWith('insertText')) {
+            const data = event.data ?? '';
             const limit = settings.maxLength();
             // Borrar y moverse siguen valiendo; si no, no habría forma de corregir.
-            if (limit !== undefined && textLength() + (event.data?.length ?? 1) > limit) event.preventDefault();
+            if (limit !== undefined && textLength() - (range?.toString().length ?? 0) + (data.length || 1) > limit) event.preventDefault();
+            else if (data && crossesBlocks(range)) act(inOrder(deleteSelected, typeText(data === ' ' ? '\u00a0' : data)));
+            else if (data && collapsed && pendingCode) {
+                pendingCode = null;
+                act(typeMarked('code', data));
+            }
         }
     }
+
+    /** Al unir bloques, el navegador mete estilos para que cada trozo se siga viendo como antes. */
+    const hasStrayStyles = (): boolean => !!el().querySelector('span, font, [style]');
 
     function onInput(event: Event): void {
         if (composing) return;
@@ -449,9 +545,15 @@ export function useRichEditor(settings: {
         const root = el();
         // Lo soltado trae sus estilos, y al borrarlo todo el navegador deja el texto sin párrafo.
         const loose = [...root.childNodes].some((n) => !(n instanceof HTMLElement && BLOCK.has(n.tagName.toLowerCase()))) || !root.firstChild;
-        if (loose || type === 'insertFromDrop') paint(toEditable(read(markedHtml())), hasFocus());
+        const limit = settings.maxLength();
+        // Una corrección del teclado que no cabe: se deja como estaba.
+        const before = history[position];
+        if (type === 'insertReplacementText' && limit !== undefined && textLength() > limit && before) return paint(before.html);
+        if (loose || type === 'insertFromDrop' || hasStrayStyles()) paint(toEditable(read(markedHtml())), hasFocus());
         if (type === 'insertText' && data) softenSpace(data.length);
-        record(/^(insertText|insertCompositionText|deleteContent)/.test(type) ? type.slice(0, 7) : '');
+        // Arrastrar dentro del texto son dos cambios, quitar y poner, y un solo paso.
+        const kind = /^(deleteByDrag|insertFromDrop)$/.test(type) ? 'drag' : /^(insertText|insertCompositionText|deleteContent)/.test(type) ? type.slice(0, 7) : '';
+        record(kind);
         if (data && /\s$/.test(data) && /^(insertText|insertCompositionText)$/.test(type)) tryAutoformat();
         changed();
     }
@@ -482,16 +584,32 @@ export function useRichEditor(settings: {
         if (/^(#{1,3}|[-*+>]|1[.)])\s$/.test(text)) edit(autoformat((format) => allows(format as KoreRichFormat)));
     }
 
+    /** Una composición no se puede frenar mientras se escribe: lo que sobre se quita al acabar. */
+    function cutComposed(data: string): void {
+        const over = textLength() - (settings.maxLength() ?? Infinity);
+        const range = selection();
+        if (over <= 0 || !range?.collapsed || !(range.startContainer instanceof Text)) return;
+        const { startContainer: text, startOffset: at } = range;
+        const from = characterStart(text.data.slice(0, at), Math.max(0, at - Math.min(over, data.length)));
+        text.deleteData(from, at - from);
+    }
+
     function onCompositionEnd(event: CompositionEvent): void {
         composing = false;
+        cutComposed(event.data);
+        if (hasStrayStyles()) paint(toEditable(read(markedHtml())), hasFocus());
         record('insertT');
         if (/\s$/.test(event.data)) tryAutoformat();
         changed();
     }
 
-    /** Un área vacía no tiene dónde escribir: sin párrafo, cada navegador inventa el suyo. */
     const onSelectionChange = (): void => {
-        if (!composing && hasFocus()) readFlags();
+        if (!hasFocus()) return;
+        const now = selection();
+        // Ha vuelto al texto por su cuenta: lo guardado ya no es donde está.
+        if (saved && now && !isSame(saved, now)) saved = null;
+        if (pendingCode && now && !isSame(pendingCode, now)) pendingCode = null;
+        if (!composing) readFlags();
     };
 
     onMounted(() => {
@@ -503,7 +621,8 @@ export function useRichEditor(settings: {
     onBeforeUnmount(() => document.removeEventListener('selectionchange', onSelectionChange));
 
     return {
-        flags, canUndo, canRedo, allows, load, read, run, focus, lineBreak, setLink, insertHtml, insertText, normalizeUrl,
+        flags, canUndo, canRedo, allows, load, read, run, focus, lineBreak, setLink, insertHtml, insertText, insertImage, keepPlace, normalizeUrl,
+        dropPlace: (mark: string): void => void places.delete(mark),
         /** El enlace en el que está el cursor. */
         currentLink: (): string => closest('a')?.getAttribute('href') ?? '',
         isIn: (selector: string): boolean => !!closest(selector),

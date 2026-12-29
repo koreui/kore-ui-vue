@@ -6,13 +6,19 @@
  * párrafos dentro, y cada motor parte un `<pre>` a su manera. Aquí se trabaja sobre el árbol
  * ya saneado, igual en todos.
  *
- * La selección va dentro del texto, como dos caracteres de uso privado.
+ * La selección va dentro del texto, como dos caracteres que no existen en Unicode.
  */
-import { ALIGN_CLASS, BLOCK, INLINE, LEAF, decodeEntities, isElement, tidyRichText, type RichAlign, type RichElement, type RichNode } from './rich-text';
+import { ALIGN_CLASS, BLOCK, INLINE, LEAF, decodeEntities, escapeHtml, isElement, tidyRichText, type RichAlign, type RichElement, type RichNode } from './rich-text';
 
-export const START = '\ue000';
-export const END = '\ue001';
-const MARKERS = /[\ue000\ue001]/g;
+/** No son caracteres: nadie los escribe, y las fuentes de iconos no los usan. */
+export const START = '\ufdd0';
+export const END = '\ufdd1';
+/** Los sitios que se guardan aparte: dónde irá una imagen que se está subiendo. */
+export const PLACES = Array.from({ length: 16 }, (_, i) => String.fromCharCode(0xfdd2 + i));
+/** El cursor suelto. */
+const CARET = START + END;
+const SELECTION = /[\ufdd0\ufdd1]/g;
+const MARKERS = /[\ufdd0-\ufde1]/g;
 export const withoutMarkers = (text: string): string => text.replace(MARKERS, '');
 
 const el = (tag: string, children: RichNode[] = [], attrs: Record<string, string> = {}): RichElement => ({ tag, attrs, children });
@@ -56,8 +62,9 @@ const replace = (parent: RichElement, child: RichNode, ...nodes: RichNode[]): vo
 /** Saca `child` de su contenedor, que queda partido en dos. */
 function unwrap(holder: RichElement, container: RichElement, child: RichElement, ...nodes: RichNode[]): void {
     const at = container.children.indexOf(child);
-    const part = (children: RichNode[]): RichElement[] => (children.length ? [{ ...container, children }] : []);
-    replace(holder, container, ...part(container.children.slice(0, at)), ...nodes, ...part(container.children.slice(at + 1)));
+    const part = (children: RichNode[], attrs = container.attrs): RichElement[] => (children.length ? [{ ...container, attrs, children }] : []);
+    const { start: _, ...rest } = container.attrs;
+    replace(holder, container, ...part(container.children.slice(0, at)), ...nodes, ...part(container.children.slice(at + 1), rest));
 }
 
 /** Un elemento de lista, como párrafo y lo que llevara anidado. */
@@ -130,7 +137,7 @@ function splitAtCaret(nodes: readonly RichNode[]): [RichNode[], RichNode[]] {
             else {
                 found = true;
                 left.push(node.slice(0, at));
-                right.push(withoutMarkers(node.slice(at)));
+                right.push(node.slice(at).replace(SELECTION, ''));
             }
         } else if (has(node.children, START)) {
             found = true;
@@ -142,8 +149,6 @@ function splitAtCaret(nodes: readonly RichNode[]): [RichNode[], RichNode[]] {
     return [left, right];
 }
 
-const CARET = START + END;
-
 // ── Operaciones ─────────────────────────────────────────────────────────────
 
 export type RichOperation = (root: RichElement) => boolean;
@@ -153,6 +158,158 @@ export function editRichText(nodes: RichNode[], operation: RichOperation): RichN
     const root = el('', nodes);
     return operation(root) ? tidyRichText(root.children) : null;
 }
+
+/** Una detrás de otra, en un solo paso de deshacer. */
+export const inOrder =
+    (...operations: RichOperation[]): RichOperation =>
+    (root) =>
+        operations.map((operation) => operation(root)).some(Boolean);
+
+/** La primera que haga algo. */
+export const firstOf =
+    (...operations: RichOperation[]): RichOperation =>
+    (root) =>
+        operations.some((operation) => operation(root));
+
+/** Quita de unos nodos lo elegido y deja el cursor donde empezaba. `inside`: la selección viene de antes. */
+function cutSelected(nodes: readonly RichNode[], inside: boolean): { nodes: RichNode[]; inside: boolean } {
+    const out: RichNode[] = [];
+    for (const node of nodes) {
+        if (typeof node === 'string') {
+            const [start, end] = [node.indexOf(START), node.indexOf(END)];
+            // Los sitios guardados se quedan, aunque lo de alrededor se borre.
+            const places = (text: string): string => text.replace(/[^\ufdd2-\ufde1]/g, '');
+            const head = inside ? '' : start === -1 ? node : node.slice(0, start);
+            const tail = end === -1 ? '' : node.slice(end + 1);
+            const middle = places(node.slice(inside ? 0 : start === -1 ? node.length : start, end === -1 ? undefined : end));
+            out.push(head + (start === -1 ? '' : CARET) + middle + tail);
+            inside = end === -1 && (inside || start !== -1);
+        } else {
+            const was = inside;
+            const cut = cutSelected(node.children, inside);
+            inside = cut.inside;
+            if (cut.nodes.some((n) => n !== '') || !was) out.push({ ...node, children: cut.nodes });
+        }
+    }
+    return { nodes: out, inside };
+}
+
+/**
+ * Borra lo elegido y une lo que queda en el primer bloque. El navegador lo hace, pero al
+ * unir un título y un párrafo mete estilos para que se sigan viendo distintos.
+ */
+export const deleteSelected: RichOperation = (root) => {
+    const leaves = leavesOf(root);
+    const first = leaves.findIndex(({ node }) => has(inlineOf(node), START));
+    const last = leaves.findIndex(({ node }) => has(inlineOf(node), END));
+    if (first === -1 || last < first) return false;
+    const { node } = leaves[first]!;
+    const inline = inlineOf(node);
+    if (textOf(inline).includes(CARET)) return false;
+
+    const own = node.children.filter(isBlock);
+    if (first === last) {
+        node.children = [...cutSelected(inline, false).nodes, ...own];
+        return true;
+    }
+    const end = leaves[last]!.node;
+    // Con triple clic la selección llega al principio del bloque siguiente, que no se ha elegido.
+    const untouched = textOf(inline).startsWith(START) && textOf(inlineOf(end)).startsWith(END);
+    const rest = cutSelected(inlineOf(end), true).nodes;
+    const tail = end.tag === 'pre' && node.tag !== 'pre' ? fromCode(rest) : rest;
+    const joined = [...cutSelected(inline, false).nodes, ...(untouched ? [] : tail)];
+    if (untouched) end.children = [...rest, ...end.children.filter(isBlock)];
+    node.children = [...(node.tag === 'pre' ? toCode(joined) : joined), ...own];
+    for (const { node: gone } of leaves.slice(first + 1, untouched ? last : last + 1).reverse()) removeLeaf(root, gone);
+    return true;
+};
+
+/** Quita un bloque, y lo que lo contenía si se queda sin nada. Lo que un elemento de lista llevara dentro sube a su sitio. */
+function removeLeaf(root: RichElement, node: RichElement): void {
+    const path = pathTo(root, node);
+    const inner = node.children.filter(isBlock).flatMap((n) => (isList(n) ? n.children : [n]));
+    replace(path.at(-1)!, node, ...inner);
+    for (let i = path.length - 1; i > 0; i--) if (!path[i]!.children.some((c) => c !== '')) replace(path[i - 1]!, path[i]!);
+}
+
+/** Borrarlo todo deja un párrafo, no un título o una lista vacíos. */
+export const plainIfEmpty: RichOperation = (root) => {
+    if (!isBlank(root.children)) return false;
+    root.children = [el('p', [CARET])];
+    return true;
+};
+
+/** Cambia el cursor por otra cosa, sin salir del formato en el que está. */
+function atCaret(nodes: readonly RichNode[], mark: string, content: RichNode[]): RichNode[] {
+    return nodes.flatMap((node): RichNode[] => {
+        if (typeof node !== 'string') return [{ ...node, children: atCaret(node.children, mark, content) }];
+        const at = node.indexOf(mark);
+        return at === -1 ? [node] : [node.slice(0, at), ...content, node.slice(at + mark.length)];
+    });
+}
+
+/** Escribe texto tal cual, también dentro del código. */
+export const typeText =
+    (text: string): RichOperation =>
+    (root) => {
+        const leaf = selectedLeaves(root)[0];
+        if (!leaf) return false;
+        leaf.node.children = atCaret(leaf.node.children, CARET, [escapeHtml(text) + CARET]);
+        return true;
+    };
+
+/** Con un formato que aún no rodea nada, y el cursor dentro para seguir. */
+export const typeMarked =
+    (tag: string, text: string): RichOperation =>
+    (root) => {
+        const leaf = selectedLeaves(root)[0];
+        if (!leaf || leaf.node.tag === 'pre') return false;
+        leaf.node.children = atCaret(leaf.node.children, CARET, [el(tag, [escapeHtml(text) + CARET])]);
+        return true;
+    };
+
+/** Intro: lo que hay tras el cursor pasa a otro bloque. */
+export const splitBlock: RichOperation = (root) => {
+    const leaf = selectedLeaves(root)[0];
+    if (!leaf) return false;
+    const { node } = leaf;
+    const own = node.children.filter(isBlock);
+    const [left, right] = splitAtCaret(inlineOf(node));
+    // Tras un título se escribe texto.
+    const tag = node.tag !== 'li' && isBlank(right) ? 'p' : node.tag;
+    node.children = left;
+    replace(parentOf(leaf), node, node, el(tag, [CARET, ...right, ...own], node.attrs));
+    return true;
+};
+
+/** Pone algo en un sitio guardado, sin tocar el cursor. El sitio queda detrás. */
+export const insertAt =
+    (place: string, content: RichNode[]): RichOperation =>
+    (root) => {
+        const leaf = leavesOf(root).find(({ node }) => has(inlineOf(node), place));
+        if (!leaf) return false;
+        const { node } = leaf;
+        if (node.tag === 'pre') {
+            node.children = atCaret(node.children, place, []);
+            replace(parentOf(leaf), node, node, el('p', [...content, place]));
+            return true;
+        }
+        // Si el cursor sigue ahí, se queda detrás de lo que llega.
+        const here = CARET + place;
+        const mark = textOf(node.children).includes(here) ? here : place;
+        node.children = atCaret(node.children, mark, [...content, mark]);
+        return true;
+    };
+
+/** Al final de todo, si el sitio guardado ya no existe. */
+export const append =
+    (content: RichNode[]): RichOperation =>
+    (root) => {
+        const leaf = leavesOf(root).at(-1);
+        if (!leaf || leaf.node.tag === 'pre') root.children.push(el('p', content));
+        else leaf.node.children = [...inlineOf(leaf.node), ...content, ...leaf.node.children.filter(isBlock)];
+        return true;
+    };
 
 /** Título o código; pulsarlo otra vez devuelve a párrafo. */
 export const toggleBlock =
@@ -200,7 +357,10 @@ export const toggleList =
         const fresh = new Set<RichElement>();
         for (const leaf of selected) {
             const list = listOf(leaf);
-            if (list) list.tag = tag;
+            if (list) {
+                list.tag = tag;
+                list.attrs = {};
+            }
             else {
                 const { node } = leaf;
                 const made = el(tag, [el('li', node.tag === 'pre' ? fromCode(node.children) : node.children, node.attrs)]);
@@ -267,11 +427,11 @@ export const outdentList: RichOperation = (root) => {
 };
 
 export const alignBlock =
-    (align: RichAlign): RichOperation =>
+    (align: RichAlign, natural: RichAlign = 'left'): RichOperation =>
     (root) => {
         const selected = selectedLeaves(root).filter(({ node }) => node.tag !== 'pre');
         const name = ALIGN_CLASS[align];
-        const off = align === 'left' || selected.every(({ node }) => node.attrs.class === name);
+        const off = align === natural || selected.every(({ node }) => node.attrs.class === name);
         for (const { node } of selected) node.attrs = off ? {} : { class: name };
         return selected.length > 0;
     };
@@ -280,7 +440,8 @@ export const alignBlock =
 export const toggleInline =
     (tag: string): RichOperation =>
     (root) => {
-        const leaves = selectedLeaves(root).filter(({ node }) => node.tag !== 'pre');
+        // Un título ya es grueso.
+        const leaves = selectedLeaves(root).filter(({ node }) => node.tag !== 'pre' && !(tag === 'strong' && /^h\d$/.test(node.tag)));
         const collapsed = leaves.some(({ node }) => textOf(node.children).includes(CARET));
         if (collapsed) {
             const [{ node }] = leaves as [Leaf];
@@ -289,12 +450,21 @@ export const toggleInline =
             const { parent, child } = inside;
             const [left, right] = splitAtCaret(child.children);
             // Al final del código el navegador seguiría escribiendo dentro: hace falta algo fuera.
-            if (!textOf(right)) replace(parent, child, { ...child, children: left }, `&nbsp;${CARET}`);
+            if (!withoutMarkers(textOf(right))) replace(parent, child, { ...child, children: left }, `&nbsp;${CARET}`);
             else replace(parent, child, ...left, CARET, ...right);
             return true;
         }
         const on = !leaves.every(({ node }) => rangeHas(node, tag));
         for (const { node } of leaves) node.children = [...inlineOf(paint(node, tag, on)), ...node.children.filter(isBlock)];
+        return leaves.length > 0;
+    };
+
+/** Enlaza lo elegido. Lo que ya estuviera enlazado cambia de dirección. */
+export const linkSelected =
+    (href: string): RichOperation =>
+    (root) => {
+        const leaves = selectedLeaves(root).filter(({ node }) => node.tag !== 'pre');
+        for (const { node } of leaves) node.children = [...inlineOf(paint(node, 'a', true, { href })), ...node.children.filter(isBlock)];
         return leaves.length > 0;
     };
 
@@ -330,7 +500,7 @@ function runsOf(leaf: RichElement): Run[] {
     const walk = (nodes: readonly RichNode[], marks: RichElement[]): void => {
         for (const node of nodes) {
             if (typeof node === 'string') {
-                for (const piece of node.split(/([\ue000\ue001])/)) {
+                for (const piece of node.split(/([\ufdd0\ufdd1])/)) {
                     if (piece === START) selected = true;
                     if (piece) runs.push({ node: piece, marks, selected });
                     if (piece === END) selected = false;
@@ -348,10 +518,10 @@ const isText = ({ node }: Run): boolean => isElement(node) ? node.tag !== 'br' :
 const rangeHas = (leaf: RichElement, tag: string): boolean =>
     runsOf(leaf).filter((run) => run.selected && isText(run)).every(({ marks }) => marks.some((m) => m.tag === tag));
 
-function paint(leaf: RichElement, tag: string, on: boolean): RichElement {
+function paint(leaf: RichElement, tag: string, on: boolean, attrs: Record<string, string> = {}): RichElement {
     const children = runsOf(leaf).map(({ node, marks, selected }) => {
         const kept = selected ? marks.filter((m) => m.tag !== tag) : marks;
-        const all = selected && on && node !== START && node !== END ? [...kept, el(tag)] : kept;
+        const all = selected && on && node !== START && node !== END ? [...kept, el(tag, [], attrs)] : kept;
         return all.reduceRight<RichNode>((inner, mark) => ({ ...mark, children: [inner] }), node);
     });
     return el('', children);
@@ -374,6 +544,15 @@ export const insertBlocks =
         }
         // Un solo párrafo se mete en la frase, sin partirla.
         if (nodes.length === 1 && nodes[0]!.tag === 'p') {
+            const { children } = nodes[0]!;
+            const last = children.at(-1);
+            // Un espacio al final de la línea no se vería.
+            if (!withoutMarkers(textOf(right)) && typeof last === 'string' && last.endsWith(' ')) children[children.length - 1] = `${last.slice(0, -1)}&nbsp;`;
+            // Si no trae formato, toma el de donde cae: pegar una palabra dentro de un enlace no lo parte.
+            if (fitsInside(children, node)) {
+                node.children = atCaret(node.children, CARET, [...children, CARET]);
+                return true;
+            }
             node.children = [...left, ...nodes[0]!.children, CARET, ...right, ...own];
             return true;
         }
@@ -397,6 +576,12 @@ export const insertBlocks =
         replace(parentOf(leaf), node, ...(keepsLeft ? [node] : []), ...inserted);
         return true;
     };
+
+/** Sin formato propio, o un enlace que no cae dentro de otro. */
+const fitsInside = (nodes: readonly RichNode[], leaf: RichElement): boolean => {
+    const marks = nodes.filter((n) => isElement(n) && INLINE.has(n.tag)) as RichElement[];
+    return marks.every((n) => n.tag === 'a' && !n.children.some(isElement)) && !(marks.length && findInline(leaf, 'a'));
+};
 
 const textBlocks = (node: RichElement): string => (LEAF.has(node.tag) ? textOf(node.children) : [textOf(inlineOf(node)), ...node.children.filter(isBlock).map(textBlocks)].filter(Boolean).join('\n'));
 
@@ -422,7 +607,7 @@ export const breakBlock: RichOperation = (root) => {
         const [left, right] = splitAtCaret(node.children);
         const before = textOf(left);
         // Una línea en blanco al final es la forma de salir.
-        if (!textOf(right).trim() && (before.endsWith('\n') || !before)) {
+        if (!withoutMarkers(textOf(right)).trim() && (before.endsWith('\n') || !before)) {
             const code = before.replace(/\n+$/, '');
             replace(parentOf(leaf), node, ...(code ? [el('pre', [code])] : []), el('p', [CARET]));
         } else node.children = [`${before}\n${CARET}${textOf(right)}`];

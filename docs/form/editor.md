@@ -17,11 +17,11 @@ El editor sanea lo que se escribe, se pega y recibe, pero eso pasa en el navegad
 - Si ese HTML sale por otro sitio (un correo, un PDF, una API), sanéalo en el servidor. En Rust, con el crate `ammonia`.
 - **Con `format="markdown"`** se guarda texto. Es CommonMark, más el tachado `~~así~~` de GFM: al pintarlo en el servidor, deja desactivado el HTML incrustado.
 
-`maxlength` cuenta el texto. Una regla `max_length` en el servidor cuenta también las etiquetas: `<p><strong>Hola</strong></p>` son 4 y 30. Dale margen.
+`maxlength` cuenta el texto. Una regla `max_length` en el servidor cuenta también las etiquetas: `<p><strong>Hola</strong></p>` son 4 y 30. Dale margen. Con un método de entrada (japonés, acentos del móvil), lo que sobra se quita al terminar de componer.
 
 ## Imágenes
 
-El botón aparece con `upload`, una función que guarda el archivo y devuelve su dirección. También se pueden pegar y arrastrar.
+El botón aparece con `upload`, una función que guarda el archivo y devuelve su dirección. También se pueden pegar y arrastrar. Suben de una en una y cada una queda donde estaba el cursor al ponerla, aunque se siga escribiendo.
 
 ```vue
 <script setup lang="ts">
@@ -50,7 +50,7 @@ Las comunes a todos los campos están en [input](input.md).
 | `maxlength` | `number` | — | Caracteres del texto, con contador. Lo pegado se recorta; lo que ya venía largo, no |
 | `counter` | `boolean` | `false` | Contador sin límite |
 | `debounce` | `number` | `0` | Milisegundos antes de actualizar el v-model. Salir del campo no espera |
-| `upload` | `(file, { onProgress, signal }) => Promise<string \| { url, alt? }>` | — | |
+| `upload` | `(file, { onProgress, signal }) => Promise<string \| { url, alt? }>` | — | Sin `alt`, se usa el nombre del archivo |
 | `accept` | `string` | PNG, JPEG, GIF y WebP | |
 | `maxSize` | `number` | — | MB por imagen. Sale de `form.upload.maxSize` |
 
@@ -58,7 +58,7 @@ Las comunes a todos los campos están en [input](input.md).
 
 **Formatos:** `bold`, `italic`, `underline`, `strike`, `code`, `h2`, `h3`, `ul`, `ol`, `quote`, `pre`, `align`, `link` e `image`.
 
-Evento `failed` (archivo, error), con las imágenes que no se admiten o no se suben. Un texto vacío vale `''`, o `null` si empezó en `null`.
+Evento `failed` (archivo, error), con las imágenes que no se admiten, no se suben o se quedan a medias porque el campo pasa a solo lectura. Un texto vacío vale `''`, o `null` si empezó en `null`.
 
 ## Botones propios
 
@@ -95,9 +95,11 @@ Al empezar una línea, `## `, `- `, `1. ` y `> ` se convierten en su formato; de
 - Atajos para todo y formato al escribir.
 - `v-model:uploading`, y cancelar una imagen que está subiendo.
 - `ejemplo.com` y `ana@ejemplo.com` se completan solos al enlazar. Pegar una dirección sobre un texto lo enlaza.
+- Las listas de Word se pegan como listas, y en markdown se conservan el código dentro de una lista, los tabuladores y el número por el que empieza.
 - El HTML llega pintado y saneado desde el servidor.
 
 ## Diferencias con el original
 
 - `upload` sustituye a `upload-property` y `upload-method`.
 - Los bloques, el pegado y deshacer no usan los comandos del navegador: el resultado es el mismo en Chrome, Safari y Firefox.
+- El contador no se lee en voz alta con cada letra.

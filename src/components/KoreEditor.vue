@@ -30,7 +30,7 @@ import { useSelectForm } from '../composables/select-form';
 import { useKoreConfig } from '../config';
 import { createFocusTrap, type FocusTrap } from '../utils/focus-trap';
 import { markdownToHtml, richTextToMarkdown } from '../utils/markdown';
-import { escapeHtml, isRichTextEmpty, parseRichText, renderRichText, RICH_FORMATS, richTextOf, type RichNode } from '../utils/rich-text';
+import { isRichTextEmpty, parseRichText, renderRichText, RICH_FORMATS, richTextOf, type RichNode } from '../utils/rich-text';
 import { lockScroll, unlockScroll } from '../utils/scroll-lock';
 import { replaceText } from '../utils/text';
 import { formatBytes, KoreUploadError, matchesAccept, type KoreUploadContext } from '../utils/upload';
@@ -115,7 +115,8 @@ let latest = first;
 
 const editor = useRichEditor({
     root: area,
-    editable: () => !locked.value,
+    // Un `<fieldset disabled>` no apaga un área editable, como hace con los demás campos.
+    editable: () => !locked.value && !area.value?.closest('fieldset:disabled'),
     formats: () => formats.value,
     maxLength: () => props.maxlength,
     onChange() {
@@ -157,7 +158,8 @@ function show(value: string | null | undefined): void {
 watch(model, (value) => {
     if ((value ?? '') !== (last ?? '')) show(value);
 });
-watch([isMarkdown, formats], () => {
+// Por su contenido: una lista escrita en la plantilla es otra en cada pintado.
+watch([isMarkdown, () => formats.value?.join()], () => {
     if (area.value) editor.load(renderRichText(latest));
     measure();
     commit();
@@ -186,7 +188,17 @@ onBeforeUnmount(() => {
     flush();
     leaveFullscreen();
 });
-onDeactivated(() => leaveFullscreen());
+onDeactivated(() => {
+    leaveFullscreen();
+    hideLink();
+});
+// Sin barra no habría por dónde salir, y una imagen a medias no tendría dónde ponerse.
+watch(locked, (now) => {
+    if (!now) return;
+    leaveFullscreen();
+    hideLink();
+    dropUploads();
+});
 
 // ── Barra ───────────────────────────────────────────────────────────────────
 
@@ -269,7 +281,8 @@ function onBarFocusin(event: FocusEvent): void {
 function onBarKeydown(event: KeyboardEvent): void {
     const enabled = barButtons().filter((b) => !b.disabled);
     const at = enabled.indexOf(event.target as HTMLButtonElement);
-    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: enabled.length - 1 }[event.key];
+    const forward = getComputedStyle(bar.value!).direction === 'rtl' ? -1 : 1;
+    const to = { ArrowRight: at + forward, ArrowLeft: at - forward, Home: 0, End: enabled.length - 1 }[event.key];
     if (to === undefined || at === -1) return;
     event.preventDefault();
     enabled.at(to % enabled.length)?.focus();
@@ -287,6 +300,8 @@ watch([groups, editor.canUndo, editor.canRedo, () => editor.flags.link, () => ed
 const linking = ref(false);
 const url = ref('');
 const badUrl = ref(false);
+/** El enlace que se está cambiando. Con el foco en el panel ya no se puede preguntar. */
+const linkedTo = ref('');
 const linkLayer = useLayer((event) => {
     event.preventDefault();
     closeLink();
@@ -295,7 +310,7 @@ const linkLayer = useLayer((event) => {
 function openLink(): void {
     if (locked.value || !editor.allows('link') || editor.isIn('pre')) return;
     editor.saveSelection();
-    url.value = editor.currentLink();
+    url.value = linkedTo.value = editor.currentLink();
     badUrl.value = false;
     linking.value = true;
     linkLayer.open();
@@ -305,9 +320,17 @@ function openLink(): void {
     });
 }
 
-function closeLink(): void {
+function hideLink(): void {
+    if (!linking.value) return;
     linking.value = false;
     linkLayer.close();
+}
+
+function closeLink(): void {
+    const here = document.activeElement;
+    hideLink();
+    // Con Escape desde otro campo, el foco se queda allí.
+    if (here && here !== document.body && !frame.value?.contains(here)) return;
     editor.focus();
     // La barra del enlace puede haber desplazado la página.
     editor.selection()?.startContainer.parentElement?.scrollIntoView?.({ block: 'nearest' });
@@ -316,9 +339,8 @@ function closeLink(): void {
 function applyLink(): void {
     const typed = url.value.trim();
     if (!typed) {
-        const had = editor.currentLink();
         closeLink();
-        if (had) editor.run('unlink');
+        if (linkedTo.value) editor.run('unlink');
         return;
     }
     badUrl.value = !editor.normalizeUrl(typed);
@@ -345,7 +367,7 @@ function onPicked(): void {
     const files = Array.from(fileInput.value?.files ?? []);
     // Elegir dos veces el mismo archivo no avisaría la segunda.
     fileInput.value!.value = '';
-    void uploadImages(files);
+    uploadImages(files);
 }
 
 function rejection(file: File): string | null {
@@ -355,47 +377,67 @@ function rejection(file: File): string | null {
     return replaceText(messages.vue.editor_image_too_big, { max: formatBytes(max * 1024 * 1024) });
 }
 
-async function uploadImages(files: readonly File[]): Promise<void> {
-    if (!files.length || !canUpload() || aborter) return;
+interface Upload {
+    file: File;
+    /** El sitio del texto en el que irá. Los que llegan juntos lo comparten. */
+    place: string | null;
+}
+let queue: Upload[] = [];
+let current: File | null = null;
+
+function uploadImages(files: readonly File[]): void {
+    if (!files.length || !canUpload()) return;
+    const place = editor.keepPlace();
+    queue.push(...files.map((file) => ({ file, place })));
+    if (!aborter) void work();
+}
+
+/** De una en una: así quedan en el orden en que se pusieron. */
+async function work(): Promise<void> {
     imageError.value = '';
     const mine = (aborter = new AbortController());
     uploading.value = true;
-    for (const file of files) {
-        const reason = rejection(file);
-        if (reason) {
-            imageError.value = reason;
-            emit('failed', file, new KoreUploadError(reason));
-            continue;
-        }
-        progress.value = 0;
+    for (let next = queue.shift(); next && !mine.signal.aborted; next = queue.shift()) {
+        const { file, place } = next;
+        current = file;
         try {
+            const reason = rejection(file);
+            if (reason) throw new KoreUploadError(reason);
+            progress.value = 0;
             const saved = await props.upload!(file, { onProgress: (p) => (progress.value = Math.round(p)), signal: mine.signal });
-            if (mine.signal.aborted) break;
-            insertImage(typeof saved === 'string' ? { url: saved } : saved);
+            if (mine.signal.aborted) return;
+            const { url: src, alt } = typeof saved === 'string' ? { url: saved } : saved;
+            // Sin otro texto, el nombre del archivo dice más que nada.
+            if (!editor.insertImage(src, alt ?? file.name.replace(/\.[^.]*$/, ''), place)) throw new KoreUploadError(messages.form.editor_image_error);
         } catch (error) {
-            if (mine.signal.aborted) break;
+            if (mine.signal.aborted) return;
             imageError.value = (error instanceof KoreUploadError && error.message) || messages.form.editor_image_error;
             emit('failed', file, error);
         }
+        if (place && !queue.some((u) => u.place === place)) editor.dropPlace(place);
     }
-    if (aborter !== mine) return;
+    endUploads();
+}
+
+function endUploads(): void {
+    for (const { place } of queue) if (place) editor.dropPlace(place);
+    queue = [];
+    current = null;
     aborter = null;
     progress.value = null;
     uploading.value = false;
-}
-
-function insertImage({ url: src, alt = '' }: KoreEditorImage): void {
-    const elsewhere = document.activeElement;
-    editor.insertHtml(`<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}">`);
-    // Ha tardado, y la persona ya está escribiendo en otro campo.
-    if (elsewhere instanceof HTMLElement && elsewhere !== document.body && !frame.value?.contains(elsewhere)) elsewhere.focus({ preventScroll: true });
 }
 
 function cancelUpload(): void {
     aborter?.abort();
-    aborter = null;
-    progress.value = null;
-    uploading.value = false;
+    endUploads();
+}
+
+/** El campo se ha bloqueado: lo que faltaba no se va a poner, y hay que decirlo. */
+function dropUploads(): void {
+    const lost = [...(current ? [current] : []), ...queue.map((u) => u.file)];
+    cancelUpload();
+    for (const file of lost) emit('failed', file, new KoreUploadError(messages.form.editor_image_error));
 }
 onBeforeUnmount(() => aborter?.abort());
 
@@ -439,6 +481,8 @@ const KEYS: Record<string, string> = {
 
 function onKeydown(event: KeyboardEvent): void {
     if (locked.value || event.isComposing) return;
+    // En Windows, AltGr llega como Ctrl+Alt: es como se escriben `@` y `#`.
+    if (!isMac.value && event.getModifierState('AltGraph')) return;
     if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
         // Solo si hay algo que mover: si no, el teclado se quedaría encerrado aquí.
         if (editor.isIn('li') && editor.indent(event.shiftKey)) event.preventDefault();
@@ -467,10 +511,8 @@ function onPaste(event: ClipboardEvent): void {
     const text = data.getData('text/plain');
     const files = imagesIn(data);
     // Word manda el texto y además una foto de él: la imagen solo cuenta si viene sola.
-    if (files.length && canUpload() && !text.trim()) {
-        editor.saveSelection();
-        void uploadImages(files);
-    } else if (html || text) paste(html, text);
+    if (files.length && canUpload() && !text.trim()) uploadImages(files);
+    else if (html || text) paste(html, text);
 }
 
 function paste(html: string, text: string): void {
@@ -485,15 +527,17 @@ let dragging = false as boolean;
 
 function onDrop(event: DragEvent): void {
     const data = event.dataTransfer;
-    if (dragging || locked.value || !data) return;
+    // El repintado quita de la página lo que se arrastraba, y su `dragend` no llega.
+    const own = dragging;
+    dragging = false;
+    if (own || locked.value || !data) return;
     // Lo de fuera se sanea antes de entrar en la página, no después.
     event.preventDefault();
     const point = editor.rangeAt(event.clientX, event.clientY);
     if (point) editor.select(point);
     const files = imagesIn(data);
     if (files.length) {
-        editor.saveSelection();
-        void uploadImages(files);
+        uploadImages(files);
     } else if (!data.files.length) {
         area.value?.focus({ preventScroll: true });
         paste(data.getData('text/html'), data.getData('text/plain'));
@@ -510,7 +554,7 @@ defineExpose({
     run: use,
     insertText: editor.insertText,
     insertHtml: editor.insertHtml,
-    insertImage,
+    insertImage: ({ url: src, alt = '' }: KoreEditorImage) => void editor.insertImage(src, alt),
     /** El texto sin formato. */
     text: () => richTextOf(latest),
 });
@@ -584,8 +628,8 @@ defineExpose({
                     @input="badUrl = false"
                 />
                 <a
-                    v-if="editor.currentLink()"
-                    :href="editor.currentLink()"
+                    v-if="linkedTo"
+                    :href="linkedTo"
                     target="_blank"
                     rel="noopener noreferrer"
                     :aria-label="messages.vue.editor_open_link"
