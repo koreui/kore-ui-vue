@@ -1,7 +1,8 @@
 /** Lo último que se abrió desde la búsqueda rápida, en este navegador. */
 import type { KoreSpotlightItem } from './spotlight';
 
-const KEY = 'kore-spotlight-history';
+// Distinta de la de kore-ui (Livewire): en el mismo dominio, cada una enseñaría entradas de la otra que no puede abrir.
+const KEY = 'kore-spotlight-recent';
 
 export interface RecentEntry {
     id: string;

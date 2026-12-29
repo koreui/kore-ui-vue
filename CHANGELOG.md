@@ -5,6 +5,8 @@
 - La librería se publica en un archivo por módulo: cada página de tu aplicación carga solo los componentes que usa. Antes, una página con un botón cargaba también la tabla y los gráficos si otra los usaba. No cambia cómo se importa.
 - `KoreInput` y `KoreDataTable`: documentos nuevos, con todas las props, y una guía para quien viene de la versión Livewire.
 - Documentos nuevos de configuración, con todas las claves de `createKoreUi()`, idiomas, movimiento y tokens de diseño. Los de `KoreThemeSwitch` y `KoreKanban` explican cada caso, y el tablero lleva un ejemplo de cómo guardar en Rust.
+- `KoreSpotlight` guarda las recientes con su propia clave, `kore-spotlight-recent`: compartía la de la versión Livewire. Las guardadas hasta ahora dejan de salir. Con `:show-recent="false"` ya no guarda nada.
+- Los gráficos en vivo se paran con el movimiento apagado o con «reducir movimiento» en el sistema.
 
 ## 0.1.0 (2026-12-29)
 

@@ -30,7 +30,7 @@ export type KoreLook = {
     compact: boolean | null;
 };
 
-/** Los ajustes de `config/kore-ui.php`. Las diferencias están en `docs/getting-started.md`. */
+/** Los ajustes de `config/kore-ui.php`. Las diferencias están en `docs/venir-de-livewire.md`. */
 export interface KoreConfig {
     messages: KoreMessages;
     icons: Record<string, Component>;

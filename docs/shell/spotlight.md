@@ -138,7 +138,7 @@ const buscador = useSpotlight();
 
 ## Recientes
 
-Al abrirla sin nada escrito salen primero las últimas que se usaron. Se guardan en este navegador, y se borran con el botón «Limpiar historial» o se quitan con `:show-recent="false"`. Una entrada que ya no está en la lista solo sale si tiene `href`.
+Al abrirla sin nada escrito salen primero las últimas que se usaron. Se guardan en este navegador, y se borran con el botón «Limpiar historial». Con `:show-recent="false"` ni se enseñan ni se guardan. Una entrada que ya no está en la lista solo sale si tiene `href`.
 
 ## Cambiar cómo se ve
 

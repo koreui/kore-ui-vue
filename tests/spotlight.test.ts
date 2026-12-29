@@ -207,8 +207,20 @@ describe('KoreSpotlight', () => {
         expect(mando.isOpen).toBe(true);
     });
 
+    it('sin recientes no guarda lo que se elige', async () => {
+        crear({ items: [{ id: 'a', name: 'Inicio', action: () => undefined }], showRecent: false });
+        mando.open();
+        await asentar();
+        tecla('ArrowDown', campo());
+        tecla('Enter', campo());
+        await asentar();
+
+        expect(seVe()).toBe(false);
+        expect(localStorage.length).toBe(0);
+    });
+
     it('un reciente estropeado no rompe nada', async () => {
-        localStorage.setItem('kore-spotlight-history', JSON.stringify([{ id: 'a', name: 'Mal', href: { x: 1 } }]));
+        localStorage.setItem('kore-spotlight-recent', JSON.stringify([{ id: 'a', name: 'Mal', href: { x: 1 } }]));
         crear({ items: ITEMS });
         mando.open();
         await asentar();
@@ -244,7 +256,7 @@ describe('KoreSpotlight', () => {
     });
 
     it('recuerda lo último, lo repite aunque no esté en la lista si tiene dirección, y se borra', async () => {
-        localStorage.setItem('kore-spotlight-history', JSON.stringify([{ id: 'pedido-7', name: 'Pedido 7', href: '#p7' }, { id: 'perdido', name: 'Sin dirección' }]));
+        localStorage.setItem('kore-spotlight-recent', JSON.stringify([{ id: 'pedido-7', name: 'Pedido 7', href: '#p7' }, { id: 'perdido', name: 'Sin dirección' }]));
         crear({ items: ITEMS });
         mando.open();
         await asentar();
@@ -257,7 +269,7 @@ describe('KoreSpotlight', () => {
         [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].at(-1)!.click();
         await asentar();
         expect(opciones()).toEqual(['Usuarios', 'Facturación']);
-        expect(localStorage.getItem('kore-spotlight-history')).toBeNull();
+        expect(localStorage.getItem('kore-spotlight-recent')).toBeNull();
     });
 
     it('una página añade sus entradas mientras está en pantalla', async () => {

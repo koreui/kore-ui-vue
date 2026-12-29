@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
 // --- Elegir ---
 
 async function run(item: KoreSpotlightItem, values: string[]): Promise<void> {
-    addRecent(idOf(item), item, props.maxHistory ?? defaults.maxHistory);
+    if (recents.value) addRecent(idOf(item), item, props.maxHistory ?? defaults.maxHistory);
     emit('select', item, values);
     store.close();
     // Con todo ya cerrado: si abre un modal, el foco y Escape son suyos.
