@@ -60,7 +60,9 @@
         "trend_up": "Sube",
         "trend_down": "Baja",
         "copy_failed": "No se pudo copiar",
-        "content": "Contenido"
+        "content": "Contenido",
+        "step_complete": "completado",
+        "step_error": "con errores"
     },
     "en": {
         "more": ":count more",
@@ -123,6 +125,8 @@
         "trend_up": "Up",
         "trend_down": "Down",
         "copy_failed": "Could not copy",
-        "content": "Content"
+        "content": "Content",
+        "step_complete": "completed",
+        "step_error": "has errors"
     }
 }

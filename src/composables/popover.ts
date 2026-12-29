@@ -1,10 +1,10 @@
 /** Un panel con contenido propio (un calendario, un reloj) que se abre desde un campo. */
 import { nextTick, onBeforeUnmount, ref, type Ref } from 'vue';
 import { useLayer } from './layers';
-import { startFloating, type FloatingHandle } from '../utils/floating';
+import { startFloating, type FloatingHandle, type FloatingOptions } from '../utils/floating';
 import { continueTab, focusableWithin } from '../utils/focus-trap';
 
-type ElementRef = Readonly<Ref<HTMLElement | null>>;
+type ElementRef = { readonly value: HTMLElement | null };
 
 export interface Popover {
     open: Ref<boolean>;
@@ -31,6 +31,9 @@ export function usePopover(settings: {
     onHidden?: () => void;
     /** Devuelve `true` si ha atendido Escape y el panel debe seguir abierto. */
     onEscape?: () => boolean;
+    /** No se cierra al pulsar fuera. */
+    persistent?: () => boolean;
+    floating?: () => FloatingOptions;
 }): Popover {
     const open = ref(false);
     const mounted = ref(false);
@@ -43,9 +46,19 @@ export function usePopover(settings: {
     });
 
     function onMousedown(event: MouseEvent): void {
+        // Un select o un modal abiertos desde el panel: lo pulsado es cosa suya.
+        if (settings.persistent?.() || !layer.isTop() || layer.wasCoveredOnPress()) return;
         const target = event.target as Node;
         if (settings.root.value?.contains(target) || settings.panel.value?.contains(target)) return;
         hide();
+    }
+
+    /**
+     * Safari en iOS no emite eventos de ratón al tocar donde no hay nada pulsable. Al
+     * levantar el dedo y no al ponerlo: desplazarse por la página no lo cierra.
+     */
+    function onPointerup(event: PointerEvent): void {
+        if (event.pointerType === 'touch') onMousedown(event);
     }
 
     async function show(): Promise<void> {
@@ -58,6 +71,7 @@ export function usePopover(settings: {
         layer.open();
         // En captura: quien pare la propagación no deja el panel abierto.
         document.addEventListener('mousedown', onMousedown, true);
+        document.addEventListener('pointerup', onPointerup, true);
         await nextTick();
         if (stale()) return;
         settings.onShown?.();
@@ -65,7 +79,7 @@ export function usePopover(settings: {
         if (stale()) return;
         // Antes de colocarlo, que lo oculta: así la siguiente tecla ya llega al panel.
         settings.enter?.();
-        floating = startFloating(settings.anchor.value!, settings.panel.value!, { offset: 4, overlap: true, onClose: () => hide() });
+        floating = startFloating(settings.anchor.value!, settings.panel.value!, { offset: 4, overlap: true, ...settings.floating?.(), onClose: () => hide() });
         if (settings.enter) enter(5);
     }
 
@@ -89,6 +103,7 @@ export function usePopover(settings: {
         floating?.stop();
         floating = null;
         document.removeEventListener('mousedown', onMousedown, true);
+        document.removeEventListener('pointerup', onPointerup, true);
         if (returnFocus) settings.trigger.value?.focus();
         settings.onHidden?.();
     }

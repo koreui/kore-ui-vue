@@ -3,12 +3,17 @@
  */
 import { autoUpdate, computePosition, flip, limitShift, offset, shift, type Placement } from '@floating-ui/dom';
 
+/** Dónde sale un panel respecto a su disparador. Si no cabe, pasa al lado contrario. */
+export type KorePlacement = Placement;
+
 export interface FloatingOptions {
     placement?: Placement;
     offset?: number;
     /** El panel mide lo mismo que su disparador. */
     sameWidth?: boolean;
     fixedWidth?: number;
+    /** El panel mide como poco lo que su disparador. */
+    minWidth?: boolean;
     /** Si no cabe ni debajo ni encima, tapa el disparador antes que salirse de la pantalla. */
     overlap?: boolean;
     /** El ancla ha dejado de pintarse (una pestaña que cambia, un acordeón que se cierra). */
@@ -51,6 +56,7 @@ export function startFloating(reference: HTMLElement, floating: HTMLElement, opt
             return;
         }
 
+        if (opts.minWidth) floating.style.minWidth = `${reference.getBoundingClientRect().width}px`;
         if (opts.sameWidth) floating.style.width = `${reference.getBoundingClientRect().width}px`;
 
         void computePosition(reference, floating, {

@@ -17,6 +17,8 @@ export interface LayerStack {
     isTop(layer: KoreLayer): boolean;
     /** Si era la de arriba en el momento de la última pulsación del puntero. */
     wasTopOnPress(layer: KoreLayer): boolean;
+    /** Si en la última pulsación había otra encima. */
+    wasCoveredOnPress(layer: KoreLayer): boolean;
 }
 
 export const KORE_LAYERS: InjectionKey<LayerStack> = Symbol('kore-layers');
@@ -60,6 +62,7 @@ export function createLayerStack(): LayerStack {
         },
         isTop: (layer) => layers[layers.length - 1] === layer,
         wasTopOnPress: (layer) => arribaAlPulsar === layer,
+        wasCoveredOnPress: (layer) => layers.includes(layer) && arribaAlPulsar !== undefined && layers.indexOf(arribaAlPulsar) !== -1 && layers.indexOf(arribaAlPulsar) > layers.indexOf(layer),
     };
 }
 
@@ -97,5 +100,6 @@ export function useLayer(onEscape: KoreLayer['onEscape']) {
          * la capa de encima se ha cerrado con esa misma pulsación.
          */
         wasTopOnPress: (): boolean => abierta && pila().wasTopOnPress(layer),
+        wasCoveredOnPress: (): boolean => abierta && pila().wasCoveredOnPress(layer),
     };
 }

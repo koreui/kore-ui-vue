@@ -26,5 +26,6 @@ La silueta de lo que aún no ha llegado. Va bien con las props diferidas de Iner
 |---|---|
 | `KoreSkeletonCard` | `lines`, `image`, `imagePosition`, `header`, `footer`, y el [aspecto](look.md) |
 | `KoreSkeletonStats` | `variant`, `icon`, `trend`, y el aspecto |
+| `KoreSkeletonStepper` | `steps`, `variant`, `panel`, `lines` |
 | `KoreSkeletonTable` | `columns`, `rows`, `headerless`, `density`, `shadow` |
 | `KoreSkeletonChart` | `bars`, `height`, `axis`, `legend`, `bordered` |

@@ -3,6 +3,7 @@ import { en } from './locale/en';
 import { es, type KoreMessages } from './locale/es';
 import type { KoreEditorTool } from './components/KoreEditor.vue';
 import type { KoreBadgeVariant, KoreTone } from './utils/palette';
+import type { KorePlacement } from './utils/floating';
 
 export type KoreSize = 'sm' | 'md' | 'lg';
 export type KoreColor = 'primary' | 'secondary' | 'success' | 'warning' | 'destructive' | 'info';
@@ -34,6 +35,7 @@ export interface KoreConfig {
         /** El aspecto de todas las superficies a la vez. */
         look: KoreLook;
         button: { variant: KoreButtonVariant; color: KoreColor };
+        accordion: { variant: 'bordered' | 'flush' | 'separated' };
         alert: { variant: KoreBadgeVariant };
         avatar: { shape: 'circle' | 'square' };
         badge: { variant: KoreBadgeVariant };
@@ -43,13 +45,19 @@ export interface KoreConfig {
         clipboard: { variant: 'input' | 'inline' | 'icon' };
         descriptions: { columns: 1 | 2 | 3; layout: 'horizontal' | 'vertical'; bordered: boolean | null };
         divider: { type: 'solid' | 'dashed' | 'dotted' };
+        /** `width`: el de `KoreDropdown`. */
+        dropdown: { position: KorePlacement; width: 'auto' | 'sm' | 'md' | 'lg' | number };
         loading: { type: 'spinner' | 'dots' | 'pulse' };
         pageLoading: { type: 'spinner' | 'dots' | 'pulse'; blur: boolean; text: string | null };
         progress: { size: KoreSize; color: KoreTone | 'auto' };
         skeleton: { animation: 'shimmer' | 'pulse' | 'none' };
         stats: Pick<KoreLook, 'bordered' | 'shadow' | 'padding'> & { variant: 'default' | 'compact'; animated: boolean };
+        stepper: { variant: 'horizontal' | 'vertical' | 'compact'; linear: boolean };
+        tab: { variant: 'line' | 'pill' | 'enclosed' };
         table: Pick<KoreLook, 'bordered' | 'shadow' | 'compact'> & { density: 'compact' | 'normal' | 'relaxed' };
         timeline: { variant: 'left' | 'right' | 'alternate' };
+        /** `delay`, en milisegundos. */
+        tooltip: { position: KorePlacement; delay: number };
     };
     form: {
         size: KoreSize;
@@ -146,6 +154,7 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             size: options.ui?.size ?? 'md',
             look: { bordered: null, shadow: null, padding: null, compact: null, ...options.ui?.look },
             button: { variant: 'solid', color: 'primary', ...options.ui?.button },
+            accordion: { variant: 'bordered', ...options.ui?.accordion },
             alert: { variant: 'soft', ...options.ui?.alert },
             avatar: { shape: 'circle', ...options.ui?.avatar },
             badge: { variant: 'soft', ...options.ui?.badge },
@@ -155,13 +164,17 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             clipboard: { variant: 'input', ...options.ui?.clipboard },
             descriptions: { columns: 1, layout: 'horizontal', bordered: null, ...options.ui?.descriptions },
             divider: { type: 'solid', ...options.ui?.divider },
+            dropdown: { position: 'bottom-start', width: 'auto', ...options.ui?.dropdown },
             loading: { type: 'spinner', ...options.ui?.loading },
             pageLoading: { type: 'spinner', blur: true, text: null, ...options.ui?.pageLoading },
             progress: { size: 'md', color: 'primary', ...options.ui?.progress },
             skeleton: { animation: 'shimmer', ...options.ui?.skeleton },
             stats: { variant: 'default', animated: true, bordered: null, shadow: null, padding: null, ...options.ui?.stats },
+            stepper: { variant: 'horizontal', linear: false, ...options.ui?.stepper },
+            tab: { variant: 'line', ...options.ui?.tab },
             table: { density: 'normal', bordered: null, shadow: null, compact: null, ...options.ui?.table },
             timeline: { variant: 'left', ...options.ui?.timeline },
+            tooltip: { position: 'top', delay: 200, ...options.ui?.tooltip },
         },
         form: {
             size: options.form?.size ?? 'md',

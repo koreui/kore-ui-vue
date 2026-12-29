@@ -284,7 +284,9 @@ export const es = {
         "trend_up": "Sube",
         "trend_down": "Baja",
         "copy_failed": "No se pudo copiar",
-        "content": "Contenido"
+        "content": "Contenido",
+        "step_complete": "completado",
+        "step_error": "con errores"
     }
 };
 

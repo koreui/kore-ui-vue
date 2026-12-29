@@ -286,6 +286,8 @@ export const en: KoreMessages = {
         "trend_up": "Up",
         "trend_down": "Down",
         "copy_failed": "Could not copy",
-        "content": "Content"
+        "content": "Content",
+        "step_complete": "completed",
+        "step_error": "has errors"
     }
 };
