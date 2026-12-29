@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from '@lucide/vue';
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, watch } from 'vue';
 import { useKoreConfig, type KoreIconSource } from '../config';
 import type { KoreBadgeVariant } from '../utils/palette';
 import KoreIcon from './KoreIcon.vue';
@@ -58,6 +58,10 @@ const role = computed(() => ({ assertive: 'alert', polite: 'status', off: undefi
 let timer: ReturnType<typeof setTimeout> | undefined;
 let left = 0;
 let since = 0;
+/** Basta con una de las dos para que espere. */
+let hovered = false;
+let focused = false;
+let away = false;
 
 function pause(): void {
     if (timer === undefined) return;
@@ -66,7 +70,7 @@ function pause(): void {
     left -= Date.now() - since;
 }
 function resume(): void {
-    if (!props.timeout || !open.value || timer !== undefined) return;
+    if (!props.timeout || !open.value || timer !== undefined || hovered || focused || away) return;
     since = Date.now();
     // Quien lo estaba mirando no debe verlo desaparecer al apartar el ratón.
     timer = setTimeout(close, Math.max(left, 1000));
@@ -75,23 +79,40 @@ function start(): void {
     clearTimeout(timer);
     timer = undefined;
     left = (props.timeout ?? 0) * 1000;
-    if (!props.timeout || !open.value) return;
+    if (!props.timeout || !open.value || hovered || focused || away) return;
     since = Date.now();
     timer = setTimeout(close, left);
 }
 function close(): void {
     clearTimeout(timer);
     timer = undefined;
+    // Lo que desaparece bajo el ratón no avisa de que se ha ido.
+    hovered = focused = false;
     open.value = false;
     emit('close');
 }
 
-function onFocusout(event: FocusEvent): void {
-    if (!(event.currentTarget as Element).contains(event.relatedTarget as Node | null)) resume();
+function onHover(now: boolean): void {
+    hovered = now;
+    if (now) pause();
+    else resume();
+}
+function onFocus(event: FocusEvent): void {
+    focused = event.type === 'focusin' || (event.currentTarget as Element).contains(event.relatedTarget as Node | null);
+    if (focused) pause();
+    else resume();
 }
 
 onMounted(start);
 watch([open, () => props.timeout], start);
+onDeactivated(() => {
+    away = true;
+    pause();
+});
+onActivated(() => {
+    away = false;
+    resume();
+});
 onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
@@ -102,10 +123,10 @@ onBeforeUnmount(() => clearTimeout(timer));
         class="relative rounded-kore-lg px-4 py-3 kore-slide-down"
         :class="COLORS[variant ?? ui.alert.variant][type]"
         :data-kore-motion="animated ? undefined : 'off'"
-        @mouseenter="pause"
-        @mouseleave="resume"
-        @focusin="pause"
-        @focusout="onFocusout"
+        @mouseenter="onHover(true)"
+        @mouseleave="onHover(false)"
+        @focusin="onFocus"
+        @focusout="onFocus"
     >
         <div class="flex gap-3">
             <div v-if="showIcon" class="mt-0.5 shrink-0"><slot name="icon"><KoreIcon :name="icon ?? ICONS[type]" class="size-5" /></slot></div>

@@ -16,7 +16,7 @@
 | `disabled` | `boolean` | `false` | |
 | `animated` | `boolean` | `true` | |
 
-Al quitarla emite `remove` y desaparece; `v-model:open` permite volver a enseñarla. El foco pasa a la etiqueta vecina, para poder quitar varias seguidas con el teclado.
+Al quitarla emite `remove` y desaparece; `v-model:open` permite volver a enseñarla. El foco pasa a la siguiente que se pueda quitar, también si cada una va en un `<li>`. Mantener pulsada la tecla quita solo una.
 
 ## Novedades frente a kore-ui
 

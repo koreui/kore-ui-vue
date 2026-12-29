@@ -16,7 +16,7 @@
 | `titleAs` | `string` | `h3` | |
 | `image`, `imageAlt` | `string` | — | O el slot `image` |
 | `imagePosition` | `top \| left \| bottom` | `top` | |
-| `href`, `target` | `string` | — | Toda la tarjeta es el enlace. Los botones de `action` y `footer` siguen siendo suyos |
+| `href`, `target` | `string` | — | Toda la tarjeta es el enlace. Los botones de `action` y `footer` siguen siendo suyos. `download`, `rel` o los atributos de `Link` van al enlace |
 | `collapsible` | `boolean` | `false` | Se pliega desde el título. Lo plegado no recibe el foco |
 | `loading` | `boolean` | `false` | Un velo sobre lo que ya está |
 | `skeleton` | `boolean \| number` | `false` | La silueta de lo que aún no ha llegado |
@@ -24,7 +24,7 @@
 
 Slots: `default`, `header`, `action`, `footer`, `image`.
 
-En una tarjeta con `href`, pon los botones en `action` o `footer`: el contenido queda bajo el enlace.
+En una tarjeta con `href`, pon los botones en `action` o `footer`: el contenido y el slot `header` quedan bajo el enlace. Un PDF u otro archivo necesita `download` o `target="_blank"`: el `Link` de Inertia no los abre.
 
 ## Novedades frente a kore-ui
 

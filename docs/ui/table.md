@@ -38,7 +38,7 @@ Pinta los datos que le des. Ordenar, filtrar y paginar es cosa del servidor.
 | `loading` | `boolean` | `false` | Un velo sobre las filas que ya están |
 | `skeleton` | `boolean \| number` | `false` | La silueta mientras no hay filas |
 
-Slots: `cell-<key>` (`row`, `value`, `index`), `header-<key>`, `empty`, `footer` y `pagination`.
+Slots: `cell-<key>` (`row`, `value`, `index`), `header-<key>` (`header`, `direction`; el texto, sin tocar el botón de ordenar), `empty`, `footer` y `pagination`. Una columna de botones puede tener cualquier `key`: `cell-acciones`.
 
 ## Columnas
 
@@ -64,7 +64,7 @@ En Rust, `.appends(&filtros)` conserva el orden al cambiar de página.
 <KorePagination v-model:page="pagina" :total="95" :per-page="10" />
 ```
 
-Con `paginator` son enlaces; con `total`, botones. Otras props: `siblings` (páginas a cada lado, `2`), `info` (el recuento, también slot), `linkProps`, `as`, `label` y `disabled`.
+Con `paginator` son enlaces; con `total`, botones, y `page` baja sola si al filtrar quedan menos páginas. Otras props: `siblings` (páginas a cada lado, `2`), `info` (el recuento, también slot), `linkProps`, `as`, `label` y `disabled`.
 
 ## Novedades frente a kore-ui
 

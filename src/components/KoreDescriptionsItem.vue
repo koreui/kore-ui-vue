@@ -33,7 +33,7 @@ const ICON: Record<KoreSize, string> = { sm: 'size-3.5', md: 'size-4', lg: 'size
             {{ label }}
         </dt>
         <dd class="min-w-0 wrap-anywhere text-kore-fg" :class="[VALUE[size], horizontal && 'flex-1']">
-            <slot>{{ value ?? list?.empty.value }}</slot>
+            <slot>{{ value === '' ? list?.empty.value : (value ?? list?.empty.value) }}</slot>
         </dd>
     </div>
 </template>

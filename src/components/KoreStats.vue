@@ -83,9 +83,9 @@ const percent = computed(() => new Intl.NumberFormat(localeTag(form.number.local
             <div v-if="icon && compact" class="flex size-10 shrink-0 items-center justify-center rounded-kore-md" :class="TINT[color]"><KoreIcon :name="icon" class="size-5" /></div>
             <div class="min-w-0 flex-1">
                 <p v-if="label" class="font-medium text-kore-muted-fg" :class="compact ? 'truncate text-xs' : 'text-sm'">{{ label }}</p>
-                <!-- El lector de pantalla recibe la cifra, no la cuenta. -->
+                <!-- El lector de pantalla y el papel reciben la cifra, no la cuenta. -->
                 <p ref="figure" class="font-semibold tracking-tight tabular-nums text-kore-fg" :class="compact ? 'text-xl' : 'mt-1 text-3xl'">
-                    <span aria-hidden="true">{{ shown }}</span><span class="sr-only">{{ final }}</span>
+                    <span aria-hidden="true" class="print:hidden">{{ shown }}</span><span class="sr-only print:not-sr-only">{{ final }}</span>
                 </p>
             </div>
             <div v-if="icon && !compact" class="flex size-12 shrink-0 items-center justify-center rounded-kore-lg" :class="TINT[color]"><KoreIcon :name="icon" class="size-6" /></div>

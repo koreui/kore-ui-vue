@@ -47,9 +47,13 @@ const iconSize = computed(() => (props.size === 'sm' ? 'size-3' : 'size-3.5'));
 /** Quien quita varias con el teclado no debe volver al principio de la página en cada una. */
 function neighbour(): HTMLElement | null {
     if (!root.value?.contains(document.activeElement)) return null;
-    const all = Array.from(root.value.parentElement?.querySelectorAll<HTMLElement>('[data-kore-chip] button:last-of-type') ?? []);
-    const at = all.findIndex((b) => root.value!.contains(b));
-    return all[at + 1] ?? all[at - 1] ?? null;
+    // Cada una puede ir en su `<li>`: se sube hasta donde haya más.
+    let list = root.value.parentElement;
+    for (let i = 0; i < 3 && list?.parentElement && list.querySelectorAll('[data-kore-chip]').length < 2; i++) list = list.parentElement;
+    const chips = Array.from(list?.querySelectorAll<HTMLElement>('[data-kore-chip]') ?? []);
+    const at = chips.indexOf(root.value);
+    const button = (chip: HTMLElement) => Array.from(chip.querySelectorAll<HTMLElement>('button:not(:disabled)')).at(-1);
+    return [...chips.slice(at + 1), ...chips.slice(0, at).reverse()].map(button).find(Boolean) ?? null;
 }
 
 async function remove(): Promise<void> {
@@ -64,7 +68,8 @@ async function remove(): Promise<void> {
 function onKeydown(event: KeyboardEvent): void {
     if (!props.removable || (event.key !== 'Delete' && event.key !== 'Backspace')) return;
     event.preventDefault();
-    void remove();
+    // Con la tecla mantenida, el foco pasa a la vecina y se irían todas.
+    if (!event.repeat) void remove();
 }
 </script>
 

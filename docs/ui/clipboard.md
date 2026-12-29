@@ -15,7 +15,7 @@
 
 Eventos `copied` y `failed`. El slot recibe `copy`, `copied` y `busy`, para usar tu propio botón.
 
-El navegador solo deja copiar en HTTPS y en `localhost`.
+Sin HTTPS se copia con el método antiguo del navegador, que puede fallar si `text` es una función lenta.
 
 ## Novedades frente a kore-ui
 

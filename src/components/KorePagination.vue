@@ -1,9 +1,9 @@
 <!-- Con `paginator`, enlaces; con `total` y `v-model:page`, botones. -->
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
-import { computed, type Component } from 'vue';
+import { computed, nextTick, onMounted, useTemplateRef, watch, type Component } from 'vue';
 import { useKoreConfig } from '../config';
-import { pageSlots, readPaginator, type KorePaginator, type PageInfo } from '../utils/paginator';
+import { pageSlots, readPaginator, withoutOrigin, type KorePaginator, type PageInfo } from '../utils/paginator';
 import { localeTag, replaceText } from '../utils/text';
 
 const props = withDefaults(
@@ -48,6 +48,22 @@ const hasPrevious = computed(() => (linked.value ? state.value.previous !== null
 const hasNext = computed(() => (linked.value ? state.value.next !== null : state.value.page < state.value.pages));
 const items = computed(() => pageSlots(state.value.page, state.value.pages, props.siblings));
 
+// Al filtrar puede haber menos páginas. Quien tiene la página debe saberlo, o pediría una que no existe.
+onMounted(() => {
+    watch([() => props.total, () => props.perPage, model], () => {
+        if (!linked.value && props.total && model.value !== state.value.page) model.value = state.value.page;
+    }, { immediate: true });
+});
+
+/** La flecha que se queda sin sitio adonde ir cambia de elemento, y el foco se perdería. */
+const nav = useTemplateRef<HTMLElement>('nav');
+watch(() => props.paginator, async () => {
+    if (!nav.value?.contains(document.activeElement)) return;
+    await nextTick();
+    if (document.activeElement !== document.body) return;
+    (nav.value?.querySelector<HTMLElement>('a[aria-current], a[href]'))?.focus({ preventScroll: true });
+});
+
 const count = computed(() => {
     const { from, to, total } = state.value;
     if (total === 0) return messages.datatable.showing_none;
@@ -71,14 +87,15 @@ const tagOf = (off: boolean): Component | string => (!linked.value ? 'button' : 
 function attrsOf(page: number, url: string | null, off: boolean, rel?: 'prev' | 'next'): Record<string, unknown> {
     if (!linked.value) return { type: 'button', 'aria-disabled': off || undefined, onClick: () => off || (model.value = page) };
     if (off) return { role: 'link', 'aria-disabled': true };
-    return { href: url, rel, ...(typeof (props.as ?? link) === 'string' ? {} : props.linkProps) };
+    const plain = typeof (props.as ?? link) === 'string';
+    return { href: plain ? url : withoutOrigin(url!), rel, ...(plain ? {} : props.linkProps) };
 }
 </script>
 
 <template>
     <div v-if="hasPrevious || hasNext || info" class="flex flex-col items-center justify-between gap-3 sm:flex-row" :inert="disabled || undefined">
         <div v-if="info" class="text-[0.8125rem] tabular-nums text-kore-muted-fg"><slot name="info" :from="state.from" :to="state.to" :total="state.total">{{ count }}</slot></div>
-        <nav v-if="hasPrevious || hasNext" class="flex flex-wrap items-center gap-0.5 sm:gap-1" :class="info && 'sm:ms-auto'" :aria-label="label ?? messages.datatable.pagination">
+        <nav v-if="hasPrevious || hasNext" ref="nav" class="flex flex-wrap items-center gap-0.5 sm:gap-1" :class="info && 'sm:ms-auto'" :aria-label="label ?? messages.datatable.pagination">
             <component
                 :is="tagOf(!hasPrevious)"
                 v-bind="attrsOf(state.page - 1, state.previous, !hasPrevious, 'prev')"
@@ -90,11 +107,11 @@ function attrsOf(page: number, url: string | null, off: boolean, rel?: 'prev' | 
 
             <template v-for="({ page: item, only }, i) in items" :key="item ?? `salto-${i}`">
                 <span v-if="item === null" :class="[BASE, 'text-kore-muted-fg/40', only && ONLY[only]]" aria-hidden="true">…</span>
-                <span v-else-if="linked && item === state.page" :class="CURRENT" aria-current="page">{{ item }}</span>
+                <!-- La actual también es un enlace: al elegir un número, el elemento no cambia y conserva el foco. -->
                 <component
-                    :is="tagOf(false)"
+                    :is="tagOf(linked && !state.url(item))"
                     v-else
-                    v-bind="attrsOf(item, state.url(item), false)"
+                    v-bind="attrsOf(item, state.url(item), linked && !state.url(item))"
                     :class="[item === state.page ? CURRENT : NORMAL, only && ONLY[only]]"
                     :aria-current="item === state.page ? 'page' : undefined"
                     :aria-label="replaceText(messages.datatable.go_to_page, { page: item })"

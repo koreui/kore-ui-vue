@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue';
-import { computed, useId } from 'vue';
+import { computed, useAttrs, useId, useTemplateRef } from 'vue';
+import { useKeptFocus } from '../composables/kept-focus';
 import { useLinkTag } from '../composables/link';
 import { useLook } from '../composables/look';
 import KoreLoading from './KoreLoading.vue';
 import KoreSkeletonCard from './KoreSkeletonCard.vue';
+
+defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<{
@@ -42,18 +45,32 @@ const padding = useLook('card', 'padding', () => props.padding, true);
 
 const hasImage = computed(() => Boolean(props.image || slots.image));
 /**
- * Con título, el enlace es el título y se estira sobre la tarjeta. Un `<a>` que lo
- * envolviera todo no puede llevar botones dentro, y un lector lo leería entero.
+ * El enlace es el título, estirado sobre la tarjeta; sin él, uno vacío que la cubre. Un
+ * `<a>` que lo envolviera todo no puede llevar botones dentro, y un lector lo leería entero.
  */
-const wholeLink = computed(() => Boolean(props.href) && (!props.title || Boolean(slots.header)));
-const stretched = computed(() => Boolean(props.href) && !wholeLink.value);
+const titleLink = computed(() => Boolean(props.href && props.title) && !slots.header);
+const coverLink = computed(() => Boolean(props.href) && !titleLink.value);
+
+const attrs = useAttrs();
+const isOwn = (name: string): boolean => /^(class|style|id|data-.*)$/.test(name);
+const pick = (own: boolean) => Object.fromEntries(Object.entries(attrs).filter(([name]) => isOwn(name) === own));
+/** Con `href`, lo que no es de la caja es del enlace: `download`, `rel`, `prefetch`, `method`… */
+const boxAttrs = computed(() => (props.href ? pick(true) : attrs));
+const linkAttrs = computed(() => pick(false));
+
+const root = useTemplateRef<HTMLElement>('root');
+useKeptFocus(root, () => props.loading);
+
+const LINK = 'outline-none focus-visible:after:ring-[length:var(--kore-ring-width)] focus-visible:after:ring-kore-ring focus-visible:after:ring-inset after:absolute after:inset-0 after:rounded-[inherit]';
+const headerId = useId();
 const folds = computed(() => props.collapsible && Boolean(props.title) && !slots.header);
 const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
 </script>
 
 <template>
     <KoreSkeletonCard
-        v-if="skeleton !== false"
+        v-if="skeleton != null && skeleton !== false"
+        v-bind="boxAttrs"
         :lines="typeof skeleton === 'number' ? skeleton : 3"
         :image="hasImage"
         :image-position="imagePosition"
@@ -63,11 +80,10 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
         :shadow
         :padding
     />
-    <component
-        :is="wholeLink ? linkTag(href, target) : 'div'"
+    <div
         v-else
-        :href="wholeLink ? href : undefined"
-        :target="wholeLink ? target : undefined"
+        ref="root"
+        v-bind="boxAttrs"
         :aria-busy="loading || undefined"
         :data-kore-motion="animated ? undefined : 'off'"
         class="relative overflow-hidden rounded-kore-lg bg-kore-surface"
@@ -75,17 +91,26 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
             bordered && 'border border-kore-border',
             shadow && 'shadow-kore-sm',
             href && 'hover:shadow-kore-md kore-transition',
-            wholeLink && 'block kore-focus',
             hasImage && imagePosition === 'left' && 'flex',
         ]"
     >
+        <component
+            :is="linkTag(href, target)"
+            v-if="coverLink"
+            :href
+            :target
+            :aria-labelledby="'aria-label' in attrs ? undefined : $slots.header || title ? headerId : bodyId"
+            v-bind="linkAttrs"
+            :class="LINK"
+            :inert="loading || undefined"
+        />
         <div v-if="hasImage && imagePosition !== 'bottom'" class="overflow-hidden" :class="imagePosition === 'left' && 'w-28 shrink-0 sm:w-48'">
             <slot name="image"><img :src="image" :alt="imageAlt" class="size-full object-cover" /></slot>
         </div>
 
         <div class="min-w-0" :class="imagePosition === 'left' && 'flex-1'" :inert="loading || undefined">
             <div v-if="title || $slots.header || $slots.action" class="flex items-start justify-between gap-4" :class="folds ? pad : padding ? 'px-6 pt-6' : 'px-4 pt-4'">
-                <div class="min-w-0 flex-1">
+                <div :id="headerId" class="min-w-0 flex-1">
                     <slot name="header">
                         <component :is="titleAs" v-if="title" class="text-base font-semibold text-kore-fg">
                             <button
@@ -101,10 +126,11 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
                             </button>
                             <component
                                 :is="linkTag(href, target)"
-                                v-else-if="stretched"
+                                v-else-if="titleLink"
                                 :href
                                 :target
-                                class="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-[length:var(--kore-ring-width)] focus-visible:after:ring-kore-ring focus-visible:after:ring-inset"
+                                v-bind="linkAttrs"
+                                :class="LINK"
                             >{{ title }}</component>
                             <template v-else>{{ title }}</template>
                         </component>
@@ -124,7 +150,7 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
             >
                 <div class="overflow-hidden"><div v-if="$slots.default" :class="pad"><slot /></div></div>
             </div>
-            <div v-else-if="$slots.default" :class="pad"><slot /></div>
+            <div v-else-if="$slots.default" :id="bodyId" :class="pad"><slot /></div>
 
             <div v-if="$slots.footer" class="relative z-10 border-t border-kore-border bg-kore-muted/30" :class="pad"><slot name="footer" /></div>
         </div>
@@ -132,5 +158,5 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
         <div v-if="hasImage && imagePosition === 'bottom'" class="overflow-hidden"><slot name="image"><img :src="image" :alt="imageAlt" class="h-auto w-full object-cover" /></slot></div>
 
         <KoreLoading v-if="loading" overlay />
-    </component>
+    </div>
 </template>

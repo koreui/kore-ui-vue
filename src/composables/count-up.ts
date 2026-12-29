@@ -7,6 +7,8 @@ export function useCountUp(root: Readonly<Ref<HTMLElement | null>>, value: () =>
     // Al hidratar, el servidor ya pintó la cifra: volver a cero sería un parpadeo.
     const hydrating = Boolean(getCurrentInstance()?.vnode.el);
     const shown = shallowRef(value());
+    /** Aún no se ha visto: contará cuando se vea. */
+    let waiting = false;
     let frame = 0;
     let observer: IntersectionObserver | undefined;
 
@@ -26,22 +28,32 @@ export function useCountUp(root: Readonly<Ref<HTMLElement | null>>, value: () =>
         frame = requestAnimationFrame(step);
     }
 
-    onMounted(() => {
-        const target = value();
-        if (target === null || hydrating || typeof IntersectionObserver === 'undefined' || still()) return;
-        shown.value = 0;
+    /** Con una silueta delante, el nodo llega más tarde, y puede irse y volver. */
+    function observe(node: HTMLElement | null): void {
+        observer?.disconnect();
+        observer = undefined;
+        if (!waiting || !node) return;
         observer = new IntersectionObserver((entries) => {
             if (!entries.some((e) => e.isIntersecting)) return;
             observer?.disconnect();
             observer = undefined;
+            waiting = false;
             run(0, value() ?? 0);
         }, { threshold: 0.1 });
-        observer.observe(root.value!);
+        observer.observe(node);
+    }
+
+    onMounted(() => {
+        if (value() === null || hydrating || typeof IntersectionObserver === 'undefined' || still()) return;
+        shown.value = 0;
+        waiting = true;
+        observe(root.value);
     });
+    watch(root, observe, { flush: 'post' });
 
     watch(value, (to) => {
-        // Aún no se ha visto: contará hasta el nuevo cuando se vea.
-        if (observer) return;
+        if (waiting && to !== null) return;
+        waiting = false;
         cancelAnimationFrame(frame);
         if (to === null || shown.value === null || still()) shown.value = to;
         else run(shown.value, to);

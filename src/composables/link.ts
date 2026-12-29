@@ -3,19 +3,27 @@
  * `Link` de Inertia, salvo que lleve fuera de la aplicación. Un `Link` a otra web, a un
  * ancla o a una descarga no funciona.
  */
-import { useAttrs, type Component } from 'vue';
+import { getCurrentInstance, onMounted, shallowRef, useAttrs, type Component } from 'vue';
 import { useKoreConfig } from '../config';
 
 export function useLinkTag() {
     const { link } = useKoreConfig();
     const attrs = useAttrs();
+    // El servidor no sabe en qué dominio está: al hidratar se empieza por lo mismo que pintó él.
+    const knowsOrigin = shallowRef(typeof window !== 'undefined' && !getCurrentInstance()?.vnode.el);
+    onMounted(() => (knowsOrigin.value = true));
 
-    /** `own`: se sabe que es de la aplicación aunque la dirección sea absoluta, como las de un paginador. */
-    return (href?: string | null, target?: string, own = false): Component | string => {
+    return (href?: string | null, target?: string): Component | string => {
         if (!href || href.startsWith('#') || 'download' in attrs || (target && target !== '_self')) return 'a';
-        if (!own && /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href)) {
-            if (typeof window === 'undefined' || !URL.canParse(href, location.href) || new URL(href, location.href).origin !== location.origin) return 'a';
-        }
+        if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href) && !(knowsOrigin.value && isOwn(href))) return 'a';
         return link;
     };
+}
+
+function isOwn(href: string): boolean {
+    try {
+        return new URL(href, location.href).origin === location.origin;
+    } catch {
+        return false;
+    }
 }

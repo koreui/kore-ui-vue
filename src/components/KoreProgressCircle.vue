@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useKoreConfig } from '../config';
-import { percentOf, progressColor, type KoreProgressColor } from '../utils/progress';
+import { isKnown, percentOf, progressColor, type KoreProgressColor } from '../utils/progress';
 
 const props = withDefaults(
     defineProps<{
@@ -22,7 +22,7 @@ const props = withDefaults(
 defineSlots<{ default?(props: { percent: number; text: string }): unknown }>();
 
 const { ui, messages } = useKoreConfig();
-const unknown = computed(() => props.indeterminate || props.value === undefined || props.value === null);
+const unknown = computed(() => props.indeterminate || !isKnown(props.value));
 const percent = computed(() => (unknown.value ? 25 : percentOf(props.value!, props.max)));
 const text = computed(() => props.format?.(props.value ?? 0, props.max) ?? `${Math.round(percent.value)}%`);
 

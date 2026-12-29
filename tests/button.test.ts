@@ -3,7 +3,7 @@ import { Link, router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { h } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
-import { KoreButton } from '../src';
+import { createKoreUi, KoreButton } from '../src';
 import { hidratar, montar } from './helpers';
 
 describe('KoreButton', () => {
@@ -33,16 +33,26 @@ describe('KoreButton', () => {
         expect(wrapper.attributes('type')).toBeUndefined();
     });
 
-    it('cargando se deshabilita, lo anuncia y cambia el icono por el giro', async () => {
+    it('cargando no se puede pulsar, lo anuncia y cambia el icono por el giro', async () => {
         const click = vi.fn();
         const { wrapper } = montar(KoreButton, { props: { label: 'Guardar', icon: Check, loading: true, onClick: click } });
 
         expect(wrapper.attributes('aria-busy')).toBe('true');
-        expect(wrapper.attributes('disabled')).toBeDefined();
+        // Con `disabled`, el navegador le quitaría el foco.
+        expect(wrapper.attributes('disabled')).toBeUndefined();
+        expect(wrapper.attributes('aria-disabled')).toBe('true');
         expect(wrapper.findAll('svg')).toHaveLength(1);
         expect(wrapper.find('svg').classes()).toContain('animate-spin');
         await wrapper.trigger('click');
         expect(click).not.toHaveBeenCalled();
+    });
+
+    it('cargando no envía el formulario', async () => {
+        const enviar = vi.fn((e: Event) => e.preventDefault());
+        const w = mount(() => h('form', { onSubmit: enviar }, [h(KoreButton, { type: 'submit', label: 'x', loading: true })]), { attachTo: document.body, global: { plugins: [createKoreUi()] } });
+        w.get<HTMLButtonElement>('button').element.click();
+        expect(enviar).not.toHaveBeenCalled();
+        w.unmount();
     });
 
     it('con solo un icono es cuadrado', () => {

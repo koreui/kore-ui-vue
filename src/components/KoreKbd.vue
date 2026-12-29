@@ -25,9 +25,10 @@ onMounted(() => (isMac.value = /Mac|iP(hone|ad|od)/.test(navigator.platform)));
 
 const MAC: Record<string, string> = { mod: '⌘', meta: '⌘', ctrl: '⌃', alt: '⌥', shift: '⇧', enter: '↩', backspace: '⌫' };
 const PC: Record<string, string> = { mod: 'Ctrl', meta: 'Win', ctrl: 'Ctrl', alt: 'Alt', shift: '⇧', enter: '↵', backspace: '⌫' };
-const COMMON: Record<string, string> = { up: '↑', down: '↓', left: '←', right: '→', escape: 'Esc', esc: 'Esc', tab: 'Tab', space: '␣' };
+const COMMON: Record<string, string> = { up: '↑', down: '↓', left: '←', right: '→', escape: 'Esc', esc: 'Esc', tab: 'Tab', space: '␣', plus: '+' };
 const parts = computed(() =>
-    (props.keys ?? '').split('+').filter(Boolean).map((key) => {
+    // La propia tecla `+`: `mod++`.
+    (props.keys ?? '').replace(/(^|\+)\+$/, '$1plus').split('+').filter(Boolean).map((key) => {
         const k = key.trim().toLowerCase();
         return (isMac.value ? MAC : PC)[k] ?? COMMON[k] ?? (k.length === 1 ? k.toUpperCase() : key.trim());
     }),

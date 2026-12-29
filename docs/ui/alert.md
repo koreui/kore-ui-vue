@@ -7,14 +7,14 @@
 
 | Prop | Tipo | De fábrica | Descripción |
 |---|---|---|---|
-| `title`, `description` | `string` | — | El slot por defecto sustituye a `description` |
+| `title`, `description` | `string` | — | El slot por defecto va debajo |
 | `type` | `info \| success \| warning \| destructive` | `info` | |
 | `variant` | `soft \| solid \| outline` | `ui.alert.variant` | |
 | `icon` | icono | el del tipo | `:show-icon="false"` lo quita |
 | `closeable` | `boolean` | `false` | |
-| `timeout` | `number` | — | Segundos hasta cerrarse. Espera mientras se mira o tiene el foco |
+| `timeout` | `number` | — | Segundos hasta cerrarse. Espera mientras tenga el ratón encima o el foco dentro |
 | `live` | `off \| polite \| assertive` | `off`; con `timeout`, `assertive` | Cómo se anuncia al aparecer. `assertive` interrumpe |
-| `titleAs` | `string` | — | La etiqueta del título, para que sea un encabezado |
+| `titleAs` | `string` | `h5` | La etiqueta del título, para que sea un encabezado |
 | `animated` | `boolean` | `true` | |
 
 Evento `close`. Slots: `default`, `icon` y `action`, que recibe `close`.

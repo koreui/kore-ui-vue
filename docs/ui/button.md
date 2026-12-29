@@ -19,7 +19,7 @@
 | `href`, `target` | `string` | — | Con `href` se pinta como `<a>` |
 | `as` | componente o etiqueta | — | Por ejemplo, el `Link` de Inertia |
 | `type` | `button \| submit \| reset` | `button` | |
-| `loading` | `boolean` | `false` | Muestra el giro, deshabilita y pone `aria-busy` |
+| `loading` | `boolean` | `false` | Muestra el giro y no se puede pulsar. Conserva el foco |
 | `disabled`, `block` | `boolean` | `false` | |
 | `action` | `(event) => unknown` | — | Si devuelve una promesa, carga automática y sin doble pulsación |
 | `animated` | `boolean` | `true` | `false` apaga sus transiciones |
@@ -34,7 +34,7 @@ Un botón que solo lleva icono es cuadrado y necesita `aria-label`.
 <KoreButton label="Sincronizar" :action="() => sincronizar()" @action-error="avisar" />
 ```
 
-- `action`: mientras la promesa no termina, el botón muestra el giro y está deshabilitado. No hace falta una variable `cargando`.
+- `action`: mientras la promesa no termina, el botón muestra el giro y no se puede pulsar. No hace falta una variable `cargando`.
   Con Inertia: `:action="() => visitAsync((c) => router.post(url, datos, c))"`.
 - `as`, para pintarlo con cualquier componente.
 - Iconos por slot.

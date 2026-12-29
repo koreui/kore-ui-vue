@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Check, Copy } from '@lucide/vue';
+import { Check, Copy, X } from '@lucide/vue';
 import { computed, onBeforeUnmount, shallowRef, useId, useTemplateRef } from 'vue';
 import { useKoreConfig } from '../config';
+import KoreSpinner from './KoreSpinner.vue';
 
 const props = withDefaults(
     defineProps<{
@@ -38,6 +39,9 @@ const name = computed(() => {
     return props.label ? `${messages.ui.copy}: ${props.label}` : messages.ui.copy;
 });
 
+const GLYPH = { idle: Copy, busy: KoreSpinner, copied: Check, failed: X };
+const GLYPH_COLOR = { idle: 'text-kore-muted-fg', busy: 'text-kore-muted-fg', copied: 'text-kore-success-text', failed: 'text-kore-destructive-text' };
+
 /** Sin HTTPS no hay `navigator.clipboard`. */
 function copyOldWay(text: string): void {
     const area = document.createElement('textarea');
@@ -71,7 +75,10 @@ async function copy(): Promise<void> {
             const asked = Promise.resolve(props.text());
             // Safari solo deja copiar dentro de la pulsación: hay que darle ya la promesa.
             if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-                const item = new ClipboardItem({ 'text/plain': asked.then((t) => new Blob([t], { type: 'text/plain' })) });
+                const blob = asked.then((t) => new Blob([t], { type: 'text/plain' }));
+                // Si falla, lo cuenta `asked`.
+                blob.catch(() => {});
+                const item = new ClipboardItem({ 'text/plain': blob });
                 const written = navigator.clipboard.write([item]).then(() => true, () => false);
                 text = await asked;
                 if (!(await written)) await write(text);
@@ -116,8 +123,7 @@ defineExpose({ copy });
                     class="flex items-center border-s border-kore-input px-3 outline-none hover:bg-kore-muted focus-visible:bg-kore-muted kore-transition"
                     @click="copy"
                 >
-                    <Check v-if="state === 'copied'" class="size-4 text-kore-success-text" aria-hidden="true" />
-                    <Copy v-else class="size-4 text-kore-muted-fg" aria-hidden="true" />
+                    <component :is="GLYPH[state]" class="size-4" :class="GLYPH_COLOR[state]" aria-hidden="true" />
                 </button>
             </div>
             <div v-else class="inline-flex items-center gap-2">
@@ -130,8 +136,7 @@ defineExpose({ copy });
                     :class="look === 'icon' ? 'rounded-kore-md p-2' : 'rounded-kore-sm p-1'"
                     @click="copy"
                 >
-                    <Check v-if="state === 'copied'" class="size-4 text-kore-success-text" aria-hidden="true" />
-                    <Copy v-else class="size-4 text-kore-muted-fg" aria-hidden="true" />
+                    <component :is="GLYPH[state]" class="size-4" :class="GLYPH_COLOR[state]" aria-hidden="true" />
                 </button>
             </div>
         </slot>

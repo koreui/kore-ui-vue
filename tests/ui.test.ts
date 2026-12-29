@@ -199,12 +199,11 @@ describe('card', () => {
         expect(cuerpo.hasAttribute('inert')).toBe(false);
     });
 
-    it('con href el enlace es el título; sin título, toda la tarjeta', () => {
+    it('con href el enlace es el título', () => {
         const a = m(KoreCard, { title: 'T', href: '/x' }, { footer: () => h('button', 'b') });
         expect(a.element.tagName).toBe('DIV');
         expect(a.get('h3 a').attributes('href')).toBe('/x');
         expect(a.find('a button').exists()).toBe(false);
-        expect(m(KoreCard, { href: '/x' }, { default: () => 'c' }).element.tagName).toBe('A');
     });
 
     it('aspecto: prop, componente, global y el suyo', () => {
@@ -377,7 +376,7 @@ describe('paginación', () => {
     it('con paginador son enlaces del componente configurado', () => {
         const w = m(KorePagination, { paginator: laravel(2, 3), info: true, linkProps: { preserveScroll: true } }, {}, { link: Enlace });
         expect(w.get('nav').attributes('aria-label')).toBe('Paginación');
-        expect(w.findAll('[data-link]').map((a) => a.attributes('href')!.slice(-6))).toEqual(['page=1', 'page=1', 'page=3', 'page=3']);
+        expect(w.findAll('[data-link]').map((a) => a.attributes('href')!.slice(-6))).toEqual(['page=1', 'page=1', 'page=2', 'page=3', 'page=3']);
         expect(w.get('[data-link]').attributes('data-scroll')).toBe('true');
         expect(w.get('[aria-current="page"]').text()).toBe('2');
         expect(w.text()).toContain('Mostrando 1 a 1 de 3 resultados');

@@ -43,7 +43,7 @@ provide(KORE_AVATARS, { size: computed(() => props.size), shape: computed(() => 
         class="flex items-center rtl:space-x-reverse [&>*]:ring-2 [&>*]:ring-kore-surface"
         :class="[SPACING[size], (shape ?? ui.avatar.shape) === 'square' ? '[&>*]:rounded-kore-md' : '[&>*]:rounded-full']"
     >
-        <KoreAvatar v-for="(item, i) in shown" :key="i" v-bind="item" />
+        <KoreAvatar v-for="(item, i) in shown" :key="i" :name="item.name" :src="item.src" />
         <slot />
         <div v-if="hidden > 0 || (!items && $slots.overflow)" class="relative z-0">
             <slot name="overflow" :count="hidden"><KoreAvatar color="muted">+{{ hidden }}</KoreAvatar></slot>

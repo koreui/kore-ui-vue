@@ -9,7 +9,9 @@ const props = defineProps<{ icon?: KoreIconSource; color?: Exclude<KoreTone, 'se
 defineSlots<{ default?(): unknown }>();
 
 const inherited = inject(KORE_TIMELINE, null);
-const tone = computed(() => props.color ?? inherited?.value ?? 'primary');
+const tone = computed(() => props.color ?? inherited?.color.value ?? 'primary');
+// De derecha a izquierda, los marcadores están en el otro lado. `!`, porque el tema fija `right`.
+const LINE = { left: 'left-[15px] rtl:right-[15px] rtl:left-auto', right: 'rtl:right-auto! rtl:left-[15px]!', alternate: '' };
 const BORDER = {
     primary: 'border-kore-primary/35', success: 'border-kore-success/35', warning: 'border-kore-warning/45',
     destructive: 'border-kore-destructive/35', info: 'border-kore-info/35', muted: 'border-kore-border',
@@ -23,7 +25,7 @@ const TINT = {
 <template>
     <li class="relative flex gap-4 pb-8 last:pb-0 kore-timeline-item">
         <div class="hidden min-w-0 flex-1 kore-timeline-spacer" aria-hidden="true" />
-        <div class="absolute top-8 bottom-0 left-[15px] w-px bg-kore-border kore-timeline-connector" aria-hidden="true" />
+        <div class="absolute top-8 bottom-0 w-px bg-kore-border kore-timeline-connector" :class="LINE[inherited?.variant.value ?? 'left']" aria-hidden="true" />
         <!-- Opaco, porque tapa la línea; el tinte va en una capa interior. -->
         <div class="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border bg-kore-surface kore-timeline-marker" :class="BORDER[tone]">
             <span class="absolute inset-0 rounded-full" :class="TINT[tone]" aria-hidden="true" />

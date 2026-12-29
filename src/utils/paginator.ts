@@ -48,8 +48,10 @@ export interface PageInfo {
  * como se llame.
  */
 function urlBuilder(first: string | null | undefined, last: string | null | undefined, pages: number): (page: number) => string | null {
-    const [path, query = ''] = (last ?? '').split('?');
-    const base = new URLSearchParams((first ?? '').split('?')[1]);
+    // `->fragment('lista')` añade un ancla detrás.
+    const [address, hash] = (last ?? '').split('#');
+    const [path, query = ''] = address!.split('?');
+    const base = new URLSearchParams((first ?? '').split('#')[0]!.split('?')[1]);
     const params = new URLSearchParams(query);
     const names = [...params.keys()].filter((k) => params.get(k) === String(pages) && base.get(k) === '1');
     const name = names.includes('page') ? 'page' : names[0];
@@ -57,7 +59,7 @@ function urlBuilder(first: string | null | undefined, last: string | null | unde
     return (page) => {
         const copy = new URLSearchParams(params);
         copy.set(name, String(page));
-        return `${path}?${copy}`;
+        return `${path}?${copy}${hash ? `#${hash}` : ''}`;
     };
 }
 
@@ -65,17 +67,29 @@ export function readPaginator(paginator: KorePaginator): PageInfo {
     const meta = paginator.meta ?? paginator;
     const links: Links = Array.isArray(paginator.links) ? {} : ((paginator.links as Links | undefined) ?? {});
     const pages = meta.last_page ?? 0;
+    const page = meta.current_page ?? 0;
+    const url = urlBuilder(meta.first_page_url ?? links.first, meta.last_page_url ?? links.last, pages);
     return {
-        page: meta.current_page ?? 0,
+        page,
         pages,
         from: meta.from ?? null,
         to: meta.to ?? null,
         total: meta.total ?? null,
-        previous: meta.prev_page_url ?? links.prev ?? null,
+        // Pasada la última, como al borrar su única fila, la anterior que hay es la última.
+        previous: (pages > 0 && page > pages ? url(pages) : null) ?? meta.prev_page_url ?? links.prev ?? null,
         next: meta.next_page_url ?? links.next ?? null,
-        url: urlBuilder(meta.first_page_url ?? links.first, meta.last_page_url ?? links.last, pages),
+        url,
     };
 }
+
+/** Si hay algo que enseñar en el pie: otra página, o un recuento de lo que se ve. */
+export function hasPages(paginator: KorePaginator, rows: number): boolean {
+    const { previous, next, pages, total } = readPaginator(paginator);
+    return previous !== null || next !== null || pages > 1 || (rows > 0 && total !== null);
+}
+
+/** Tras un proxy, Laravel puede escribir otro protocolo o puerto, y para Inertia sería otra web. */
+export const withoutOrigin = (url: string): string => url.replace(/^(?:https?:)?\/\/[^/?#]*/i, '') || '/';
 
 /** La primera, unas cuantas a cada lado de la actual y la última. `null` es un salto. */
 export function pageWindow(page: number, pages: number, siblings: number): (number | null)[] {

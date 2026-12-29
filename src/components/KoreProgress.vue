@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useKoreConfig, type KoreSize } from '../config';
 import { FILL } from '../utils/palette';
-import { percentOf, progressColor, type KoreProgressColor } from '../utils/progress';
+import { isKnown, percentOf, progressColor, type KoreProgressColor } from '../utils/progress';
 
 const props = withDefaults(
     defineProps<{
@@ -24,7 +24,7 @@ const props = withDefaults(
 );
 
 const { ui, messages } = useKoreConfig();
-const unknown = computed(() => props.indeterminate || props.value === undefined || props.value === null);
+const unknown = computed(() => props.indeterminate || !isKnown(props.value));
 const percent = computed(() => (unknown.value ? 0 : percentOf(props.value!, props.max)));
 const text = computed(() => props.format?.(props.value ?? 0, props.max) ?? `${Math.round(percent.value)}%`);
 const HEIGHT: Record<KoreSize, string> = { sm: 'h-1.5', md: 'h-2.5', lg: 'h-4' };
@@ -49,7 +49,7 @@ const HEIGHT: Record<KoreSize, string> = { sm: 'h-1.5', md: 'h-2.5', lg: 'h-4' }
             <div
                 class="h-full rounded-full transition-all kore-duration-slow"
                 :class="[
-                    FILL[progressColor(color ?? ui.progress.color, percent)],
+                    FILL[progressColor(unknown && (color ?? ui.progress.color) === 'auto' ? 'primary' : (color ?? ui.progress.color), percent)],
                     (striped || animated) && 'kore-progress-striped',
                     animated && 'kore-progress-animated',
                     unknown && 'kore-progress-indeterminate',

@@ -52,6 +52,12 @@ function block(event: Event): void {
 }
 
 async function onClick(event: MouseEvent): Promise<void> {
+    if (isLoading.value) {
+        // Tampoco envía el formulario ni llega a quien escucha `@click`.
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+    }
     if (!props.action) return;
 
     const resultado = props.action(event) as Promise<unknown> | undefined;
@@ -145,7 +151,8 @@ const classes = computed(() => [
 
 const native = computed(() =>
     tag.value === 'button'
-        ? { type: props.type, disabled: isDisabled.value }
+        ? // En carga no se deshabilita: el navegador le quitaría el foco y no se lo devolvería.
+          { type: props.type, disabled: props.disabled, 'aria-disabled': isLoading.value && !props.disabled ? ('true' as const) : undefined }
         : {
               href: props.href,
               target: props.target,

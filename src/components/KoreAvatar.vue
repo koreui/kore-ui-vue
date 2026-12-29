@@ -56,9 +56,18 @@ const COLOR = {
 };
 const BY_NAME = ['primary', 'success', 'warning', 'info', 'destructive'] as const;
 
+/** Lo que se ve como un carácter: una bandera o un emoji compuesto son varios códigos. */
+const charactersOf = (word: string): string[] =>
+    typeof Intl.Segmenter === 'undefined' ? Array.from(word) : Array.from(new Intl.Segmenter().segment(word), (s) => s.segment);
+
 const initials = computed(() => {
     const words = props.name?.trim().split(/\s+/).filter(Boolean) ?? [];
-    const first = (word?: string): string => (word ? (Array.from(word)[0] ?? '') : '').toUpperCase();
+    const first = (word?: string): string => {
+        const [letter = ''] = charactersOf(word ?? '');
+        const upper = letter.toUpperCase();
+        // La mayúscula de «ß» son dos letras.
+        return charactersOf(upper).length > 1 ? letter : upper;
+    };
     return first(words[0]) + (words.length > 1 ? first(words.at(-1)) : '');
 });
 // Va sobre un fondo opaco: en un grupo se leerían las iniciales del de atrás.
