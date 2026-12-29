@@ -67,6 +67,8 @@ const props = withDefaults(
         /** `true`, un CSV de lo filtrado, si las filas están aquí. Con el servidor, una función. */
         exporter?: boolean | ((format: string, context: KoreTableExport) => unknown);
         exportFormats?: readonly string[];
+        /** Exportar también las columnas que el usuario ha ocultado. */
+        exportHidden?: boolean;
         fileName?: string;
         /** Guarda una celda `editable`. Si falla, la celda se abre otra vez con el error. */
         saveCell?: (row: T, key: string, value: any) => unknown;
@@ -145,7 +147,8 @@ const layout = computed(() => props.layout ?? defaults.layout);
 const CELL = { compact: 'px-3 py-1 text-sm', normal: 'px-4 py-2.5 text-sm', relaxed: 'px-4 py-4 text-base' };
 const HEAD = { compact: 'px-3 py-1.5 text-xs', normal: 'px-4 py-2 text-xs', relaxed: 'px-4 py-3 text-sm' };
 const ALIGN = { left: 'text-start', center: 'text-center', right: 'text-end' };
-const alignOf = (column: TableColumn): string => ALIGN[column.align ?? (column.type === 'number' ? 'right' : 'left')];
+const TYPE_ALIGN: Partial<Record<string, keyof typeof ALIGN>> = { number: 'right', boolean: 'center', image: 'center', actions: 'center' };
+const alignOf = (column: TableColumn): string => ALIGN[column.align ?? TYPE_ALIGN[column.type ?? 'text'] ?? 'left'];
 
 // ── En estrecho ─────────────────────────────────────────────────────────────
 
@@ -258,7 +261,8 @@ const isSelected = (item: DataRow): boolean => table.canSelect.value && item.can
 /** El fondo va en una variable: una celda fija tiene que ser opaca y del mismo color que su fila. */
 const rowTone = (item: DataRow, index: number): string => {
     if (keyboard.row.value === index) return '[--kore-row:color-mix(in_oklab,var(--kore-primary)_6%,var(--kore-surface))] ring-2 ring-kore-primary/50 ring-inset';
-    if (isSelected(item)) return `[--kore-row:color-mix(in_oklab,var(--kore-primary)_8%,var(--kore-surface))]${props.hoverable ? ' hover:[--kore-row:color-mix(in_oklab,var(--kore-primary)_12%,var(--kore-surface))]' : ''}`;
+    // Cada clase, entera y suelta: pegada a un `${`, Tailwind no la ve y la fila se queda sin fondo.
+    if (isSelected(item)) return ['[--kore-row:color-mix(in_oklab,var(--kore-primary)_8%,var(--kore-surface))]', props.hoverable && 'hover:[--kore-row:color-mix(in_oklab,var(--kore-primary)_12%,var(--kore-surface))]'].filter(Boolean).join(' ');
     const base = props.striped && index % 2 === 1 ? '[--kore-row:color-mix(in_oklab,var(--kore-muted)_40%,var(--kore-surface))]' : '[--kore-row:var(--kore-surface)]';
     return `${base}${props.hoverable ? ' hover:[--kore-row:color-mix(in_oklab,var(--kore-muted)_70%,var(--kore-surface))]' : ''}`;
 };

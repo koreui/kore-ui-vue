@@ -25,7 +25,7 @@ defineEmits<{ select: [row: number] }>();
                     <span class="kore-chart-funnel-name">{{ stage.label }}</span>
                     <span class="kore-chart-funnel-value">{{ stage.value }}</span>
                     <span class="kore-chart-funnel-percent">{{ percent(stage.percent) }}</span>
-                    <span v-if="stage.drop !== null" class="kore-chart-funnel-drop">{{ percent(-stage.drop) }}</span>
+                    <span v-if="stage.drop !== null" class="kore-chart-funnel-drop">{{ percent(-stage.drop).replace('-', '−') }}</span>
                 </component>
             </li>
         </ul>

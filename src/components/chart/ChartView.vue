@@ -154,7 +154,7 @@ const pick = (rows: number[], series: string | null = alone.value?.key ?? null):
         <ChartLegend v-if="legendAt === 'top'" :marks="legendMarks" :hidden @toggle="toggle" />
 
         <slot v-if="isEmpty" name="empty" :is-zoomed="isWindowed">
-            <KoreEmptyState size="sm" title-as="p" :icon="chart.emptyIcon" :title="isWindowed ? messages.vue.chart_empty_range : messages.vue.chart_empty" />
+            <KoreEmptyState title-as="p" :icon="chart.emptyIcon" :title="isWindowed ? messages.vue.chart_empty_range : messages.vue.chart_empty" />
         </slot>
         <ChartDonut
             v-else-if="donut"

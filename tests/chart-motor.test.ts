@@ -102,10 +102,10 @@ describe('tiempo', () => {
 
 describe('formato y colores', () => {
     it('números, monedas, porcentajes y magnitudes', () => {
-        expect(formato.value(1234.5, 1)).toBe('1234,5');
+        expect(formato.value(1234.5, 1)).toBe('1.234,5');
         expect(formato.value(null)).toBe('—');
         expect(formato.tick(-0, 0)).toBe('0');
-        expect(createChartFormat('currency', 'es', 'EUR').value(1200, 0)).toBe('1200\u00a0€');
+        expect(createChartFormat('currency', 'es', 'EUR').value(1200, 0)).toBe('1.200\u00a0€');
         expect(createChartFormat('percent', 'es', 'EUR').value(73, 0)).toBe('73\u00a0%');
         expect(createChartFormat('compact', 'en', 'USD').value(1_250_000)).toBe('1.3M');
         expect(createChartFormat((n) => `${n} kg`, 'es', 'EUR').value(3)).toBe('3 kg');

@@ -1,5 +1,6 @@
 <!-- Un campo por filtro. Los que se escriben esperan a que se deje de teclear. -->
 <script setup lang="ts">
+import { Search } from '@lucide/vue';
 import { onBeforeUnmount, shallowReactive, watch } from 'vue';
 import { useDataTable } from '../../composables/data-table';
 import type { KoreFilterValue, KoreNumberRange, KoreTableFilter } from '../../utils/table-types';
@@ -54,12 +55,13 @@ watch(() => table.query.value.filters, () => {
 // Al cerrar el panel se pide lo escrito. Al irse la tabla con su página, ya no.
 onBeforeUnmount(() => (table.isAlive() ? [...timers.keys()].forEach(commit) : discard()));
 
+const LABEL = '[&_.kore-field>label]:text-xs [&_.kore-field>label]:text-kore-muted-fg';
 const yesNo = (filter: KoreTableFilter): { value: string; label: string }[] =>
     filter.type === 'boolean' ? [{ value: '1', label: filter.trueLabel ?? messages.ui.yes }, { value: '0', label: filter.falseLabel ?? messages.ui.no }] : [];
 </script>
 
 <template>
-    <div v-for="filter in table.filterDefs.value" :key="filter.key" :class="itemClass">
+    <div v-for="filter in table.filterDefs.value" :key="filter.key" :class="[LABEL, itemClass]">
         <slot :name="`filter-${filter.key}`" :filter :value="table.query.value.filters[filter.key]" :set="(value: KoreFilterValue) => table.setFilter(filter.key, value)">
             <KoreSelect
                 v-if="filter.type === 'select' || filter.type === 'multiselect'"
@@ -87,6 +89,7 @@ const yesNo = (filter: KoreTableFilter): { value: string; label: string }[] =>
             <KoreNumber
                 v-else-if="filter.type === 'number'"
                 size="sm"
+                :controls="false"
                 :label="filter.label"
                 :min="filter.min"
                 :max="filter.max"
@@ -96,22 +99,22 @@ const yesNo = (filter: KoreTableFilter): { value: string; label: string }[] =>
                 @update:model-value="later(filter, $event as number | null)"
             />
             <div v-else-if="filter.type === 'number-range'" role="group" :aria-label="filter.label">
-                <span class="mb-1 block text-sm font-medium text-kore-fg" aria-hidden="true">{{ filter.label }}</span>
+                <span class="mb-1 block text-xs font-medium text-kore-muted-fg" aria-hidden="true">{{ filter.label }}</span>
                 <div class="flex items-center gap-2">
-                    <KoreNumber
-                        v-for="side in (['min', 'max'] as const)"
-                        :key="side"
+                    <template v-for="side in (['min', 'max'] as const)" :key="side">
+                    <span v-if="side === 'max'" class="shrink-0 text-sm text-kore-muted-fg" aria-hidden="true">—</span>
+                    <div class="min-w-0 flex-1"><KoreNumber
                         size="sm"
-                        class="min-w-0 flex-1"
                         :controls="false"
                         :min="filter.min"
                         :max="filter.max"
                         :step="filter.step"
                         :aria-label="`${filter.label}: ${side === 'min' ? messages.vue.filter_min : messages.vue.filter_max}`"
-                        :placeholder="side === 'min' ? messages.vue.filter_min : messages.vue.filter_max"
+                        :placeholder="side === 'min' ? messages.form.range_from : messages.form.range_to"
                         :model-value="rangeOf(filter)[side]"
                         @update:model-value="later(filter, { ...rangeOf(filter), [side]: $event })"
-                    />
+                    /></div>
+                    </template>
                 </div>
             </div>
             <KoreDatepicker
@@ -140,6 +143,7 @@ const yesNo = (filter: KoreTableFilter): { value: string; label: string }[] =>
             <KoreInput
                 v-else
                 size="sm"
+                :icon="Search"
                 :label="filter.label"
                 :placeholder="filter.placeholder"
                 clearable

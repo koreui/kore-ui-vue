@@ -82,6 +82,7 @@ const safeColor = computed(() => {
 const isEditable = computed(() => table.editorOf(props.column) !== null);
 const isEditing = computed(() => table.isEditing(props.item, props.column));
 const isSaving = computed(() => table.isSaving(props.item, props.column));
+const canCopy = computed(() => Boolean(props.column.copyable) && !isEmpty.value);
 const error = computed(() => table.cellErrorOf(props.item, props.column));
 const editLabel = computed(() => replaceText(messages.vue.table_edit, { column: props.column.label }));
 </script>
@@ -103,50 +104,52 @@ const editLabel = computed(() => replaceText(messages.vue.table_edit, { column: 
     >
         <KoreBoolean :value="Boolean(value)" :true-icon="column.trueIcon" :false-icon="column.falseIcon" :true-color="column.trueColor" :false-color="column.falseColor" :size="column.size" aria-hidden="true" />
     </button>
-    <component
-        :is="isEditable ? 'button' : href ? linkTag(href, target) : 'span'"
-        v-else
-        :type="isEditable ? 'button' : undefined"
-        :href="isEditable ? undefined : href"
-        :target="isEditable ? undefined : target"
-        :rel="!isEditable && href && target ? 'noopener noreferrer' : undefined"
-        :data-activate="isEditable || undefined"
-        :data-edit="isEditable || undefined"
-        :aria-disabled="isSaving || undefined"
-        :class="[
-            isEditable && 'group/edit relative -mx-1 inline-block min-h-6 min-w-10 max-w-full rounded-kore-sm ps-1 pe-5 text-inherit hover:bg-kore-accent kore-transition kore-focus',
-            isEditable && (column.align === 'right' ? 'text-end' : column.align === 'center' ? 'text-center' : 'text-start'),
-            isEditable && column.maxWidth && 'truncate align-bottom',
-            isSaving && 'opacity-60',
-            !isEditable && href && (column.type === 'link' ? ['inline-flex items-center gap-1 rounded-kore-sm font-medium underline-offset-2 hover:underline kore-transition kore-focus', LINK[column.color ?? 'primary']] : 'rounded-kore-sm text-kore-primary-text underline underline-offset-2 hover:text-kore-primary/80 kore-transition kore-focus'),
-        ]"
-        @click="isEditable && table.startEdit(item, column)"
-    >
-        <span v-if="isEditable" class="sr-only">{{ editLabel }}: </span>
-        <KoreBadge v-if="badge && !isEmpty" :label="text" v-bind="badge" />
-        <KoreBoolean
-            v-else-if="column.type === 'boolean' && !column.format"
-            :value :true-icon="column.trueIcon" :false-icon="column.falseIcon" :true-color="column.trueColor" :false-color="column.falseColor"
-            :true-label="column.trueLabel" :false-label="column.falseLabel" :show-label="column.showLabel" :size="column.size"
-        />
-        <template v-else-if="column.type === 'image'">
-            <img v-if="column.plain && value" :src="value" :alt="imageName" loading="lazy" decoding="async" class="inline-block object-cover" :class="[PHOTO[column.size ?? 'sm'], column.shape === 'square' ? 'rounded-kore-md' : 'rounded-full']" />
-            <KoreAvatar v-else-if="!column.plain" :src="value" :name="imageName" :size="column.size ?? 'sm'" :shape="column.shape" />
-        </template>
-        <span v-else-if="column.type === 'color' && !isEmpty" class="inline-flex items-center gap-2 align-middle">
-            <span class="inline-block shrink-0 border border-kore-border" :class="[SWATCH[column.swatch ?? 'md'], SWATCH_SHAPE[column.shape ?? 'rounded']]" :style="{ backgroundColor: safeColor }" aria-hidden="true" />
-            <span :class="column.showLabel === false ? 'sr-only' : 'font-mono text-sm text-kore-muted-fg'">{{ text }}</span>
-        </span>
-        <template v-else-if="column.type === 'progress' && !isEmpty">
-            <KoreProgressCircle v-if="column.circle" :value="Number(value)" :max="column.max" :size="column.size ?? 'sm'" :color="column.color ?? 'auto'" :show-value="column.showValue ?? true" :label="column.label" />
-            <KoreProgress v-else class="min-w-24" :value="Number(value)" :max="column.max" :size="column.size ?? 'sm'" :color="column.color ?? 'auto'" :show-value="column.showValue ?? true" :striped="column.striped" :aria-label="column.label" />
-        </template>
-        <KoreTooltip v-else-if="tooltip" :text="tooltip"><span tabindex="0" class="rounded-kore-sm kore-focus">{{ text }}</span></KoreTooltip>
-        <template v-else>
-            <KoreIcon v-if="column.type === 'link' && column.icon" :name="column.icon" class="size-3.5" />{{ text }}<ExternalLink v-if="column.type === 'link' && column.newTab" class="size-3" aria-hidden="true" />
-        </template>
-        <Pencil v-if="isEditable" class="absolute end-1 top-1/2 size-3 -translate-y-1/2 text-kore-muted-fg opacity-0 group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100 kore-transition pointer-coarse:opacity-60" aria-hidden="true" />
-    </component>
-    <KoreClipboard v-if="column.copyable && !isEmpty && !isEditing && column.type !== 'actions'" :text="String(value)" :label="column.label" variant="icon" class="ms-1 align-middle" />
+    <span v-else :class="canCopy ? 'inline-flex max-w-full items-center gap-1' : 'contents'">
+        <component
+            :is="isEditable ? 'button' : href ? linkTag(href, target) : 'span'"
+            :type="isEditable ? 'button' : undefined"
+            :href="isEditable ? undefined : href"
+            :target="isEditable ? undefined : target"
+            :rel="!isEditable && href && target ? 'noopener noreferrer' : undefined"
+            :data-activate="isEditable || undefined"
+            :data-edit="isEditable || undefined"
+            :aria-disabled="isSaving || undefined"
+            :class="[
+                isEditable && 'group/edit relative -mx-1 inline-block min-h-6 min-w-10 rounded-kore-sm ps-1 pe-5 text-inherit hover:bg-kore-accent kore-transition kore-focus',
+                isEditable && (column.align === 'right' ? 'text-end' : column.align === 'center' ? 'text-center' : 'text-start'),
+                isEditable && column.maxWidth && 'max-w-full truncate align-bottom',
+                canCopy && ['min-w-0', column.maxWidth && 'truncate'],
+                isSaving && 'opacity-60',
+                !isEditable && href && (column.type === 'link' ? ['inline-flex items-center gap-1 rounded-kore-sm font-medium underline-offset-2 hover:underline kore-transition kore-focus', LINK[column.color ?? 'primary']] : 'rounded-kore-sm text-kore-primary-text underline underline-offset-2 hover:text-kore-primary/80 kore-transition kore-focus'),
+            ]"
+            @click="isEditable && table.startEdit(item, column)"
+        >
+            <span v-if="isEditable" class="sr-only">{{ editLabel }}: </span>
+            <KoreBadge v-if="badge && !isEmpty" :label="text" v-bind="badge" />
+            <KoreBoolean
+                v-else-if="column.type === 'boolean' && !column.format"
+                :value :true-icon="column.trueIcon" :false-icon="column.falseIcon" :true-color="column.trueColor" :false-color="column.falseColor"
+                :true-label="column.trueLabel" :false-label="column.falseLabel" :show-label="column.showLabel" :size="column.size"
+            />
+            <template v-else-if="column.type === 'image'">
+                <img v-if="column.plain && value" :src="value" :alt="imageName" loading="lazy" decoding="async" class="inline-block object-cover" :class="[PHOTO[column.size ?? 'sm'], column.shape === 'square' ? 'rounded-kore-md' : 'rounded-full']" />
+                <KoreAvatar v-else-if="!column.plain" :src="value" :name="imageName" :size="column.size ?? 'sm'" :shape="column.shape" />
+            </template>
+            <span v-else-if="column.type === 'color' && !isEmpty" class="inline-flex items-center gap-2 align-middle">
+                <span class="inline-block shrink-0 border border-kore-border" :class="[SWATCH[column.swatch ?? 'md'], SWATCH_SHAPE[column.shape ?? 'rounded']]" :style="{ backgroundColor: safeColor }" aria-hidden="true" />
+                <span :class="column.showLabel === false ? 'sr-only' : 'font-mono text-sm text-kore-muted-fg'">{{ text }}</span>
+            </span>
+            <template v-else-if="column.type === 'progress' && !isEmpty">
+                <KoreProgressCircle v-if="column.circle" :value="Number(value)" :max="column.max" :size="column.size ?? 'sm'" :color="column.color ?? 'auto'" :show-value="column.showValue ?? true" :label="column.label" />
+                <KoreProgress v-else class="min-w-24" :value="Number(value)" :max="column.max" :size="column.size ?? 'sm'" :color="column.color ?? 'auto'" :show-value="column.showValue ?? true" :striped="column.striped" :aria-label="column.label" />
+            </template>
+            <KoreTooltip v-else-if="tooltip" :text="tooltip"><span tabindex="0" class="rounded-kore-sm kore-focus">{{ text }}</span></KoreTooltip>
+            <template v-else>
+                <KoreIcon v-if="column.type === 'link' && column.icon" :name="column.icon" class="size-3.5" />{{ text }}<ExternalLink v-if="column.type === 'link' && column.newTab" class="size-3" aria-hidden="true" />
+            </template>
+            <Pencil v-if="isEditable" class="absolute end-1 top-1/2 size-3 -translate-y-1/2 text-kore-muted-fg opacity-0 group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100 kore-transition pointer-coarse:opacity-60" aria-hidden="true" />
+        </component>
+        <KoreClipboard v-if="canCopy" :text="String(value)" :label="column.label" variant="icon" size="sm" class="shrink-0" />
+    </span>
     <p v-if="error && !isEditing" class="mt-0.5 text-xs whitespace-normal text-kore-destructive-text">{{ error }}</p>
 </template>

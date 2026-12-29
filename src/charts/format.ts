@@ -26,7 +26,8 @@ export function createChartFormat(format: KoreChartFormat, locale: string, curre
         // `-0` existe en coma flotante, y nadie quiere un «-0» en un eje.
         return writer.format(value === 0 ? 0 : value);
     };
-    const digits = (decimals: number) => ({ minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    // En español, sin pedirlo, «7000» saldría junto a «12.000».
+    const digits = (decimals: number) => ({ minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: 'always' as const });
 
     /** `Intl` ya multiplica por cien: 0,012 son «1,2 %». */
     const isRatio = typeof format === 'object' && format.style === 'percent';

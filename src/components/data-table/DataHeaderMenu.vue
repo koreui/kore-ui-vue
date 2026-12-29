@@ -1,7 +1,7 @@
 <!-- Lo que se puede hacer con una columna, en su cabecera. -->
 <script setup lang="ts">
 import { ArrowDown, ArrowUp, ChevronDown, EyeOff, Pin, X } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, h } from 'vue';
 import { useDataTable } from '../../composables/data-table';
 import type { TableColumn } from '../../composables/table-columns';
 import KoreDropdown from '../KoreDropdown.vue';
@@ -11,6 +11,8 @@ import KoreDropdownSeparator from '../KoreDropdownSeparator.vue';
 const props = defineProps<{ column: TableColumn; canHide: boolean }>();
 const table = useDataTable();
 const { datatable: texts } = table.config.messages;
+/** Tumbada, para distinguirla de la de la izquierda. */
+const PinRight = () => h(Pin, { class: 'rotate-90' });
 const direction = computed(() => table.directionOf(props.column));
 const pin = computed(() => table.columns.pinOf(props.column));
 /** El botón se va con su columna: el foco pasa a la que queda en su sitio. */
@@ -43,7 +45,7 @@ const label = computed(() => `${texts.column_options}: ${props.column.label}`);
             <KoreDropdownSeparator />
         </template>
         <KoreDropdownItem :icon="Pin" :label="pin === 'left' ? texts.unpin : texts.pin_left" :color="pin === 'left' ? 'primary' : undefined" @click="table.columns.togglePin(column.key, 'left')" />
-        <KoreDropdownItem :icon="Pin" :label="pin === 'right' ? texts.unpin : texts.pin_right" :color="pin === 'right' ? 'primary' : undefined" @click="table.columns.togglePin(column.key, 'right')" />
+        <KoreDropdownItem :icon="PinRight" :label="pin === 'right' ? texts.unpin : texts.pin_right" :color="pin === 'right' ? 'primary' : undefined" @click="table.columns.togglePin(column.key, 'right')" />
         <template v-if="canHide && column.hideable !== false">
             <KoreDropdownSeparator />
             <KoreDropdownItem :icon="EyeOff" :label="texts.hide_column" @click="hide" />

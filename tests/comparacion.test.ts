@@ -3,9 +3,10 @@ import { Star } from '@lucide/vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h, nextTick } from 'vue';
 import {
-    KoreAlert, KoreCard, KoreCheckbox, KoreColorPicker, KoreDatepicker, KoreDescriptions, KoreIcon, KoreInput, KoreInputOtp, KoreKbd, KoreKeyValue, KoreNumber, KoreProse,
+    KoreAlert, KoreCard, KoreChart, KoreChartFunnel, KoreChartLine, KoreCheckbox, KoreColorPicker, KoreDataTable, KoreDatepicker, KoreDescriptions, KoreIcon, KoreInput, KoreInputOtp, KoreKbd, KoreKeyValue, KoreNumber, KoreProse,
     KoreRating, KoreRepeater, KoreResult, KoreSelect, KoreSidebar, KoreSpotlight, KoreTagInput, KoreTextarea, KoreThemeSwitch, KoreTooltip, KoreTransfer, KoreUpload, type KoreOptions,
 } from '../src';
+import { createChartFormat } from '../src/charts/format';
 import { montar } from './helpers';
 
 afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
@@ -273,5 +274,59 @@ describe('contenedores y navegación', () => {
         expect(w.text()).toContain('Sin elementos');
         await w.get('input[type=search]').setValue('zzz');
         expect(w.text()).toContain('Sin resultados');
+    });
+});
+
+describe('tablas', () => {
+    const rows = [{ id: 1, name: 'Ana', ok: true, mail: 'ana@x.es' }, { id: 2, name: 'Beto', ok: false, mail: 'b@x.es' }];
+    const columns = [{ key: 'name', label: 'Nombre' }, { key: 'ok', label: 'Activo', type: 'boolean' }, { key: 'mail', label: 'Correo', copyable: true }];
+
+    it('la fila elegida lleva su fondo en una clase entera', () => {
+        const fila = m(KoreDataTable, { columns, rows, selectable: true, selected: [1] } as never).get('tbody tr').classes();
+        expect(fila).toContain('[--kore-row:color-mix(in_oklab,var(--kore-primary)_8%,var(--kore-surface))]');
+        expect(fila).toContain('hover:[--kore-row:color-mix(in_oklab,var(--kore-primary)_12%,var(--kore-surface))]');
+    });
+
+    it('sí/no va centrado, y el botón de copiar en la línea de su texto', () => {
+        const w = m(KoreDataTable, { columns, rows } as never);
+        const celdas = w.get('tbody tr').findAll('td');
+        expect(celdas[1]!.classes()).toContain('text-center');
+        expect(celdas[2]!.get('button').element.closest('.items-center.gap-1')!.textContent).toContain('ana@x.es');
+    });
+
+    it('exportHidden manda también las columnas ocultas', async () => {
+        for (const [exportHidden, claves] of [[false, ['name', 'ok']], [true, ['name', 'ok', 'mail']]] as const) {
+            const exporter = vi.fn();
+            const w = m(KoreDataTable, { columns, rows, hidden: ['mail'], exporter, exportHidden } as never);
+            await w.findAll('button').find((b) => b.text().startsWith('Exportar'))!.trigger('click');
+            expect(exporter.mock.calls[0]![1].columns).toEqual(claves);
+        }
+    });
+
+    it('los filtros: lupa en el texto, sin botones en el número y raya en el rango', () => {
+        const filters = [{ key: 'q', type: 'text', label: 'Texto' }, { key: 'n', type: 'number', label: 'Edad' }, { key: 'r', type: 'number-range', label: 'Rango' }];
+        const w = m(KoreDataTable, { columns, rows, filters, filterLayout: 'inline', searchable: false } as never);
+        const html = w.html();
+        expect([html.includes('lucide-search'), html.includes('lucide-plus'), html.includes('—')]).toEqual([true, false, true]);
+        expect(w.findAll('[role=group] [placeholder]').map((i) => i.attributes('placeholder'))).toEqual(['Desde', 'Hasta']);
+    });
+});
+
+describe('gráficos', () => {
+    it('los miles llevan su punto también por debajo de diez mil', () => {
+        expect(createChartFormat('number', 'es', 'EUR').value(7000)).toBe('7.000');
+        expect(createChartFormat('currency', 'es', 'EUR').value(7000).replace(/\s/g, ' ')).toBe('7.000 €');
+    });
+
+    it('un gráfico vacío con `max-gap` no se queja en la consola', () => {
+        const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        m(KoreChart, { data: [], x: 't' } as never, { default: () => h(KoreChartLine, { y: 'v', maxGap: '5m' }) });
+        expect(aviso).not.toHaveBeenCalled();
+        aviso.mockRestore();
+    });
+
+    it('la caída del embudo lleva el signo menos', () => {
+        const w = m(KoreChart, { data: [{ n: 'a', v: 10 }, { n: 'b', v: 4 }], x: 'n' } as never, { default: () => h(KoreChartFunnel, { y: 'v' }) });
+        expect(w.get('.kore-chart-funnel-drop').text()).toMatch(/^−60/);
     });
 });

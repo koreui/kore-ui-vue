@@ -168,7 +168,7 @@ Intro y salir de la celda guardan, y Escape lo deja. Si no se ha cambiado el tex
 const exportar = (formato: string, { query, columns, selection }: KoreTableExport) => window.open(`/clientes/exportar?formato=${formato}`);
 ```
 
-`export-formats` son los que se ofrecen, y `file-name` el nombre. Un texto que empiece por `=`, `+`, `-` o `@` sale con un apóstrofo delante, para que Excel no lo ejecute; los números negativos, no.
+`export-formats` son los que se ofrecen, y `file-name` el nombre. Van las columnas que se ven; con `export-hidden`, también las que el usuario ha ocultado. Un texto que empiece por `=`, `+`, `-` o `@` sale con un apóstrofo delante, para que Excel no lo ejecute; los números negativos, no.
 
 ## Props
 
@@ -211,5 +211,7 @@ Con un `ref`: `query`, `update()`, `selection()`, `clearSelection()` y `exportAs
 - Las consultas las hace tu servidor: aquí no hay clase PHP. Por eso las columnas y los filtros se escriben en TypeScript.
 - Las vistas se guardan en el navegador con `stateKey`; para tenerlas en tu base de datos, usa `v-model:views`.
 - Excel y PDF los hace el servidor, con `exporter`.
+- Con las filas en el navegador, los textos con números se ordenan por su número: «Usuario 6» va antes que «Usuario 521». Una base de datos los pone al revés.
+- Se copia con el botón de la celda, no pulsando el texto. Un sí/no editable se ve igual que uno que no lo es.
 
 Nuevo: funciona también sin servidor, con tipos por columna, celdas que se editan con teclado, detalle por fila y cursor.

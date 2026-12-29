@@ -57,6 +57,8 @@ describe('coherencia visual', () => {
 
     it('ninguna clase se construye a trozos: Tailwind no la vería', () => {
         expect(donde(/(?<!\w)(?:bg|text|border|shadow|rounded|size|p[xytblr]?|m[xytblr]?|w|h)-(?:kore-)?\$\{/g)).toEqual([]);
+        // Ni una clase con corchetes pegada a un `${`: la leería hasta el final de la expresión.
+        expect(donde(/[\w)]\]\$\{/g, plantillas)).toEqual([]);
     });
 });
 

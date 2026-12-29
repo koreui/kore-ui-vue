@@ -1,7 +1,7 @@
 /**
  * Colocación de paneles flotantes. Portado de kore-ui/resources/js/utils/floating.js.
  */
-import { autoUpdate, computePosition, flip, limitShift, offset, shift, type Placement } from '@floating-ui/dom';
+import { autoUpdate, computePosition, flip, limitShift, offset, shift, size, type Placement } from '@floating-ui/dom';
 
 /** Dónde sale un panel respecto a su disparador. Si no cabe, pasa al lado contrario. */
 export type KorePlacement = Placement;
@@ -16,6 +16,8 @@ export interface FloatingOptions {
     minWidth?: boolean;
     /** Si no cabe ni debajo ni encima, tapa el disparador antes que salirse de la pantalla. */
     overlap?: boolean;
+    /** Se encoge hasta el hueco que haya y se desplaza por dentro, sin bajar de estos píxeles. */
+    fitHeight?: number;
     /** El ancla ha dejado de pintarse (una pestaña que cambia, un acordeón que se cierra). */
     onClose?: () => void;
 }
@@ -61,7 +63,7 @@ export function startFloating(reference: HTMLElement, floating: HTMLElement, opt
 
         void computePosition(reference, floating, {
             placement: opts.placement ?? 'bottom-start',
-            middleware: [offset(opts.offset ?? 4), flip(), shift({ padding: 8, crossAxis: opts.overlap ?? false, limiter: opts.overlap ? limitShift() : undefined })],
+            middleware: [offset(opts.offset ?? 4), flip(), ...(opts.fitHeight ? [size({ padding: 8, apply: ({ availableHeight }) => void (floating.style.maxHeight = `${Math.max(opts.fitHeight!, Math.floor(availableHeight))}px`) })] : []), shift({ padding: 8, crossAxis: opts.overlap ?? false, limiter: opts.overlap ? limitShift() : undefined })],
             strategy: 'fixed',
         }).then(({ x, y }) => {
             if (closed) return;

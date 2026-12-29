@@ -43,7 +43,7 @@ const popover = usePopover({
     trigger: trigger.control,
     persistent: () => props.persistent,
     enter: () => ((panel.value && focusableWithin(panel.value)[0]) ?? panel.value)?.focus({ preventScroll: true }),
-    floating: () => ({ placement: props.position, fixedWidth: panelWidth(props.width) }),
+    floating: () => ({ placement: props.position, fixedWidth: panelWidth(props.width), fitHeight: 240 }),
 });
 const { open, mounted, onTab, z } = popover;
 trigger.follow(open);

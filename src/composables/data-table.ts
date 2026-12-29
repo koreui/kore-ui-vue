@@ -28,6 +28,7 @@ export interface DataTableProps {
     perPageOptions?: readonly number[];
     exporter?: boolean | ((format: string, context: KoreTableExport) => unknown);
     fileName?: string;
+    exportHidden?: boolean;
     saveCell?: (row: any, key: string, value: any) => unknown;
     aggregates?: Record<string, unknown>;
     stateKey?: string;
@@ -378,7 +379,7 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
     const canExport = computed(() => typeof props.exporter === 'function' || (Boolean(props.exporter) && isLocal.value));
 
     async function exportAs(format: string): Promise<void> {
-        const shown = columns.visible.value.filter((c) => c.type !== 'actions');
+        const shown = (props.exportHidden ? columns.all : columns.visible).value.filter((c) => c.type !== 'actions');
         if (typeof props.exporter === 'function') {
             const exporter = props.exporter;
             await run('export', undefined, () => exporter(format, { query: query.value, columns: shown.map((c) => c.key), selection: selection.selection() }));

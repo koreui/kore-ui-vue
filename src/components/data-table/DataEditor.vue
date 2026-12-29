@@ -95,7 +95,7 @@ const shared = computed(() => ({
     'aria-label': replaceText(messages.vue.table_edit, { column: props.column.label }),
     'aria-invalid': error.value ? true : undefined,
     'aria-describedby': error.value ? errorId : undefined,
-    class: 'w-full min-w-28 px-2 py-1 text-sm pointer-coarse:text-base kore-control',
+    class: 'w-full min-w-24 px-2 py-1 text-sm pointer-coarse:text-base kore-control',
 }));
 </script>
 

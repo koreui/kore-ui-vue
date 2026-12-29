@@ -5,6 +5,7 @@
 - Repaso página a página contra la demo de kore-ui. Se corrigen el foco que perdía `KoreTagInput` tras la primera etiqueta, la lista de `KoreSelect` que bajaba al llegar a `max`, el calendario de meses y años a todo el ancho, el código que no se veía en `KoreColorPicker` con pocas columnas, los iconos que ignoraban una clase de tamaño menor y varios detalles de aspecto.
 - `KoreSelect` sin buscador: escribir el principio de una opción lleva hasta ella. `KoreTooltip` sale en táctil al mantener el dedo. Pulsar la descripción de una casilla, un radio o un interruptor lo cambia, y pulsar el prefijo de un campo lo enfoca.
 - `KoreNumber` con botones ocupa lo justo; con `block`, todo el ancho. `KoreKbd` gana `variant="flat"`.
+- `KoreDataTable`: la fila elegida vuelve a tener fondo, y sus celdas fijas son opacas; el botón de copiar va en la línea de su texto; sí/no, imagen y acciones van centradas; `exportHidden`. Los gráficos miden de verdad las etiquetas de fechas, y en el móvil salen más.
 - Configuración nueva: `ui.icon.size`, `ui.descriptions.size`, `ui.kbd`, `ui.prose`, `ui.result`, `form.rating`, `form.keyValue`, `shell.sidebar.placement`, `spotlight.placeholder` y `spotlight.search`.
 - `visitAsync()`: el error lleva en `errors` todos los de validación, por campo.
 - `useLinkTag()`: la etiqueta con la que otro paquete pinta sus enlaces, la misma que usan los componentes.

@@ -134,6 +134,8 @@ El dibujo está oculto para los lectores de pantalla, que leen una tabla con los
 
 ## Diferencias con kore-ui
 
+- `compact` escribe como cada idioma: «7 mil» en español y «7K» en inglés.
+- La moneda es la de `form.number` y no el euro. Se cambia en `chart.currency`.
 - La geometría se calcula en TypeScript y no en PHP, en el servidor con SSR y en el navegador. El resultado es el mismo.
 - El zoom no pide nada al servidor, y no necesita un `v-model`.
 - Lo que allí es una excepción (mezclar un donut con una línea, un color mal escrito, una novena serie) aquí avisa en la consola y pinta lo que se puede.

@@ -341,7 +341,7 @@ const groupOf = (mark: Mark, index: number): string => (mark.type === 'bar' && m
 
 /** Un `null` ya parte el trazo; una fila que falta, no: la línea cruzaría un rato del que no hay datos. */
 function breakOnGaps(points: readonly (Point | null)[], maxGap: string | number | undefined, x: XScale): (Point | null)[] {
-    if (maxGap === undefined) return [...points];
+    if (maxGap === undefined || points.length === 0) return [...points];
     const limit = duration(maxGap);
     if (limit === null || x.span === null) {
         warn(limit === null ? `«${maxGap}» no es una distancia. Escribe «30s», «5m», «2h», «7d» o un número.` : 'max-gap solo sirve en un eje de fechas o de números: entre dos categorías no hay distancia que medir.');

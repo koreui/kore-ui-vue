@@ -9,6 +9,8 @@ const props = withDefaults(
         /** Lo que se copia. Una función lo pide al pulsar: un token que genera el servidor. */
         text: string | (() => string | Promise<string>);
         variant?: 'input' | 'inline' | 'icon';
+        /** `sm`, para ir junto a un texto en una línea. */
+        size?: 'sm' | 'md';
         label?: string;
         /** No se ve, pero se copia. */
         secret?: boolean;
@@ -16,7 +18,7 @@ const props = withDefaults(
         feedbackDuration?: number;
         animated?: boolean;
     }>(),
-    { feedbackDuration: 2000, animated: true },
+    { size: 'md', feedbackDuration: 2000, animated: true },
 );
 
 const emit = defineEmits<{ copied: [text: string]; failed: [error: unknown] }>();
@@ -133,10 +135,10 @@ defineExpose({ copy });
                     :aria-label="name"
                     :aria-busy="state === 'busy' || undefined"
                     class="hover:bg-kore-muted kore-transition kore-focus"
-                    :class="look === 'icon' ? 'rounded-kore-md p-2' : 'rounded-kore-sm p-1'"
+                    :class="size === 'sm' ? 'rounded-kore-sm p-0.5 pointer-coarse:p-1.5' : look === 'icon' ? 'rounded-kore-md p-2' : 'rounded-kore-sm p-1'"
                     @click="copy"
                 >
-                    <component :is="GLYPH[state]" class="size-4" :class="GLYPH_COLOR[state]" aria-hidden="true" />
+                    <component :is="GLYPH[state]" :class="[size === 'sm' ? 'size-3.5' : 'size-4', GLYPH_COLOR[state]]" aria-hidden="true" />
                 </button>
             </div>
         </slot>
