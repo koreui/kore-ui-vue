@@ -20,6 +20,9 @@ const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: k
     'ui/skeleton.md': { componentes: ['KoreSkeleton', 'KoreSkeletonCard', 'KoreSkeletonStats', 'KoreSkeletonTable', 'KoreSkeletonStepper', 'KoreSkeletonChart'] },
     'ui/sortable.md': { componentes: ['KoreSortable'] },
     'ui/speed-dial.md': { componentes: ['KoreSpeedDial'] },
+    'ui/splitter.md': { componentes: ['KoreSplitter', 'KoreSplitterPanel'] },
+    'ui/stats.md': { componentes: ['KoreStats'] },
+    'ui/stepper.md': { componentes: ['KoreStepper', 'KoreStepperItem'] },
     'ui/loading.md': { componentes: ['KoreLoading'] },
     'ui/page-loading.md': { componentes: ['KorePageLoading'] },
 };

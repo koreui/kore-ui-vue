@@ -127,3 +127,27 @@ No hay `mode` ni `handler`: el orden está en el `v-model` y se guarda desde `mo
 Documento: [KoreSpeedDial](ui/speed-dial.md).
 
 `wireClick` es `onClick`, y el icono es un componente o un nombre registrado. Son nuevos `labels`, `v-model:open`, `disabled`, el `target`, `color` y `disabled` de cada acción, y los colores `success`, `warning` e `info`.
+
+## KoreSplitter
+
+Documento: [KoreSplitter](ui/splitter.md).
+
+`stateKey` usa la misma clave de `localStorage`. Son nuevos `v-model:sizes`, `resized`, `collapsible`, `disabled`, el doble clic, las teclas Inicio, Fin, Intro y Mayús, y los paneles que entran y salen con `v-if`.
+
+## KoreStats
+
+Documento: [KoreStats](ui/stats.md).
+
+La cifra se escribe con `form.number.locale`, no con el idioma del navegador. `trend` `up` y `down` sí pintan la variación, y el slot sale también en `compact`. Sin animación, la cifra conserva su formato. Son nuevos `format`, `change`, `invertTrend` y la animación al cambiar el valor.
+
+## KoreStepper
+
+Documento: [KoreStepper](ui/stepper.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `selected="pago"` | `v-model` con `ref('pago')` |
+| `wire:model="paso"` | `v-model="paso"`, en los dos sentidos |
+| `x-on:click="next()"`, `isFirst()` | `@click="next"`, `isFirst`, del slot `navigation` |
+
+Son nuevos `beforeChange`, `lazy`, los estados `complete` y `pending`, y que «Siguiente» salte los pasos deshabilitados.
