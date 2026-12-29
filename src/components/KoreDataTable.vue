@@ -61,7 +61,7 @@ const props = withDefaults(
         perPageOptions?: readonly number[];
         paginatorVariant?: KorePaginationVariant;
         filterLayout?: 'popover' | 'slide-down' | 'inline' | 'drawer';
-        /** Con `slide-down`, empieza desplegado. */
+        /** Con `slide-down` o `drawer`, empieza abierto. */
         filtersOpen?: boolean;
         columnSelect?: boolean;
         columnMenu?: boolean;
