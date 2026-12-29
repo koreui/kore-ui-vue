@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - Gráficos: `KoreChart` con línea, área, barras, puntos, cascada, donut, embudo, medidor y mapa de calor, y sus piezas de ejes, leyenda, tooltip, zoom, referencias y datos en directo. Los pinta el servidor, sin librerías.
+- Fuera de iOS, abrir un modal, un cajón o la búsqueda ya no fija el `<body>`: en Firefox se llevaba las cabeceras fijas.
 - Navegación y shell: `KoreShell`, `KoreSidebar` y sus piezas con `useSidebar()`, `KoreNavbar`, `KoreToolbar`, `KoreBreadcrumbs`, `KoreSpeedDial`, `KoreSpotlight` con `useSpotlight()` y `useSpotlightItems()`, y `KoreThemeSwitch` con `useTheme()`. `createKoreUi` gana `currentUrl` y `cookies`, para que el servidor pinte el menú y el tema como los dejó el usuario.
 - Un modal, una confirmación o el velo de página abiertos desde un popover salen por encima, y los avisos se siguen viendo. Todos los paneles se cierran al pulsar en un iframe o en la pista de un `KoreRange`.
 - Colecciones: `KoreTree`, `KoreSortable`, `KoreOrderList`, `KoreTransfer`, `KoreKanban`, `KoreSplitter` y `KoreCarousel`, con sus piezas. Las listas se ordenan también en fila y en rejilla, y el tablero guarda los cambios de uno en uno.

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PanelLeft } from '@lucide/vue';
-import { useSidebar } from '../composables/shell';
+import { computed } from 'vue';
+import { useShellStore, useSidebar } from '../composables/shell';
 import { useKoreConfig, type KoreIconSource } from '../config';
 import KoreIcon from './KoreIcon.vue';
 
@@ -17,6 +18,10 @@ const props = withDefaults(
 
 const { messages } = useKoreConfig();
 const sidebar = useSidebar(() => props.for);
+const shell = useShellStore('KoreSidebarToggle');
+const HIDDEN = { sm: 'sm:hidden', md: 'md:hidden', lg: 'lg:hidden', xl: 'xl:hidden' };
+/** En ancho, un botón que no puede reducir nada sobra. Con CSS, que el servidor no sabe el ancho. */
+const hidden = computed(() => !sidebar.canCollapse && HIDDEN[shell.entries[props.for]!.options().breakpoint]);
 </script>
 
 <template>
@@ -26,6 +31,7 @@ const sidebar = useSidebar(() => props.for);
         :aria-controls="`kore-sidebar-${props.for}`"
         :aria-label="label ?? messages.ui.sidebar_toggle"
         class="inline-flex size-9 items-center justify-center rounded-kore-md text-kore-muted-fg kore-transition kore-focus hover:bg-kore-muted hover:text-kore-fg pointer-coarse:size-11"
+        :class="hidden"
         @click="sidebar.toggle()"
     >
         <KoreIcon :name="icon ?? PanelLeft" size="lg" />

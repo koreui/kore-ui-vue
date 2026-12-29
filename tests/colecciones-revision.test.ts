@@ -81,12 +81,15 @@ describe('KoreKanban', () => {
     });
 
     it('vuelve aunque otra se haya puesto delante, y a su orden', async () => {
-        const { error } = montarlo(['A', 'B', 'Z'], falla);
+        // Falla cuando se le dice: con un plazo fijo, en una máquina cargada fallaba antes de la segunda tecla.
+        let fallar!: () => void;
+        const orden = new Promise<void>((resolve) => (fallar = resolve));
+        const { error } = montarlo(['A', 'B', 'Z'], () => orden.then(() => Promise.reject(new Error('no'))));
         await tecla('ArrowRight', asa('A'));
         await tecla('ArrowRight', asa('B'));
         expect(tablero()).toEqual([['Z'], ['B', 'A'], []]);
-        await pausa(60);
-        expect(tablero()).toEqual([['A', 'B', 'Z'], [], []]);
+        fallar();
+        await vi.waitFor(() => expect(tablero()).toEqual([['A', 'B', 'Z'], [], []]));
         expect(error).toHaveBeenCalledTimes(2);
     });
 

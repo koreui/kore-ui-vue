@@ -1,5 +1,5 @@
 /** La dirección de la página, para saber qué enlace del menú es el actual. */
-import { getCurrentInstance, onMounted, shallowRef } from 'vue';
+import { getCurrentInstance, onBeforeUnmount, onMounted, shallowRef } from 'vue';
 import { useKoreConfig } from '../config';
 import { onNavigate } from './navigation';
 
@@ -22,6 +22,11 @@ export function useCurrentUrl(): CurrentUrl {
         knowsOrigin.value = true;
         sync();
     });
-    if (!currentUrl) onNavigate(sync);
+    if (!currentUrl) {
+        onNavigate(sync);
+        // Una visita con `replace` no emite `navigate`.
+        onMounted(() => document.addEventListener('inertia:success', sync));
+        onBeforeUnmount(() => document.removeEventListener('inertia:success', sync));
+    }
     return { url: currentUrl ?? (() => url.value), knowsOrigin: () => knowsOrigin.value };
 }

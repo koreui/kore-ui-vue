@@ -510,7 +510,7 @@ describe('uno sobre otro', () => {
 
         expect(dialogos()).toHaveLength(0);
         expect(isScrollLocked()).toBe(false);
-        expect(document.body.style.position).toBe('');
+        expect(document.body.style.overflow).toBe('');
         expect(document.querySelectorAll('[inert]')).toHaveLength(0);
         expect(document.activeElement!.id).toBe('abre-a');
         const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });

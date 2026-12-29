@@ -69,6 +69,13 @@ describe('búsqueda aproximada', () => {
         expect(buscar('guardado')).toEqual(['Vaciar caché']);
         expect(buscar('zzz')).toEqual([]);
     });
+    it('las palabras en cualquier orden, y no unas letras sueltas', () => {
+        const buscarEn = (texto: string): string[] => fuzzySearch(texto, [{ name: 'Nuevo usuario' }, { name: 'Restablecer contraseña' }]).map((i) => i.name);
+        expect(buscarEn('usuario nuevo')).toEqual(['Nuevo usuario']);
+        expect(buscarEn('nuevo  usuario')).toEqual(['Nuevo usuario']);
+        expect(buscarEn('usuario viejo')).toEqual([]);
+        expect(buscarEn('cosa')).toEqual([]);
+    });
 });
 
 describe('KoreSpotlight', () => {
@@ -84,7 +91,7 @@ describe('KoreSpotlight', () => {
         await asentar();
         expect(seVe()).toBe(false);
         expect(document.activeElement).toBe(q('#fuera'));
-        expect(document.body.style.position).toBe('');
+        expect(document.body.style.overflow).toBe('');
     });
 
     it('deja pasar el atajo que ya ha atendido otro, y `shortcut: false` lo apaga', async () => {
@@ -164,6 +171,50 @@ describe('KoreSpotlight', () => {
         expect(action).toHaveBeenCalledWith('admin', 'ana@b.es');
     });
 
+    it('enseña las que comparten nombre o id en grupos distintos, y las del mismo grupo y dirección una vez', async () => {
+        crear({ items: [
+            { name: 'Nuevo', group: 'Clientes', href: '#c' }, { name: 'Nuevo', group: 'Pedidos', href: '#p' }, { name: 'C++' }, { name: 'C#' },
+            { id: 2, name: 'Ana', group: 'Clientes' }, { id: 2, name: 'Pedido 2', group: 'Pedidos' }, { id: 2, name: 'Repetida', group: 'Clientes' },
+        ] });
+        mando.open();
+        await asentar();
+        expect(opciones().sort()).toEqual(['Ana', 'C#', 'C++', 'Nuevo', 'Nuevo', 'Pedido 2']);
+    });
+
+    it('al elegir con el ratón, el paso siguiente recibe el foco', async () => {
+        crear({ items: [{ name: 'Invitar', steps: [
+            { type: 'select', placeholder: 'Rol', options: { lector: 'Lector' } }, { type: 'input', placeholder: 'Correo' },
+        ], action: vi.fn() }] });
+        mando.open();
+        await asentar();
+        for (let i = 0; i < 2; i++) {
+            (document.activeElement as HTMLElement).blur();
+            q('[role="option"]').click();
+            await asentar();
+        }
+        expect(document.activeElement).toBe(campo());
+    });
+
+    it('el atajo sirve en un teclado ruso y con Mayúsculas en «/», y si se mantiene no llega al navegador', async () => {
+        crear({ items: ITEMS });
+        expect(tecla('л', document.body, { code: 'KeyK', ctrlKey: true }).defaultPrevented).toBe(true);
+        expect(mando.isOpen).toBe(true);
+        expect(tecla('k', document.body, { ctrlKey: true, repeat: true }).defaultPrevented).toBe(true);
+        expect(mando.isOpen).toBe(true);
+        montados.splice(0).forEach((w) => w.unmount());
+        crear({ items: ITEMS, shortcut: '/' });
+        tecla('/', document.body, { code: 'Digit7', ctrlKey: true, shiftKey: true });
+        expect(mando.isOpen).toBe(true);
+    });
+
+    it('un reciente estropeado no rompe nada', async () => {
+        localStorage.setItem('kore-spotlight-history', JSON.stringify([{ id: 'a', name: 'Mal', href: { x: 1 } }]));
+        crear({ items: ITEMS });
+        mando.open();
+        await asentar();
+        expect(opciones()).toEqual(['Usuarios', 'Facturación']);
+    });
+
     it('busca en el servidor, con espera, y tira lo que llega tarde', async () => {
         const pendientes: Record<string, (r: KoreSpotlightItem[]) => void> = {};
         const search = vi.fn((texto: string) => new Promise<KoreSpotlightItem[]>((r) => (pendientes[texto] = r)));
@@ -234,7 +285,7 @@ describe('KoreSpotlight', () => {
         await asentar();
         montados.splice(0);
         w.unmount();
-        expect(document.body.style.position).toBe('');
+        expect(document.body.style.overflow).toBe('');
         expect(mando.isOpen).toBe(false);
     });
 

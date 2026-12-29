@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
-import { computed, nextTick, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef, useAttrs, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef, useAttrs, useTemplateRef, watch } from 'vue';
 import { useCurrentUrl } from '../composables/current-url';
 import { useLayer } from '../composables/layers';
 import { onNavigate } from '../composables/navigation';
@@ -73,14 +73,16 @@ const sizes = computed(() => ({ width: props.width ?? defaults.width, collapsedW
 // Sin SSR se lee ya la cookie. Al hidratar hay que empezar por lo que pintó el servidor.
 const isHydrating = typeof document !== 'undefined' && document.querySelector(`[data-kore-sidebar-id="${id}"]`) !== null;
 if (typeof document !== 'undefined' && !isHydrating) shell.refresh();
-const remembered = (): boolean | undefined => (persists.value ? shell.saved(id) : undefined);
+const canCollapse = computed(() => props.collapsible ?? defaults.collapsible);
+// Si ya no se puede reducir, una cookie de antes la dejaría en iconos sin salida.
+const remembered = (): boolean | undefined => (persists.value && canCollapse.value ? shell.saved(id) : undefined);
 
 const entry = shell.register(id, {
     options: () => ({
         ...sizes.value,
         placement: props.placement,
         breakpoint: breakpoint.value,
-        collapsible: props.collapsible ?? defaults.collapsible,
+        collapsible: canCollapse.value,
         persist: persists.value,
         rail: isRail.value,
         overlay: hasOverlay.value,
@@ -136,7 +138,8 @@ function enter(): void {
     if (!hasOverlay.value || !nav.value) return;
     lockScroll(lockKey);
     trap = createFocusTrap(nav.value);
-    trap.activate(() => nav.value?.querySelector<HTMLElement>('[aria-current="page"]') ?? controls()[0]);
+    // Entre las que se ven: la actual puede estar en una rama cerrada.
+    trap.activate(() => controls().find((el) => el.getAttribute('aria-current') === 'page') ?? controls()[0]);
 }
 
 function leave(): void {
@@ -157,9 +160,24 @@ onNavigate(() => {
     entry.open = false;
     closeFlyouts();
 });
+
+/** Inertia no avisa si la visita reemplaza la entrada del historial, como al pulsar la página actual. */
+function onPick(event: MouseEvent): void {
+    const link = (event.target as Element).closest<HTMLElement>('[data-kore-nav]');
+    if (!link) return;
+    if (link.matches('a[href]:not([target="_blank"])') && !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) entry.open = false;
+    // Con el ratón, el foco que se queda en la entrada la dejaría ensanchada.
+    if (hoverExpand.value && !entry.isMobile && event.detail > 0) link.blur();
+}
+
+// Una página guardada con `KeepAlive` no reserva sitio ni responde al botón.
+onActivated(() => {
+    if (shell.entries[id] !== entry) shell.restore(id, entry);
+});
 onDeactivated(() => {
     entry.open = false;
     closeFlyouts();
+    shell.unregister(id, entry);
 });
 onBeforeUnmount(() => {
     media?.removeEventListener('change', onMedia);
@@ -211,6 +229,8 @@ provide(KORE_SIDEBAR, {
 /** Las entradas que se ven. Las de un submenú cerrado siguen en el documento. */
 const controls = (): HTMLElement[] =>
     [...(nav.value?.querySelectorAll<HTMLElement>('[data-kore-nav]:not(:disabled, [aria-disabled="true"])') ?? [])].filter((el) => {
+        // Reducida, el título de un grupo no se ve ni se puede enfocar.
+        if (isIconOnly.value && el.closest('.kore-sidebar-group-header')) return false;
         for (let branch = el.parentElement?.closest<HTMLElement>('.kore-sidebar-submenu'); branch; branch = branch.parentElement?.closest<HTMLElement>('.kore-sidebar-submenu')) {
             const isShown = isIconOnly.value ? branch.hasAttribute('data-flyout') : branch.parentElement?.getAttribute('data-kore-open') === 'true';
             if (!isShown) return false;
@@ -257,7 +277,7 @@ function onKeydown(event: KeyboardEvent): void {
             ref="nav"
             class="kore-sidebar"
             :data-kore-sidebar-id="id"
-            :data-kore-sidebar="isCollapsed ? 'collapsed' : 'expanded'"
+            :data-kore-sidebar="isCollapsed && !entry.isMobile ? 'collapsed' : 'expanded'"
             :data-placement="placement"
             :data-breakpoint="breakpoint"
             :data-open="entry.open"
@@ -266,6 +286,7 @@ function onKeydown(event: KeyboardEvent): void {
             :aria-label="ariaLabel ?? messages.ui.sidebar"
             :inert="(entry.isMobile && !entry.open) || undefined"
             @keydown="onKeydown"
+            @click="onPick"
         >
             <div v-if="$slots.header" class="kore-sidebar-header h-16 shrink-0 border-b border-kore-border">
                 <slot name="header" :collapsed="isCollapsed && !entry.isMobile" />

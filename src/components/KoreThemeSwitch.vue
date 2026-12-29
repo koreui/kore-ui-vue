@@ -32,7 +32,7 @@ const PADDING = { sm: 'px-2 py-1 pointer-coarse:py-2', md: 'px-3 py-1.5 pointer-
 const TEXT = { sm: 'text-xs', md: 'text-sm', lg: 'text-base' };
 const TRACK = { sm: 'h-5 w-9', md: 'h-6 w-11', lg: 'h-7 w-14' };
 const THUMB = { sm: 'size-3.5', md: 'size-4.5', lg: 'size-5.5' };
-const THUMB_ON = { sm: 'translate-x-4', md: 'translate-x-5', lg: 'translate-x-7' };
+const THUMB_ON = { sm: 'translate-x-4 rtl:-translate-x-4', md: 'translate-x-5 rtl:-translate-x-5', lg: 'translate-x-7 rtl:-translate-x-7' };
 const THUMB_ICON = { sm: 'size-2.5', md: 'size-3', lg: 'size-4' };
 
 const modes = computed(() => [

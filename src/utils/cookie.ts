@@ -7,8 +7,9 @@
 export function readCookie(name: string): string | null {
     if (typeof document === 'undefined') return null;
     const prefix = `${encodeURIComponent(name)}=`;
-    const found = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix));
     try {
+        // En un iframe aislado (`sandbox`), solo leerlas ya da error.
+        const found = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix));
         return found ? decodeURIComponent(found.slice(prefix.length)) : null;
     } catch {
         return null;
@@ -18,5 +19,9 @@ export function readCookie(name: string): string | null {
 export function writeCookie(name: string, value: string): void {
     // `Secure` solo con https: en http el navegador no la guardaría.
     const secure = location.protocol === 'https:' ? '; Secure' : '';
-    document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; path=/; max-age=31536000; SameSite=Lax${secure}`;
+    try {
+        document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; path=/; max-age=31536000; SameSite=Lax${secure}`;
+    } catch {
+        // Sin cookies no se recuerda, pero todo lo demás funciona.
+    }
 }

@@ -68,7 +68,8 @@ const step = computed(() => pending.value?.steps?.[picked.value.length] ?? null)
 const text = computed(() => query.value.trim());
 const recents = computed(() => props.showRecent ?? defaults.showRecent);
 
-const idOf = (item: KoreSpotlightItem): string => String(item.id ?? plainText(item.name).replace(/[^\p{L}\p{N}]+/gu, '-'));
+/** Un cliente y un pedido pueden tener el mismo `id`, y «Nuevo» puede estar en varios grupos. */
+const idOf = (item: KoreSpotlightItem): string => JSON.stringify([item.id === undefined ? `=${plainText(item.name)}` : String(item.id), item.group ?? '', item.href ?? '']);
 
 const local = computed(() => [...props.items, ...[...store.sources.values()].flatMap((get) => [...get()])]);
 
@@ -121,7 +122,9 @@ const groups = computed<Group[]>(() => {
     const found = text.value
         ? fuzzySearch(text.value, local.value)
         : (props.showResultsWithoutInput ?? defaults.showResultsWithoutInput) ? local.value.filter((item) => !item.hidden) : [];
-    const main = grouped([...found, ...remote.items.value].slice(0, max), 'i-');
+    // Lo del servidor tiene siempre su parte, aunque la lista de aquí llene el cupo.
+    const kept = found.slice(0, Math.max(max - remote.items.value.length, Math.ceil(max / 2)));
+    const main = grouped([...kept, ...remote.items.value].slice(0, max), 'i-');
     return recentRows.value.length > 0 ? [{ name: messages.ui.spotlight_recent, rows: recentRows.value }, ...main] : main;
 });
 const rows = computed(() => groups.value.flatMap((group) => group.rows));
@@ -195,10 +198,15 @@ onDeactivated(() => store.close());
 function onShortcut(event: KeyboardEvent): void {
     const key = props.shortcut ?? defaults.shortcut;
     // El editor usa Ctrl+K para los enlaces: si alguien lo ha atendido, no es para esto.
-    if (!key || event.defaultPrevented || event.repeat || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)) return;
-    if (event.key.toLowerCase() !== key.toLowerCase()) return;
+    if (!key || event.defaultPrevented || event.altKey || !(event.metaKey || event.ctrlKey)) return;
+    const isLetter = /^[a-z]$/i.test(key);
+    // En un teclado español, «/» ya lleva Mayúsculas.
+    if (event.shiftKey && isLetter) return;
+    // En uno ruso o griego la tecla da otra letra: cuenta cuál es.
+    const isSameKey = isLetter && !/^[ -~]+$/.test(event.key) && event.code === `Key${key.toUpperCase()}`;
+    if (event.key.toLowerCase() !== key.toLowerCase() && !isSameKey) return;
     event.preventDefault();
-    store.toggle();
+    if (!event.repeat) store.toggle();
 }
 onMounted(() => {
     window.addEventListener('keydown', onShortcut);
@@ -225,7 +233,9 @@ function advance(label: string, value: string): Promise<void> | undefined {
     picked.value = [...picked.value, { label, value }];
     query.value = '';
     ask();
-    if (!pending.value || step.value) return;
+    if (!pending.value) return;
+    // Con el ratón, el foco se lo llevó la opción.
+    if (step.value) return void input.value?.focus();
     return run(pending.value, picked.value.map((one) => one.value));
 }
 
@@ -248,6 +258,8 @@ function onEnterKey(event: KeyboardEvent): Promise<void> | undefined {
     // Intro confirma la palabra que se está componiendo en japonés o chino.
     if (event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
+    // Sin soltar Intro, elegiría también en el paso siguiente.
+    if (event.repeat) return;
     if (step.value?.type === 'input') {
         if (!text.value) return;
         const problem = step.value.validate?.(text.value);
@@ -283,7 +295,7 @@ function onKeydown(event: KeyboardEvent): Promise<void> | undefined {
         return move(event.key === 'ArrowDown' ? 1 : -1);
     }
     if (event.key === 'Enter') return onEnterKey(event);
-    if (event.key === 'Backspace' && query.value === '' && pending.value && !event.repeat) {
+    if (event.key === 'Backspace' && query.value === '' && pending.value && !event.repeat && !event.isComposing) {
         event.preventDefault();
         goBack(picked.value.length);
     }

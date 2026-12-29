@@ -7,8 +7,9 @@
  * nada entre visitantes. Lleva un conteo de dueños y el body se libera cuando
  * se va el último.
  *
- * `position: fixed` + `top: -scrollY` es lo único que funciona en Safari iOS; el
- * precio es restaurar el scroll a mano al soltar.
+ * En iOS, `position: fixed` + `top: -scrollY` es lo único que funciona; el precio es
+ * restaurar el scroll a mano al soltar. En lo demás basta `overflow: hidden`, que no
+ * mueve nada: con el body fijo, Firefox se lleva también las cabeceras `sticky`.
  */
 import { currentPath } from '../composables/navigation';
 
@@ -19,6 +20,11 @@ let savedPath = '';
 let historyTimer: ReturnType<typeof setTimeout> | undefined;
 /** El `scrollbar-gutter` previo de <html>, o `null` si el lock no lo ha tocado. */
 let savedGutter: string | null = null;
+/** Sin iOS: a quién se le quitó el desbordamiento, y cuál tenía. */
+let clipped: { el: HTMLElement; overflow: string } | null = null;
+
+/** Un iPad se presenta como un Mac, pero con pantalla táctil. */
+const isIos = (): boolean => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 export function lockScroll(owner: string | symbol): void {
     if (owners.has(owner)) return;
@@ -29,9 +35,18 @@ export function lockScroll(owner: string | symbol): void {
 
     savedScrollY = window.scrollY;
     savedPath = currentPath();
-    window.addEventListener('scroll', keepHistoryScroll, true);
     reserveScrollbar();
 
+    if (!isIos()) {
+        // El del body pasa a la ventana solo si el de <html> es `visible`; si no, cuenta el de <html>.
+        const root = document.documentElement;
+        const el = ['visible', ''].includes(getComputedStyle(root).overflowY) ? document.body : root;
+        clipped = { el, overflow: el.style.overflow };
+        el.style.overflow = 'hidden';
+        return;
+    }
+
+    window.addEventListener('scroll', keepHistoryScroll, true);
     const { style } = document.body;
     style.position = 'fixed';
     style.top = `-${savedScrollY}px`;
@@ -93,6 +108,15 @@ function release(restoreScroll: boolean): void {
     if (savedGutter !== null) {
         document.documentElement.style.scrollbarGutter = savedGutter;
         savedGutter = null;
+    }
+
+    if (clipped) {
+        clipped.el.style.overflow = clipped.overflow;
+        clipped = null;
+        // Nada se ha movido, salvo que algo haya desplazado la página por debajo.
+        if (restoreScroll && savedPath === currentPath() && window.scrollY !== savedScrollY) window.scrollTo({ top: savedScrollY, left: 0, behavior: 'instant' });
+        savedScrollY = 0;
+        return;
     }
 
     const { style } = document.body;

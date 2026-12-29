@@ -35,7 +35,7 @@ La página se pinta antes de que arranque Vue. En el `<head>` de la plantilla ra
     (function () {
         var saved = null;
         try { saved = localStorage.getItem('kore-theme'); } catch (e) {}
-        var theme = saved || 'system';
+        var theme = saved || 'system'; // el mismo que `theme.default`
         if (theme === 'system') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.classList.toggle('dark', theme === 'dark');
         document.documentElement.setAttribute('data-theme', theme);

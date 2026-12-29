@@ -41,6 +41,8 @@ export interface ShellStore {
     /** Vuelve a leer la cookie: el HTML puede venir de una visita anterior. */
     refresh(): void;
     register(id: string, entry: SidebarEntry): SidebarEntry;
+    /** La misma que devolvió `register`, tras haberla quitado. */
+    restore(id: string, entry: SidebarEntry): void;
     unregister(id: string, entry: SidebarEntry): void;
     setCollapsed(id: string, collapsed: boolean): void;
     setOpen(id: string, open: boolean): void;
@@ -78,13 +80,14 @@ export function createShellStore(cookie?: string | null): ShellStore {
         register(id, entry) {
             return (entries[id] = shallowReactive(entry));
         },
+        restore: (id, entry) => void (entries[id] = entry),
         unregister(id, entry) {
             // Otra página puede haber montado ya la suya con el mismo `id`.
             if (entries[id] === entry) delete entries[id];
         },
         setCollapsed(id, collapsed) {
             const entry = entries[id];
-            if (!entry?.options().collapsible) return;
+            if (!entry?.options().collapsible || entry.options().rail) return;
             entry.collapsed = collapsed;
             if (!entry.options().persist || !ID.test(id)) return;
             state.set(id, collapsed);
@@ -96,7 +99,8 @@ export function createShellStore(cookie?: string | null): ShellStore {
         },
         setOpen(id, open) {
             const entry = entries[id];
-            if (entry) entry.open = open;
+            // En ancho no hay cajón: quedaría pendiente y saldría solo al estrechar la ventana.
+            if (entry && (!open || entry.isMobile)) entry.open = open;
         },
     };
 }
@@ -114,6 +118,8 @@ export interface KoreSidebarControls {
     readonly isOpen: boolean;
     /** La pantalla es estrecha: la barra es un cajón. */
     readonly isMobile: boolean;
+    /** Se puede reducir a iconos. No, con `rail` o `collapsible: false`. */
+    readonly canCollapse: boolean;
     /** Lo que hace el botón del menú: abre el cajón en el móvil, y reduce la barra en lo demás. */
     toggle(): void;
     collapse(): void;
@@ -138,6 +144,10 @@ export function useSidebar(id: string | (() => string) = 'main'): KoreSidebarCon
         },
         get isMobile() {
             return entry.value?.isMobile ?? false;
+        },
+        get canCollapse() {
+            const options = entry.value?.options();
+            return options ? options.collapsible && !options.rail : true;
         },
         toggle() {
             if (entry.value?.isMobile) store.setOpen(key(), !entry.value.open);

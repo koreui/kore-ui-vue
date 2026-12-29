@@ -14,7 +14,7 @@ export interface RecentEntry {
 export function readRecent(): RecentEntry[] {
     try {
         const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-        return Array.isArray(saved) ? saved.filter((one) => typeof one?.id === 'string' && typeof one?.name === 'string') : [];
+        return Array.isArray(saved) ? saved.filter((one) => typeof one?.id === 'string' && typeof one?.name === 'string' && ['string', 'undefined'].includes(typeof one.href)) : [];
     } catch {
         return [];
     }

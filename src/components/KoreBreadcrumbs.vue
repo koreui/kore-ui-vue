@@ -64,18 +64,21 @@ const all = computed(() => {
 });
 
 /** Los puntos cuentan como una: la primera, los puntos y las últimas. */
-const hiddenCount = computed(() => {
+const folded = computed(() => {
     const max = Math.max(3, Math.trunc(props.maxItems ?? 0));
-    return props.maxItems && all.value.length > max ? all.value.length - (max - 1) : 0;
+    const count = props.maxItems && all.value.length > max ? all.value.length - (max - 1) : 0;
+    // La actual se ve siempre, aunque esté en medio.
+    return all.value.filter(({ key, isCurrent }) => key > 0 && key <= count && !isCurrent);
 });
-const isFolded = computed(() => hiddenCount.value > 0 && !isExpanded.value);
-const shown = computed(() => (isFolded.value ? all.value.filter(({ key }) => key === 0 || key > hiddenCount.value) : all.value));
+const isFolded = computed(() => folded.value.length > 0 && !isExpanded.value);
+const shown = computed(() => (isFolded.value ? all.value.filter((crumb) => !folded.value.includes(crumb)) : all.value));
 
 async function expand(): Promise<void> {
+    const first = folded.value[0]!.key;
     isExpanded.value = true;
     await nextTick();
     // Los puntos ya no están: el foco pasa a lo primero que ha aparecido.
-    list.value?.querySelector<HTMLElement>('[data-kore-crumb="1"]')?.focus();
+    list.value?.querySelector<HTMLElement>(`[data-kore-crumb="${first}"]`)?.focus();
 }
 
 const schema = computed(() => {
@@ -134,7 +137,7 @@ const schema = computed(() => {
                             :class="[look.gap, look.text, crumb.href && !crumb.isCurrent ? 'text-kore-muted-fg kore-transition kore-focus hover:text-kore-fg' : crumb.isCurrent ? 'font-medium text-kore-fg' : 'text-kore-muted-fg']"
                         >
                             <slot name="item" :item="crumb.item" :current="crumb.isCurrent">
-                                <KoreIcon v-if="crumb.item.icon" :name="crumb.item.icon" class="shrink-0" :class="look.icon" />
+                                <KoreIcon v-if="crumb.item.icon" :name="crumb.item.icon" :size="size ?? breadcrumbs.size" class="shrink-0" />
                                 <span class="truncate">{{ crumb.item.label }}</span>
                             </slot>
                         </component>

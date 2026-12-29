@@ -25,7 +25,7 @@ const entradas: KoreSpotlightItem[] = [
 |---|---|---|---|
 | `items` | `KoreSpotlightItem[]` | `[]` | |
 | `search` | `string \| (texto, signal) => Promise` | — | Buscar también en el servidor |
-| `shortcut` | `string \| false` | `k` | La tecla, con Ctrl o ⌘ |
+| `shortcut` | `string \| false` | `k` | La tecla, con Ctrl o ⌘, en cualquier teclado |
 | `placeholder` | `string` | — | |
 | `showResultsWithoutInput` | `boolean` | `true` | Enseñar las entradas antes de escribir |
 | `showRecent` | `boolean` | `true` | |
@@ -41,7 +41,7 @@ Los valores de fábrica están en `spotlight` de la configuración. Eventos `ope
 
 `name`, `id`, `description`, `icon`, `group`, `synonyms`, `shortcut` (solo se enseña), `hidden` (solo sale al buscar), `href`, `newTab`, `steps` y `action`. La búsqueda ignora mayúsculas y acentos, y admite letras sueltas.
 
-`action` se llama con la búsqueda ya cerrada: puede abrir un modal o un confirm. Pon `id` si el nombre puede cambiar, para que «Recientes» la reconozca.
+`action` se llama con la búsqueda ya cerrada: puede abrir un modal o un confirm. Pon `id` si el nombre puede cambiar, para que «Recientes» la reconozca. Dos entradas con el mismo `id`, grupo y dirección salen una vez.
 
 Los pasos son `select` (`options`), `search` (`search`, como la prop) e `input` (`validate`). `action` recibe lo elegido, en orden.
 

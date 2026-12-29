@@ -1,7 +1,7 @@
 /** Lo que la barra lateral comparte con sus entradas y sus grupos. */
 import { inject, onBeforeUnmount, provide, shallowReactive, useId, watch, type InjectionKey } from 'vue';
 import type { KoreIconSource } from '../config';
-import { hasActiveNode, isNavActive, type KoreNavMatch, type NavTarget } from '../utils/nav-active';
+import { containsActive, hasActiveNode, isNavActive, type KoreNavMatch, type NavTarget } from '../utils/nav-active';
 
 export interface KoreSidebarLink {
     label: string;
@@ -88,7 +88,7 @@ export function useBranch(context: SidebarContext, isItem: boolean) {
         isNested: parent?.isNested ?? false,
         isActive,
         hasActiveChild: (nodes: unknown, items?: readonly NavTarget[]): boolean =>
-            reported.size > 0 || Boolean(items?.some((item) => isActive(item))) || hasActiveNode(nodes, isActive),
+            reported.size > 0 || Boolean(items?.some((item) => containsActive(item, context.url(), context.knowsOrigin(), context.smart()))) || hasActiveNode(nodes, isActive),
         /** Avisa hacia arriba. */
         follow(active: () => boolean): void {
             watch(active, (now) => parent?.report(id, now), { immediate: true, flush: 'post' });

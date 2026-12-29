@@ -42,7 +42,7 @@ withApp(app, { page }) {
     app.use(createKoreUi({
         link: Link,
         currentUrl: typeof window === 'undefined' ? () => page.url : () => actual.url,
-        cookies: page.props.kore_cookies,
+        cookies: page.props.kore_cookies as KoreOptions['cookies'],
     }));
 }
 ```
@@ -81,7 +81,7 @@ En Laravel PHP, `$middleware->encryptCookies(except: ['kore_sidebar', 'kore_them
 | `ariaLabel` | `string` | — | Su nombre. Con dos barras, pon uno a cada una |
 | `animated` | `boolean` | `true` | |
 
-Los valores de fábrica están en `shell.sidebar` de la configuración. Eventos `open` y `close` del cajón. Slots `header` y `footer`, que reciben `collapsed`; en el pie van también `KoreSidebarItem`.
+Los valores de fábrica están en `shell.sidebar` de la configuración. Eventos `open` y `close` del cajón. Slots `header` y `footer`, que reciben `collapsed`; en el pie van también `KoreSidebarItem`. Con `rail` y `expandOnHover`, lo que lleve la clase `kore-sidebar-label` solo se ve ensanchada.
 
 Reducida, los submenús salen flotando y cada icono enseña su nombre. Con el teclado, las flechas recorren lo que se ve, y las laterales abren y cierran ramas.
 
@@ -110,8 +110,10 @@ const barra = useSidebar(); // o useSidebar('ayuda')
 barra.toggle();
 ```
 
-También `collapse()`, `expand()`, `open()`, `close()`, `isCollapsed`, `isOpen` e `isMobile`.
+También `collapse()`, `expand()`, `open()`, `close()`, `canCollapse`, `isCollapsed`, `isOpen` e `isMobile`. `open()` solo hace algo si la barra es un cajón.
+
+El botón no sale en pantallas anchas si la barra es `rail` o no es `collapsible`.
 
 ## Novedades frente a kore-ui
 
-El menú como datos, `v-model:collapsed` y `v-model:opened`, `useSidebar()`, y `match` con expresiones regulares y funciones. `match` compara la dirección y no el nombre de la ruta, que aquí no existe. La barra no se vuelve a montar al navegar.
+El menú como datos, `v-model:collapsed` y `v-model:opened`, `useSidebar()`, y `match` con expresiones regulares y funciones. `match` compara la dirección y no el nombre de la ruta, que aquí no existe. La barra no se vuelve a montar al navegar. `smart` va en la barra y no en cada entrada: para una sola, `:active="false"`.

@@ -48,7 +48,7 @@ function skip(): void {
         <ShellMain>
             <slot name="navbar" />
             <!-- Con `tabindex`, el lector de pantalla sigue desde aquí al saltar. -->
-            <main :id="mainId" ref="main" tabindex="-1" class="min-w-0 flex-1 outline-none"><slot /></main>
+            <main :id="mainId" ref="main" tabindex="-1" class="min-w-0 flex-1 outline-none" :class="$slots.navbar && 'scroll-mt-(--kore-navbar-height)'"><slot /></main>
         </ShellMain>
     </div>
 </template>

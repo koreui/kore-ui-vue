@@ -13,7 +13,7 @@ export type KoreSpotlightStep =
     | { type: 'input'; placeholder: string; validate?: (text: string) => string | null | undefined | false };
 
 export interface KoreSpotlightItem {
-    /** Con lo que se recuerda en «Recientes». Sin él, sale del nombre. */
+    /** Con lo que se recuerda en «Recientes». Sin él, sale del nombre. Basta con que no se repita dentro de su grupo. */
     id?: string | number;
     name: string;
     description?: string | null;

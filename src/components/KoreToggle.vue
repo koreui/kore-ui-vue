@@ -52,9 +52,9 @@ const waiting = shallowRef(false);
 const TRACK = { sm: 'h-5 w-9', md: 'h-6 w-11', lg: 'h-7 w-14' };
 const THUMB = { sm: 'size-3.5', md: 'size-4.5', lg: 'size-5.5' };
 const THUMB_ON = {
-    sm: 'peer-checked:translate-x-4',
-    md: 'peer-checked:translate-x-5',
-    lg: 'peer-checked:translate-x-7',
+    sm: 'peer-checked:translate-x-4 rtl:peer-checked:-translate-x-4',
+    md: 'peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5',
+    lg: 'peer-checked:translate-x-7 rtl:peer-checked:-translate-x-7',
 };
 const THUMB_ICON = { sm: 'size-2.5', md: 'size-3', lg: 'size-3.5' };
 const ON_OFF = { sm: 'text-[9px]', md: 'text-[10px]', lg: 'text-xs' };

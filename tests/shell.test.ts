@@ -1,7 +1,7 @@
 import { Mail, Plus, X } from '@lucide/vue';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick, ref } from 'vue';
+import { defineComponent, h, KeepAlive, nextTick, ref, shallowRef } from 'vue';
 import {
     KoreBreadcrumbs, KoreNavbar, KoreShell, KoreSidebar, KoreSidebarGroup, KoreSidebarItem, KoreSidebarToggle, KoreSpeedDial, KoreThemeSwitch,
     KoreToolbar, useSidebar, useTheme, type KoreOptions, type KoreSidebarControls, type ThemeStore,
@@ -93,6 +93,10 @@ describe('página actual', () => {
         const global = /^\/u/g;
         expect([matchesPath(global, '/u'), matchesPath(global, '/u')]).toEqual([true, true]);
         expect(matchesPath((ruta) => ruta.length > 3, '/usuarios')).toBe(true);
+        expect(matchesPath('/categorías/*', '/categor%C3%ADas/5')).toBe(true);
+        expect(matchesPath('/categor%C3%ADas/*', '/categorías/5')).toBe(true);
+        expect(matchesPath((ruta) => ruta === '/año', '/a%C3%B1o')).toBe(true);
+        expect(matchesPath('/a', '/%')).toBe(false);
     });
 });
 
@@ -194,11 +198,11 @@ describe('KoreSidebar', () => {
         expect(barra().hasAttribute('inert')).toBe(false);
         expect(q('.kore-shell-main').hasAttribute('inert')).toBe(true);
         await vi.waitFor(() => expect(barra().contains(document.activeElement)).toBe(true));
-        expect(document.body.style.position).toBe('fixed');
+        expect(document.body.style.overflow).toBe('hidden');
         tecla('Escape');
         await asentar();
         expect(barra().dataset.open).toBe('false');
-        expect(document.body.style.position).toBe('');
+        expect(document.body.style.overflow).toBe('');
         await vi.waitFor(() => expect(document.activeElement).toBe(boton()));
     });
 
@@ -211,7 +215,7 @@ describe('KoreSidebar', () => {
         ancho = 1440;
         avisarMedios();
         await asentar();
-        expect(document.body.style.position).toBe('');
+        expect(document.body.style.overflow).toBe('');
         expect(q('.kore-shell-main').hasAttribute('inert')).toBe(false);
         expect(barra().hasAttribute('inert')).toBe(false);
     });
@@ -297,7 +301,7 @@ describe('KoreSidebar', () => {
         await asentar();
         montados.splice(0);
         wrapper.unmount();
-        expect(document.body.style.position).toBe('');
+        expect(document.body.style.overflow).toBe('');
         expect(medios.every(({ oyentes }) => oyentes.size === 0)).toBe(true);
     });
 
@@ -338,6 +342,111 @@ describe('KoreShell y KoreToolbar', () => {
     });
 });
 
+describe('la barra, de la revisión', () => {
+    const reducida = (): void => void (document.cookie = `kore_sidebar=${encodeURIComponent('{"main":1}')}; path=/`);
+
+    it('reducida en escritorio, el cajón del móvil enseña el menú entero', async () => {
+        reducida();
+        ancho = 390;
+        plantilla(MENU);
+        await asentar();
+        pulsar(boton());
+        await asentar();
+        expect(barra().dataset.koreSidebar).toBe('expanded');
+    });
+
+    it('el cajón se cierra al pulsar la página actual, y no con Ctrl', async () => {
+        ancho = 390;
+        plantilla(MENU);
+        await asentar();
+        pulsar(boton());
+        await asentar();
+        enlace('Inicio').addEventListener('click', (e) => e.preventDefault());
+        enlace('Inicio').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+        await asentar();
+        expect(barra().dataset.open).toBe('true');
+        pulsar(enlace('Inicio'));
+        await asentar();
+        expect(barra().dataset.open).toBe('false');
+        expect(document.body.style.overflow).toBe('');
+    });
+
+    it('en iconos, las flechas se saltan los títulos de grupo, que no se ven', async () => {
+        reducida();
+        plantilla(MENU);
+        await asentar();
+        enlace('Usuarios').focus();
+        tecla('Escape');
+        tecla('ArrowDown');
+        expect(document.activeElement).toBe(enlace('Cuenta'));
+        tecla('ArrowUp');
+        expect(document.activeElement).toBe(enlace('Usuarios'));
+    });
+
+    it('sin `currentUrl`, una visita con `replace` también cambia la marca', async () => {
+        plantilla(MENU);
+        await asentar();
+        history.replaceState(null, '', '/cuenta');
+        document.dispatchEvent(new CustomEvent('inertia:success'));
+        await asentar();
+        expect(enlace('Cuenta').getAttribute('aria-current')).toBe('page');
+    });
+
+    it('un padre con `active: false` no se marca, pero su rama se abre', async () => {
+        history.replaceState(null, '', '/hondo');
+        plantilla('<KoreSidebar :items="items" />', () => ({ items: [{ label: 'Arriba', items: [{ label: 'Medio', active: false, items: [{ label: 'Hondo', href: '/hondo' }] }] }] }));
+        await asentar();
+        expect(fila('Arriba').dataset.koreOpen).toBe('true');
+        expect(fila('Medio').dataset.koreActive).toBeUndefined();
+        expect(enlace('Hondo').getAttribute('aria-current')).toBe('page');
+    });
+
+    it('con `rail` el botón no sale en ancho ni guarda nada; sin `collapsible`, una cookie vieja no la reduce', async () => {
+        plantilla('<KoreSidebar rail /><KoreSidebarToggle />');
+        await asentar();
+        const mando = q('[aria-controls="kore-sidebar-main"]');
+        expect(mando.className).toMatch(/\b(sm|md|lg|xl):hidden\b/);
+        pulsar(mando);
+        expect(document.cookie).not.toContain('kore_sidebar');
+        montados.splice(0).forEach((w) => w.unmount());
+        reducida();
+        plantilla('<KoreSidebar :collapsible="false" />');
+        await asentar();
+        expect(barra().dataset.koreSidebar).toBe('expanded');
+    });
+
+    it('`open()` en escritorio no deja un cajón pendiente', async () => {
+        let mando!: KoreSidebarControls;
+        const Mando = defineComponent({ setup: () => ((mando = useSidebar()), () => null) });
+        montados.push(montar(defineComponent({ components: { ...globales, Mando }, template: '<KoreSidebar /><Mando />' }), { kore: { icons } }).wrapper);
+        await asentar();
+        mando.open();
+        ancho = 390;
+        avisarMedios();
+        await asentar();
+        expect(mando.isOpen).toBe(false);
+        expect(document.body.style.overflow).toBe('');
+    });
+
+    it('guardada con `KeepAlive`, deja de reservar sitio y al volver manda ella', async () => {
+        const Con = defineComponent({ components: globales, template: '<KoreSidebar />' });
+        const Sin = defineComponent({ template: '<p>nada</p>' });
+        const vista = shallowRef<object>(Con);
+        plantilla('<KoreShell><KeepAlive><component :is="vista" /></KeepAlive><KoreSidebarToggle /></KoreShell>', () => ({ vista, KeepAlive }));
+        await asentar();
+        const contenido = q('.kore-shell-main');
+        expect(contenido.style.getPropertyValue('--kore-left')).toBe('16rem');
+        vista.value = Sin;
+        await asentar();
+        expect(['', '0px', '0rem']).toContain(contenido.style.getPropertyValue('--kore-left'));
+        vista.value = Con;
+        await asentar();
+        pulsar(q('[aria-controls="kore-sidebar-main"]'));
+        await asentar();
+        expect(barra().dataset.koreSidebar).toBe('collapsed');
+    });
+});
+
 describe('KoreBreadcrumbs', () => {
     const items = ['Inicio', 'Tienda', 'Ropa', 'Camisas', 'Azul'].map((label, i) => ({ label, href: `/${i}` }));
 
@@ -355,6 +464,11 @@ describe('KoreBreadcrumbs', () => {
         await asentar();
         expect(w.findAll('[data-kore-crumb]')).toHaveLength(5);
         expect(document.activeElement?.textContent).toContain('Tienda');
+    });
+
+    it('la actual no se pliega aunque esté en medio', () => {
+        const w = plantilla('<KoreBreadcrumbs :items="items" :max-items="3" />', () => ({ items: items.map((one, i) => ({ ...one, current: i === 2 })) }));
+        expect(w.get('[aria-current="page"]').text()).toBe('Ropa');
     });
 
     it('los datos para buscadores no pueden cerrar la etiqueta', () => {
@@ -400,6 +514,16 @@ describe('KoreSpeedDial', () => {
         pulsar(q('[aria-label="Nuevo"]'));
         await asentar();
         expect(hecho.mock.calls).toEqual([['nuevo']]);
+        expect(q('[aria-haspopup="menu"]').getAttribute('aria-expanded')).toBe('false');
+    });
+});
+
+describe('KoreSpeedDial, de la revisión', () => {
+    it('abierto de entrada, se cierra con Escape', async () => {
+        plantilla('<KoreSpeedDial v-model:open="abierto" :items="[{ label: \'Nuevo\', icon: \'plus\' }]" />', () => ({ abierto: ref(true) }));
+        await asentar();
+        tecla('Escape', document.body);
+        await asentar();
         expect(q('[aria-haspopup="menu"]').getAttribute('aria-expanded')).toBe('false');
     });
 });
