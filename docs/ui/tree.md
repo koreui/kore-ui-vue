@@ -13,13 +13,13 @@ Los nodos son `{ key, label, children?, icon?, disabled? }`. Con otros nombres (
 | `v-model:selected` | `(string \| number)[]` | `[]` | Los elegidos. Siempre una lista, también con `single` |
 | `selectable` | `boolean` | `false` | |
 | `selectionMode` | `single \| multiple \| checkbox` | `single` | |
-| `cascade` | `boolean` | `false` | Con casillas: marcar una rama marca lo que cuelga, y a medias queda mixta. No toca lo deshabilitado |
+| `cascade` | `boolean` | `false` | Con casillas: marcar una rama marca lo que cuelga, y a medias queda mixta. No toca lo deshabilitado ni lo que cuelga de ello |
 | `expandOnClick` | `boolean` | `true` | Pulsar una rama la abre, además de elegirla |
 | `loadChildren` | `(node) => Promise<T[]>` | — | Pide los hijos la primera vez que se abre una rama |
 | `filter`, `v-model:filterText`, `filterPlaceholder` | | | Buscador, sin distinguir tildes ni mayúsculas |
 | `ariaLabel`, `animated` | | | |
 
-Slots `node` (`node`, `label`, `level`, `expanded`, `selected`) y `empty`. Eventos `nodeClick` y `loadError`. Con una `ref`: `expandAll()`, `collapseAll()` y `reload(clave?)`.
+Slots `node` (`node`, `label`, `level`, `expanded`, `selected`) y `empty`. Pulsar un botón, un enlace o un campo del slot no elige ni abre la fila. Eventos `nodeClick` y `loadError`. Con una `ref`: `expandAll()`, `collapseAll()` y `reload(clave?)`.
 
 ## Hijos bajo demanda
 
@@ -27,7 +27,9 @@ Slots `node` (`node`, `label`, `level`, `expanded`, `selected`) y `empty`. Event
 <KoreTree :nodes="raices" :load-children="async (n) => (await fetch(`/carpetas/${n.key}`)).json()" />
 ```
 
-Se llama con los nodos que no traen `children`. Un nodo sin hijos es `children: []`. Si la petición falla, la rama lo dice y deja reintentar. En cascada, lo que aún no se ha pedido no se añade a la selección: solo está la clave de la rama.
+Se llama con los nodos que no traen `children`. Un nodo sin hijos es `children: []`. Si la petición falla, la rama lo dice y deja reintentar. En cascada, lo que aún no se ha pedido no se añade a la selección: solo está la clave de la rama. Y lo que ya estuviera elegido dentro se conserva.
+
+`reload(clave)` vuelve a pedir los hijos: ya, si la rama está abierta, o al abrirla.
 
 ## Teclado
 

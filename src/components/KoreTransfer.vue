@@ -56,17 +56,20 @@ const checkedLeft = shallowRef<string[]>([]);
 const checkedRight = shallowRef<string[]>([]);
 // Lo marcado que ya no está en su lista (se movió, o el servidor la cambió) deja de estar marcado.
 watch([left, right], () => {
-    checkedLeft.value = checkedLeft.value.filter((key) => left.value.some((option) => option.key === key));
-    checkedRight.value = checkedRight.value.filter((key) => right.value.some((option) => option.key === key));
+    const [inLeft, inRight] = [new Set(keysOf(left.value)), new Set(keysOf(right.value))];
+    checkedLeft.value = checkedLeft.value.filter((key) => inLeft.has(key));
+    checkedRight.value = checkedRight.value.filter((key) => inRight.has(key));
 });
 
 function send(keys: string[], to: 'source' | 'target'): void {
-    const moved = options.value.filter((option) => keys.includes(option.key) && chosen.value.has(option.key) === (to === 'source'));
+    const wanted = new Set(keys);
+    const moved = options.value.filter((option) => wanted.has(option.key) && chosen.value.has(option.key) === (to === 'source'));
     if (locked.value || moved.length === 0) return;
     const values = moved.map((option) => option.value);
+    const gone = new Set(keysOf(moved));
     const own = model.value ?? [];
     // Un valor guardado que no está entre las opciones se conserva.
-    model.value = to === 'target' ? [...own, ...values] : own.filter((value) => !moved.some((option) => option.key === String(value)));
+    model.value = to === 'target' ? [...own, ...values] : own.filter((value) => !gone.has(String(value)));
     emit('transfer', values as unknown as Model, to);
 }
 

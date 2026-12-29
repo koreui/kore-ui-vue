@@ -20,14 +20,23 @@ El `v-model` recibe una lista nueva; la que pasas no se toca.
 | `variant` | `row \| plain` | `row` | `plain`: sin caja |
 | `disabled`, `tag`, `itemTag`, `animated` | | | |
 
-`moved` llega a la lista **donde cae**, con `{ item, from, to, fromList, toList }`. Slot `empty` para la lista vacía.
+`moved` llega a la lista **donde cae**, con `{ item, from, to, fromList, toList }`, y ya con las dos listas cambiadas. Si la de destino no se queda con el elemento, no llega y sigue donde estaba. Slot `empty` para la lista vacía.
+
+## En fila o en rejilla
+
+```vue
+<KoreSortable v-model="fotos" class="grid grid-cols-3" variant="plain" />
+<KoreSortable v-model="etiquetas" class="flex-row flex-wrap" />
+```
+
+Con las teclas, a los lados se va de uno en uno; en una rejilla, arriba y abajo saltan una línea.
 
 ## Cómo se mueve
 
 - **Ratón:** desde cualquier parte menos sus botones y campos. Un enlace se puede arrastrar y soltar sin que se abra. Con `handle`, solo desde el asa.
 - **Dedo:** con asa, al momento; sin ella, manteniendo pulsado, para que deslizar siga desplazando la página.
-- **Teclado:** cada elemento tiene su asa. Sin `handle` no se ve hasta que recibe el foco. Arriba y abajo, Inicio y Fin, y a los lados para cambiar de lista.
-- Escape lo cancela, y cerca de un borde se desplaza lo que haga falta.
+- **Teclado:** cada elemento tiene su asa. Sin `handle` no se ve hasta que recibe el foco. Arriba y abajo, Inicio y Fin, y a los lados para cambiar de lista (en fila, al revés).
+- Escape lo cancela, y cerca de un borde se desplaza la lista y, al llegar a su tope, la página.
 
 ## Diferencias con kore-ui
 

@@ -10,8 +10,10 @@ const columnas = [
     { id: 'curso', label: 'En curso', color: 'info', max: 3 },
 ];
 const guardar = ({ card, column, position }) =>
-    visitAsync((callbacks) => router.patch(`/tareas/${card.id}`, { column, position }, { preserveScroll: true, preserveState: true, ...callbacks }));
+    visitAsync((callbacks) => router.patch(`/tareas/${card.id}`, { column, position }, { async: true, preserveScroll: true, preserveState: true, ...callbacks }));
 ```
+
+`action` se llama de una en una y en orden: el siguiente cambio espera a que acabe el anterior. Si uno falla, su tarjeta vuelve a donde la tiene el servidor, salvo que se haya movido otra vez después. Con Inertia hace falta `async: true`: sin él, cualquier otra visita cancelaría la que está guardando.
 
 Las tarjetas son una sola lista, y cada una dice su columna: `{ id, column, title, description?, badge?, badgeColor? }`.
 

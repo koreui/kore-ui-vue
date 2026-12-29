@@ -5,11 +5,14 @@ export type KoreCarouselVisible = number | { base?: number; sm?: number; md?: nu
 const WIDTHS = { xl: '80rem', lg: '64rem', md: '48rem', sm: '40rem' } as const;
 /** Desde aquí un gesto es un arrastre y no una pulsación. */
 const THRESHOLD = 6;
+/** Donde se escribe o se arrastra otra cosa, el gesto es suyo. */
+const OWN_GESTURE = 'input, textarea, select, [contenteditable], [role=slider], [role=separator], [data-kore-grip], [data-kore-sort-key]';
 </script>
 
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight, Pause, Play } from '@lucide/vue';
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, useSlots, useTemplateRef, watch, type VNode } from 'vue';
+import { useHover } from '../composables/hover';
 import { useKoreConfig } from '../config';
 import { slotItems } from '../utils/slot-items';
 import KoreCarouselSlide from './KoreCarouselSlide.vue';
@@ -122,21 +125,39 @@ function onKeydown(event: KeyboardEvent): void {
     else prev();
 }
 
+/** La diapositiva de este carrusel, y no la de uno que lleve dentro. */
+function slideOf(element: Element): string | null {
+    let slide = element.closest<HTMLElement>('[data-kore-slide]');
+    for (let outer = slide; outer && root.value?.contains(outer); outer = outer.parentElement!.closest('[data-kore-slide]')) slide = outer;
+    return slide && root.value?.contains(slide) ? slide.dataset.koreSlide! : null;
+}
+
 function onFocusin(event: FocusEvent): void {
-    focused.value = (event.target as HTMLElement).closest<HTMLElement>('[data-kore-slide]')?.dataset.koreSlide ?? null;
-    hasFocus.value = true;
+    const target = event.target as Element;
+    focused.value = slideOf(target);
+    // En el botón de parar y reanudar no cuenta: si no, pulsarlo no reanudaría nada.
+    hasFocus.value = !target.closest('[data-kore-carousel-toggle]');
+    observer?.observe(root.value!, { childList: true, subtree: true });
 }
 function onFocusout(event: FocusEvent): void {
-    if (root.value?.contains(event.relatedTarget as Node | null)) return;
+    if (!root.value?.contains(event.relatedTarget as Node | null)) forgetFocus();
+}
+function forgetFocus(): void {
+    observer?.disconnect();
     focused.value = null;
     hasFocus.value = false;
 }
+/** Safari y Firefox no avisan si se quita de la página lo que tenía el foco. */
+let observer: MutationObserver | undefined;
+onMounted(() => {
+    observer = new MutationObserver(() => root.value?.contains(document.activeElement) || forgetFocus());
+});
 
 // --- Avance solo -------------------------------------------------------------
 
 /** Lo ha parado el usuario: manda sobre todo lo demás. */
 const isStopped = ref(false);
-const isHovered = ref(false);
+const isHovered = useHover(root);
 const hasFocus = ref(false);
 const isAway = ref(true);
 
@@ -155,6 +176,8 @@ function wake(): void {
 }
 function sleep(): void {
     isAway.value = true;
+    isHovered.value = false;
+    forgetFocus();
     document.removeEventListener('visibilitychange', onVisibility);
 }
 
@@ -177,6 +200,7 @@ onDeactivated(() => {
 });
 onBeforeUnmount(() => {
     sleep();
+    release();
     clearTimeout(timer);
     queries.forEach(({ query }) => query.removeEventListener('change', onScreen));
 });
@@ -184,25 +208,31 @@ onBeforeUnmount(() => {
 // --- Arrastre ----------------------------------------------------------------
 
 const drag = shallowRef<{ offset: number } | null>(null);
-let start: { pointer: number; x: number; y: number } | null = null;
+let start: { pointer: number; x: number; y: number; track: HTMLElement } | null = null;
 let hasDragged = false;
 
 function onPointerdown(event: PointerEvent): void {
     hasDragged = false;
     if (event.button !== 0 || start || lastIndex() === 0) return;
-    // Donde se escribe o se arrastra otra cosa, el gesto es suyo.
-    if ((event.target as HTMLElement).closest('input, textarea, select, [contenteditable], [role=slider], [data-kore-grip]')) return;
-    start = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
+    const track = event.currentTarget as HTMLElement;
+    const target = event.target as HTMLElement;
+    if (target.closest(OWN_GESTURE) || target.closest('[data-kore-carousel]') !== track) return;
+    start = { pointer: event.pointerId, x: event.clientX, y: event.clientY, track };
+    // En la ventana: hasta que es un arrastre no se captura, y se puede soltar fuera.
+    window.addEventListener('pointerup', onPointerup);
+    window.addEventListener('pointercancel', onPointerup);
 }
 
 function onPointermove(event: PointerEvent): void {
     if (event.pointerId !== start?.pointer) return;
+    // Se soltó encima de un iframe, que no lo cuenta.
+    if (event.pointerType === 'mouse' && event.buttons === 0) return release();
     const offset = event.clientX - start.x;
     if (!drag.value) {
         if (Math.abs(offset) < THRESHOLD || Math.abs(offset) < Math.abs(event.clientY - start.y)) return;
         hasDragged = true;
         getSelection()?.removeAllRanges();
-        (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+        start.track.setPointerCapture?.(event.pointerId);
     }
     drag.value = { offset };
 }
@@ -210,13 +240,18 @@ function onPointermove(event: PointerEvent): void {
 function release(): void {
     start = null;
     drag.value = null;
+    window.removeEventListener('pointerup', onPointerup);
+    window.removeEventListener('pointercancel', onPointerup);
 }
 
 function onPointerup(event: PointerEvent): void {
     if (event.pointerId !== start?.pointer) return;
     const offset = drag.value?.offset ?? 0;
+    const width = start.track.offsetWidth;
     release();
-    if (event.type !== 'pointerup' || Math.abs(offset) < (event.currentTarget as HTMLElement).offsetWidth * 0.2) return;
+    // El clic llega justo después de soltar, o no llega.
+    if (hasDragged) setTimeout(() => (hasDragged = false));
+    if (event.type !== 'pointerup' || Math.abs(offset) < width * 0.2) return;
     if (offset < 0 !== isRtl()) next();
     else prev();
 }
@@ -264,13 +299,12 @@ const ARROW =
             <div class="relative">
                 <!-- Mientras avanza solo no se anuncia: el lector no pararía de hablar. -->
                 <div
+                    :data-kore-carousel="found.pages > 1 ? '' : undefined"
                     class="touch-pan-y overflow-clip contain-inline-size"
                     :class="drag && 'cursor-grabbing select-none'"
                     :aria-live="isRunning ? 'off' : 'polite'"
                     @pointerdown="onPointerdown"
                     @pointermove="onPointermove"
-                    @pointerup="onPointerup"
-                    @pointercancel="onPointerup"
                     @click.capture="onClick"
                     @dragstart.prevent
                 >
@@ -309,6 +343,7 @@ const ARROW =
                 <button
                     v-if="options.autoplay"
                     type="button"
+                    data-kore-carousel-toggle
                     class="me-1.5 inline-flex size-6 items-center justify-center rounded-full text-kore-muted-fg kore-transition kore-focus hover:bg-kore-muted hover:text-kore-fg pointer-coarse:size-9"
                     :aria-label="isStopped ? messages.ui.carousel_play : messages.ui.carousel_pause"
                     @click="isStopped = !isStopped"

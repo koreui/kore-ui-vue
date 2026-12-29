@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, shallowRef, useId, useSlots, watch, type VNode } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUpdated, shallowRef, useId, useSlots, watch, type VNode } from 'vue';
 import { useKoreConfig } from '../config';
 import { isOn, slotItems, type SlotItem } from '../utils/slot-items';
 import KoreSplitterPanel from './KoreSplitterPanel.vue';
@@ -31,6 +31,8 @@ const gutter = computed(() => props.gutterSize ?? ui.splitter.gutterSize);
 
 interface Panel {
     key: string;
+    /** El `id` que le haya puesto quien lo usa. */
+    id: string | undefined;
     min: number;
     max: number;
     collapsible: boolean;
@@ -45,29 +47,50 @@ function collect(): { panels: Panel[]; sizes: number[] } {
     const own = nodes.filter((node) => node.type === KoreSplitterPanel);
     panels = items.map((item: SlotItem, i) => ({
         key: item.key,
+        id: item.props.id === undefined ? undefined : String(item.props.id),
         min: Number(item.props.minSize ?? item.props['min-size'] ?? 0),
         max: Number(item.props.maxSize ?? item.props['max-size'] ?? 100),
         collapsible: isOn(item.props.collapsible),
         size: item.props.size === undefined ? undefined : Number(item.props.size),
         node: own[i]!,
     }));
-    return { panels, sizes: current() };
+    const list = current();
+    panels.forEach(({ key }, i) => initial.has(key) || initial.set(key, list[i]!));
+    return { panels, sizes: list };
 }
+
+/** El último tamaño de cada panel: al irse uno con `v-if`, los demás conservan su proporción. */
+const known = new Map<string, number>();
+/** Con el que empezó cada uno. */
+const initial = new Map<string, number>();
+
+const remember = (list: readonly number[]): void => panels.forEach(({ key }, i) => known.set(key, list[i]!));
 
 /** Los del v-model si cuadran con los paneles que hay; si no, los de cada panel. Siempre suman cien. */
 function current(): number[] {
-    if (sizes.value?.length === panels.length) return sizes.value;
-    const given = panels.reduce((sum, panel) => sum + (panel.size ?? 0), 0);
-    const free = panels.filter((panel) => panel.size === undefined).length;
-    const list = panels.map((panel) => panel.size ?? Math.max(100 - given, 0) / free);
-    const total = list.reduce((sum, size) => sum + size, 0) || 1;
-    return list.map((size) => (size * 100) / total);
+    if (sizes.value?.length === panels.length) {
+        const list = toHundred(sizes.value);
+        remember(list);
+        return list;
+    }
+    const wanted = panels.map(({ key, size }) => known.get(key) ?? size);
+    const rest = 100 - wanted.reduce<number>((sum, size) => sum + (size ?? 0), 0);
+    const free = wanted.filter((size) => size === undefined).length;
+    return toHundred(wanted.map((size) => size ?? (rest > 0 ? rest / free : 100 / panels.length)));
+}
+
+function toHundred(list: number[]): number[] {
+    const total = list.reduce((sum, size) => sum + size, 0);
+    if (Math.abs(total - 100) < 0.01) return list;
+    return list.map((size) => (total > 0 ? (size * 100) / total : 100 / list.length));
 }
 
 /** Mueve la barra `i`: lo que gana un panel lo pierde el de al lado, sin pasar de los límites de ninguno. */
 function resize(i: number, wanted: number, from: number[], canCollapse: boolean): number[] {
     const [a, b] = [panels[i]!, panels[i + 1]!];
     const total = from[i]! + from[i + 1]!;
+    // Ya cerrado, moverla hacia el cierre no lo abre.
+    if ((from[i] === 0 && wanted <= 0) || (from[i + 1] === 0 && wanted >= total)) return from;
     const low = Math.max(a.min, total - b.max);
     const high = Math.min(a.max, total - b.min);
     let next = low > high ? from[i]! : Math.min(Math.max(wanted, low), high);
@@ -82,6 +105,7 @@ let latest: number[] = [];
 function set(next: number[]): void {
     latest = next;
     if (next.some((size, i) => size !== current()[i])) sizes.value = next;
+    remember(next);
 }
 
 function save(): void {
@@ -103,7 +127,19 @@ function restore(): void {
         // Lo guardado no se entiende.
     }
 }
-onMounted(restore);
+
+let count = 0;
+onMounted(() => {
+    count = panels.length;
+    restore();
+});
+onUpdated(() => {
+    if (panels.length === count) return;
+    count = panels.length;
+    // La barra que se arrastraba puede no existir ya.
+    release();
+    restore();
+});
 watch(() => props.stateKey, restore);
 
 const dragging = shallowRef<number | null>(null);
@@ -134,13 +170,18 @@ function onPointermove(event: PointerEvent): void {
     set(resize(i, start.sizes[i]! + (moved / available) * 100, start.sizes, true));
 }
 
-function onPointerup(event?: PointerEvent): void {
-    if (dragging.value === null || (event && event.pointerId !== start.pointer)) return;
+function release(): void {
+    if (dragging.value === null) return;
     dragging.value = null;
     document.body.style.cursor = '';
-    if (event) save();
 }
-onBeforeUnmount(() => onPointerup());
+
+function onPointerup(event: PointerEvent): void {
+    if (dragging.value === null || event.pointerId !== start.pointer) return;
+    release();
+    save();
+}
+onBeforeUnmount(release);
 
 /** A lo que vuelve un panel cerrado con Intro. */
 const before = new Map<string, number>();
@@ -180,9 +221,8 @@ function onDblclick(i: number): void {
     if (props.disabled) return;
     const list = current();
     const total = list[i]! + list[i + 1]!;
-    const [a, b] = [panels[i]!.size ?? 1, panels[i + 1]!.size ?? 1];
-    const share = panels[i]!.size !== undefined && panels[i + 1]!.size !== undefined ? a / (a + b) : panels[i]!.size !== undefined ? a / total : panels[i + 1]!.size !== undefined ? 1 - b / total : 0.5;
-    set(resize(i, total * share, list, false));
+    const [a, b] = [initial.get(panels[i]!.key)!, initial.get(panels[i + 1]!.key)!];
+    set(resize(i, a + b > 0 ? (total * a) / (a + b) : total / 2, list, false));
     save();
 }
 </script>
@@ -193,8 +233,12 @@ function onDblclick(i: number): void {
             <template v-for="(panel, i) in found.panels" :key="panel.key">
                 <component
                     :is="panel.node"
-                    :id="`${base}-${i}`"
-                    :style="{ flex: `0 0 calc((100% - ${gutter * (found.panels.length - 1)}px) * ${found.sizes[i]! / 100})` }"
+                    :id="panel.id ?? `${base}-${i}`"
+                    :style="[
+                        { flex: `0 0 calc((100% - ${gutter * (found.panels.length - 1)}px) * ${found.sizes[i]! / 100})` },
+                        // Cerrado mide cero también si lleva relleno o borde.
+                        found.sizes[i] === 0 && { padding: 0, borderWidth: 0 },
+                    ]"
                     :inert="found.sizes[i] === 0 || undefined"
                     :class="dragging !== null && 'select-none'"
                 />
@@ -204,7 +248,7 @@ function onDblclick(i: number): void {
                     :tabindex="disabled ? -1 : 0"
                     :aria-orientation="isVertical ? 'horizontal' : 'vertical'"
                     :aria-label="messages.ui.resize"
-                    :aria-controls="`${base}-${i}`"
+                    :aria-controls="panel.id ?? `${base}-${i}`"
                     :aria-valuenow="Math.round(found.sizes[i]!)"
                     :aria-valuemin="panel.collapsible ? 0 : panel.min"
                     :aria-valuemax="panel.max"
@@ -218,6 +262,7 @@ function onDblclick(i: number): void {
                     @pointermove="onPointermove"
                     @pointerup="onPointerup"
                     @pointercancel="onPointerup"
+                    @lostpointercapture="onPointerup"
                     @keydown="onKeydown($event, i)"
                     @dblclick="onDblclick(i)"
                 />

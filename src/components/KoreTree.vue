@@ -28,8 +28,10 @@ interface Row<T> {
 
 <script setup lang="ts" generic="T extends object = KoreTreeNode">
 import { ChevronRight, Search } from '@lucide/vue';
-import { computed, nextTick, shallowReactive, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onMounted, shallowReactive, shallowRef, useTemplateRef, watch } from 'vue';
 import { useKoreConfig } from '../config';
+import { controlInside } from '../utils/controls';
+import { isEditable } from '../utils/focus-trap';
 import { createTypeahead, plainText } from '../utils/typeahead';
 import KoreIcon from './KoreIcon.vue';
 import KoreSpinner from './KoreSpinner.vue';
@@ -125,23 +127,40 @@ const rows = computed(() => {
     return list;
 });
 
+/** La petición que vale de cada rama: `reload()` descarta las que estén en curso. */
+const requests = new Map<string, symbol>();
+
 async function load(node: T): Promise<void> {
     const id = String(keyOf(node));
     if (loading.has(id)) return;
+    const request = Symbol(id);
+    requests.set(id, request);
     loading.add(id);
     failed.delete(id);
     try {
-        loaded.set(id, await props.loadChildren!(node));
+        const children = await props.loadChildren!(node);
+        if (requests.get(id) === request) loaded.set(id, children);
     } catch (error) {
+        if (requests.get(id) !== request) return;
         failed.add(id);
         emit('loadError', error, node);
     } finally {
-        loading.delete(id);
+        if (requests.get(id) === request) loading.delete(id);
     }
 }
-// Se abra como se abra: con un clic, con el teclado o desde `v-model:expanded`. No en el servidor.
-if (typeof window !== 'undefined') {
-    watch(() => rows.value.filter((row) => row.isOpen && isPending(row.node) && !failed.has(row.id)), (list) => list.forEach((row) => void load(row.node)), { immediate: true });
+const wanted = computed(() => rows.value.filter((row) => row.isOpen && isPending(row.node) && !failed.has(row.id)));
+const loadWanted = (): void => wanted.value.forEach((row) => void load(row.node));
+// Se abra como se abra: con un clic, con el teclado o desde `v-model:expanded`. Al montar y
+// no antes, para que lo primero que se pinta sea lo que mandó el servidor.
+onMounted(() => {
+    loadWanted();
+    watch(wanted, loadWanted);
+});
+
+/** El botón de reintentar se va: el foco pasa a su rama. */
+function retry(row: Row<T>): void {
+    focus(row);
+    void load(row.node);
 }
 
 function setOpen(row: Row<T>, open: boolean): void {
@@ -185,7 +204,7 @@ const isDisabled = (node: T): boolean => Boolean(read(node, 'disabled'));
 
 function select(row: Row<T>): void {
     if (!props.selectable || isDisabled(row.node)) return;
-    const isOn = stateOf(row.id) === 'all';
+    const isOn = isCascade.value ? leavesOf(row.node).every((leaf) => stateOf(String(keyOf(leaf))) === 'all') : stateOf(row.id) === 'all';
     const without = selected.value.filter((key) => String(key) !== row.id);
 
     if (props.selectionMode === 'single') selected.value = isOn ? [] : [row.key];
@@ -193,21 +212,30 @@ function select(row: Row<T>): void {
     else selected.value = cascadeFrom(row.node, !isOn);
 }
 
-/** Todo lo que queda completo tras marcar o desmarcar una rama, en el orden del árbol. */
+/** Las hojas que cambia una rama: lo que cuelga de algo deshabilitado no lo toca. */
+const leavesOf = (node: T): readonly T[] =>
+    childrenOf(node).length > 0 ? childrenOf(node).filter((child) => !isDisabled(child)).flatMap(leavesOf) : [node];
+
+/**
+ * Todo lo que queda completo tras marcar o desmarcar una rama, en el orden del árbol.
+ * Delante, lo elegido que no está en él: puede ser de una rama que aún no se ha pedido.
+ */
 function cascadeFrom(target: T, turnOn: boolean): KoreTreeKey[] {
     const keys: KoreTreeKey[] = [];
+    const known = new Set<string>();
     const visit = (node: T, isInside: boolean): boolean => {
-        const inside = isInside || node === target;
+        const inside = node === target || (isInside && !isDisabled(node));
+        known.add(String(keyOf(node)));
         const at = keys.length;
         const children = childrenOf(node);
         const isFull = children.length > 0
             ? children.map((child) => visit(child, inside)).every(Boolean)
-            : inside && !isDisabled(node) ? turnOn : stateOf(String(keyOf(node))) === 'all';
+            : inside ? turnOn : stateOf(String(keyOf(node))) === 'all';
         if (isFull) keys.splice(at, 0, keyOf(node));
         return isFull;
     };
     props.nodes.forEach((node) => visit(node, false));
-    return keys;
+    return [...selected.value.filter((key) => !known.has(String(key))), ...keys];
 }
 
 /** El que entra en el tabulador. Un árbol tiene una sola parada; dentro se va con las flechas. */
@@ -232,7 +260,9 @@ async function toggle(row: Row<T>): Promise<void> {
     if (hadFocus && !active?.isConnected) focus(row);
 }
 
-function onClick(row: Row<T>): void {
+function onClick(row: Row<T>, event?: Event): void {
+    // Un botón o un campo del slot hace lo suyo, y nada más.
+    if (event && controlInside(event.target, event.currentTarget as Element, ', a[href], label')) return;
     focusId.value = row.id;
     select(row);
     emit('nodeClick', row.node);
@@ -242,11 +272,13 @@ function onClick(row: Row<T>): void {
 const search = createTypeahead();
 
 function onKeydown(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    // Lo que se escriba en un campo del slot es suyo.
-    const own = (event.target as HTMLElement).dataset.koreTreeKey;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as HTMLElement;
+    const own = target.closest<HTMLElement>('[data-kore-tree-key]');
+    // En un botón de la fila solo valen las teclas de moverse; en un campo, ninguna.
+    if (own !== target && (isEditable(target) || !/^(Arrow|Home|End)/.test(event.key))) return;
     const list = rows.value;
-    const at = list.findIndex((row) => row.id === own);
+    const at = list.findIndex((row) => row.id === own?.dataset.koreTreeKey);
     const row = list[at];
     if (!row) return;
     const isRtl = getComputedStyle(tree.value!).direction === 'rtl';
@@ -282,14 +314,20 @@ function expandAll(): void {
 }
 
 function collapseAll(): void {
+    // Con el filtro escrito, las ramas con resultados están abiertas por él.
+    matches.value.inside.forEach((node) => folded.add(String(keyOf(node))));
     expanded.value = [];
 }
 
-/** Vuelve a pedir los hijos de una rama la próxima vez que se abra; sin clave, los de todas. */
+/** Olvida los hijos de una rama, o los de todas. Se vuelven a pedir ya si está abierta, y si no, al abrirla. */
 function reload(key?: KoreTreeKey): void {
-    if (key === undefined) loaded.clear();
-    else loaded.delete(String(key));
+    for (const id of key === undefined ? new Set([...loaded.keys(), ...loading]) : [String(key)]) {
+        loaded.delete(id);
+        loading.delete(id);
+        requests.delete(id);
+    }
     failed.clear();
+    loadWanted();
 }
 
 defineExpose({ expandAll, collapseAll, reload });
@@ -305,6 +343,7 @@ defineExpose({ expandAll, collapseAll, reload });
                 :aria-label="filterPlaceholder ?? messages.ui.tree_filter"
                 :placeholder="filterPlaceholder ?? messages.ui.tree_filter"
                 class="kore-control w-full py-2 pr-3 pl-9 text-sm pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden"
+                @keydown.enter.prevent
             />
         </div>
 
@@ -334,7 +373,7 @@ defineExpose({ expandAll, collapseAll, reload });
                         selectable && isDisabled(row.node) && 'opacity-50',
                     ]"
                     :style="{ '--kore-tree-level': row.level, paddingInlineStart: `${row.level * 20 + 8}px` }"
-                    @click="onClick(row)"
+                    @click="onClick(row, $event)"
                     @focus="focusId = row.id"
                 >
                     <button
@@ -368,7 +407,7 @@ defineExpose({ expandAll, collapseAll, reload });
                 </div>
                 <div v-if="row.isOpen && failed.has(row.id)" role="alert" class="flex items-center gap-2 py-1.5 text-xs text-kore-destructive-text" :style="{ paddingInlineStart: `${row.level * 20 + 53}px` }">
                     {{ messages.vue.load_error }}
-                    <button type="button" class="rounded-kore-sm font-medium underline kore-focus" @click="load(row.node)">{{ messages.vue.retry }}</button>
+                    <button type="button" class="rounded-kore-sm font-medium underline kore-focus" @click="retry(row)">{{ messages.vue.retry }}</button>
                 </div>
             </template>
         </div>

@@ -750,6 +750,8 @@ describe('revisión: pestañas y pasos', () => {
         ['un acordeón', `<KoreAccordion v-model="abierto"><KoreAccordionItem id="a" title="A"><input id="falta" required></KoreAccordionItem></KoreAccordion>`],
         ['un paso', `<KoreStepper v-model="abierto"><KoreStepperItem id="a" label="A"><input id="falta" required></KoreStepperItem><KoreStepperItem id="b" label="B" /></KoreStepper>`],
     ])('un campo sin rellenar en %s cerrado lo abre', async (_, html) => {
+        // El de jsdom se queda parado si un test anterior puso relojes falsos con un fotograma pendiente.
+        vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => setTimeout(run));
         const abierto = ref<string>('b');
         plantilla(`<form id="f"><input id="otro">${html}</form>`, () => ({ abierto }));
         const formulario = document.querySelector<HTMLFormElement>('#f')!;
@@ -760,6 +762,7 @@ describe('revisión: pestañas y pasos', () => {
         document.querySelector<HTMLInputElement>('#otro')!.required = false;
         formulario.checkValidity();
         await vi.waitFor(() => expect(document.activeElement).toBe(q('#falta')));
+        vi.unstubAllGlobals();
         expect(abierto.value).toBe('a');
     });
 

@@ -18,6 +18,8 @@ const personas = [{ value: 1, label: 'Ana', correo: 'a@b.c' }];
     <KoreSortable v-model="tareas" item-key="uid" :item-label="(t) => t.nombre" :accepts="(t) => t.estado === 'nueva'" @moved="({ item }) => item.nombre">
         <template #default="{ item, index }">{{ item.nombre.length + index }}</template>
     </KoreSortable>
+    <KoreSortable :model-value="tareas" item-key="uid" @update:model-value="(v) => (tareas = v)" />
+    <KoreKanban :cards="tareas" :columns="[]" @update:cards="(v) => (tareas = v)" />
     <KoreKanban v-model:cards="tareas" :columns="[{ id: 'nueva', extra: 1 }]" card-key="uid" card-column="estado" :can-move="(t, c) => t.uid > c.extra" @moved="({ card, column }) => card.nombre + column.trim()">
         <template #card="{ card, column }">{{ card.nombre }} {{ column.extra.toFixed() }}</template>
     </KoreKanban>

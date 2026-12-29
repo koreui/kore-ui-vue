@@ -19,9 +19,9 @@
 
 Los valores de fábrica se cambian en `ui.carousel`. Slots `header` y `footer`. Con una `ref`: `next()`, `prev()` y `goTo(i)`. Las diapositivas tienen que ir directamente en el slot.
 
-- Se pasa con el dedo o arrastrando con el ratón, aunque se empiece sobre un botón o un enlace: al soltar no se pulsan.
+- Se pasa con el dedo o arrastrando con el ratón, aunque se empiece sobre un botón o un enlace: al soltar no se pulsan. Lo que ya se arrastra (un campo, un rango, un divisor, una lista ordenable u otro carrusel) se queda su gesto.
 - Lo que no se ve no se puede enfocar ni lo lee un lector de pantalla.
-- `autoplay` se para con el ratón encima, con el foco dentro, con la pestaña oculta y con su botón. Con «menos movimiento» en el sistema empieza parado.
+- `autoplay` espera con el ratón encima, con el foco dentro o con la pestaña oculta, y se para con su botón. Con «menos movimiento» en el sistema empieza parado.
 - `numVisible` por ancho de pantalla: el servidor no lo conoce y pinta `base`; se ajusta al montar.
 
 ## Novedades frente a kore-ui

@@ -22,7 +22,8 @@ const shown = computed(() => {
     return text ? props.items.filter((option) => plainText(option.label).includes(text)) : props.items;
 });
 const free = computed(() => shown.value.filter((option) => !option.disabled));
-const isChecked = (option: SelectOption): boolean => checked.value.includes(option.key);
+const marked = computed(() => new Set(checked.value));
+const isChecked = (option: SelectOption): boolean => marked.value.has(option.key);
 const all = computed(() => free.value.length > 0 && free.value.every(isChecked));
 const some = computed(() => free.value.some(isChecked));
 
@@ -32,8 +33,8 @@ function toggle(option: SelectOption): void {
 }
 
 function toggleAll(): void {
-    const keys = free.value.map((option) => option.key);
-    checked.value = all.value ? checked.value.filter((key) => !keys.includes(key)) : [...new Set([...checked.value, ...keys])];
+    const keys = new Set(free.value.map((option) => option.key));
+    checked.value = all.value ? checked.value.filter((key) => !keys.has(key)) : [...new Set([...checked.value, ...keys])];
 }
 
 /** El que entra en el tabulador; con las flechas se va a los demás. */
@@ -49,7 +50,8 @@ function focusAt(index: number): void {
 
 async function send(keys: string[], index: number): Promise<void> {
     if (props.locked || keys.length === 0) return;
-    const above = shown.value.slice(0, index).filter((option) => keys.includes(option.key)).length;
+    const sent = new Set(keys);
+    const above = shown.value.slice(0, index).filter((option) => sent.has(option.key)).length;
     emit('send', keys);
     await nextTick();
     // Lo enviado ya no está: el foco pasa al que ocupa su sitio.
@@ -74,7 +76,8 @@ function onKeydown(event: KeyboardEvent): void {
     } else if (key === 'Home') focusAt(0);
     else if (key === 'End') focusAt(shown.value.length - 1);
     else if (key === ' ' && !search.isActive()) toggle(option);
-    else if (key === 'Enter') void send(some.value ? free.value.filter(isChecked).map((o) => o.key) : option.disabled ? [] : [option.key], at);
+    // Todo lo marcado, como el botón: también lo que el buscador no enseña.
+    else if (key === 'Enter') void send(checked.value.length ? checked.value : option.disabled ? [] : [option.key], at);
     else if (key.length === 1) {
         const found = search(key, shown.value.map((o) => o.label), at);
         if (found >= 0) focusAt(found);

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CircleCheck, CircleQuestionMark, CircleX, Info, LoaderCircle, TriangleAlert, X } from '@lucide/vue';
-import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, shallowRef, watch } from 'vue';
+import { useHover } from '../../composables/hover';
 import { useKoreConfig } from '../../config';
 import type { KoreToastItem, KoreToastType, ToastButton } from '../../composables/toast';
 import KoreIcon from '../KoreIcon.vue';
@@ -52,7 +53,8 @@ const BARS: Record<KoreToastType, string> = {
 };
 
 const shown = ref(false);
-const hovered = ref(false);
+const root = shallowRef<HTMLElement | null>(null);
+const hovered = useHover(root);
 const focused = ref(false);
 const peeking = ref(false);
 const resolving = ref(false);
@@ -121,13 +123,6 @@ watch(
     },
 );
 
-// Chrome no manda `mouseleave` si se quita el elemento que estaba bajo el ratón
-// (el botón de una acción que cambia el aviso): también se mira dónde entra.
-function onMouseover(event: Event): void {
-    if (!root.value?.contains(event.target as Node)) hovered.value = false;
-}
-watch(hovered, (over) => (over ? document.addEventListener('mouseover', onMouseover) : document.removeEventListener('mouseover', onMouseover)));
-
 function onFocusOut(event: FocusEvent): void {
     focused.value = (event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null);
 }
@@ -190,7 +185,6 @@ const hiddenClass = computed(() => {
 watch(() => props.toast.version, () => emit('announce'));
 
 let frame = 0;
-const root = ref<HTMLElement>();
 const content = ref<HTMLElement>();
 let observer: ResizeObserver | undefined;
 const measure = () => emit('height', content.value?.offsetHeight ?? 0);
@@ -213,7 +207,6 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-    document.removeEventListener('mouseover', onMouseover);
     cancelAnimationFrame(frame);
     observer?.disconnect();
     stop();

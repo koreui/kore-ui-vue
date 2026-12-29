@@ -16,7 +16,7 @@ Además, las [props comunes](input.md) de los campos. Slot `item` (`item`, `labe
 
 - «Mover todo» mueve lo que se ve: con el buscador escrito, solo los resultados. Lo deshabilitado se queda donde está.
 - Doble clic mueve uno.
-- **Teclado:** flechas, espacio para marcar, Mayús y flecha para marcar seguidos, Ctrl+A para todos e Intro para moverlos.
+- **Teclado:** flechas, espacio para marcar, Mayús y flecha para marcar seguidos, Ctrl+A para todos e Intro para moverlos. Intro y el botón mueven todo lo marcado, también lo que el buscador no enseña.
 - Se envía como `nombre[]`.
 
 ## Novedades frente a kore-ui
