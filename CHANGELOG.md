@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar
+## 0.1.0 (2026-12-29)
 
 - Repaso página a página contra la demo de kore-ui. Se corrigen el foco que perdía `KoreTagInput` tras la primera etiqueta, la lista de `KoreSelect` que bajaba al llegar a `max`, el calendario de meses y años a todo el ancho, el código que no se veía en `KoreColorPicker` con pocas columnas, los iconos que ignoraban una clase de tamaño menor y varios detalles de aspecto.
 - `KoreSelect` sin buscador: escribir el principio de una opción lleva hasta ella. `KoreTooltip` sale en táctil al mantener el dedo. Pulsar la descripción de una casilla, un radio o un interruptor lo cambia, y pulsar el prefijo de un campo lo enfoca.
