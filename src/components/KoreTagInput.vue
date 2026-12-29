@@ -109,7 +109,8 @@ function addText(value = text.value): void {
 
 function onInput(event: Event): void {
     text.value = (event.target as HTMLInputElement).value;
-    rejection.value = '';
+    // Lleno, el aviso no se va al seguir escribiendo.
+    rejection.value = text.value && props.max !== undefined && tags.value.length >= props.max ? replaceText(messages.vue.max_reached, { max: props.max }) : '';
     const { isComposing, inputType } = event as InputEvent;
     if (isComposing) return;
     // Elegir una propuesta no pasa por el teclado.
@@ -298,7 +299,7 @@ defineExpose({ focus: () => input.value?.focus(), clear });
                 ref="input"
                 type="text"
                 :value="text"
-                :placeholder="tags.length ? undefined : placeholder"
+                :placeholder
                 :list="suggestions?.length && !locked ? listId : undefined"
                 :disabled
                 :readonly

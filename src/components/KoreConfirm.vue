@@ -80,7 +80,7 @@ function onEnter(event: KeyboardEvent): void {
         @update:open="store.cancel()"
         @closed="store.next()"
     >
-        <div v-if="options" ref="body">
+        <div v-if="options" ref="body" class="wrap-anywhere">
             <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full" :class="look.badge">
                 <KoreIcon :name="options.icon ?? look.icon" size="xl" :class="look.color" />
             </div>
@@ -113,7 +113,7 @@ function onEnter(event: KeyboardEvent): void {
                     variant="outline"
                     color="secondary"
                     size="md"
-                    class="w-full sm:w-auto"
+                    class="w-full whitespace-normal! sm:w-auto"
                     :label="options.cancelText ?? config.messages.confirm.cancel"
                     :disabled="busy"
                     :autofocus="(dangerous && !options.requireText) || undefined"
@@ -124,7 +124,7 @@ function onEnter(event: KeyboardEvent): void {
                     variant="solid"
                     :color="dangerous ? 'destructive' : 'primary'"
                     size="md"
-                    class="w-full sm:w-auto"
+                    class="w-full whitespace-normal! sm:w-auto"
                     :label="options.confirmText ?? config.messages.confirm.confirm"
                     :loading="busy"
                     :disabled="locked"

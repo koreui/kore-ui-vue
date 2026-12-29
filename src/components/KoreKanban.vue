@@ -185,7 +185,7 @@ async function giveBack(key: string, move: Move): Promise<void> {
                         <span v-if="lane.column.color" class="size-2 shrink-0 rounded-full" :class="lane.column.color === 'muted' ? 'bg-kore-muted-fg' : FILL[lane.column.color]" />
                         <span class="truncate text-sm font-medium text-kore-fg">{{ lane.column.label ?? lane.column.id }}</span>
                     </div>
-                    <span class="inline-flex min-w-5 items-center justify-center rounded-full border border-kore-border bg-kore-surface px-1.5 text-xs font-medium text-kore-muted-fg tabular-nums">
+                    <span class="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full border border-kore-border bg-kore-surface px-1.5 text-xs font-medium text-kore-muted-fg tabular-nums whitespace-nowrap">
                         {{ lane.cards.length }}<template v-if="lane.column.max !== undefined"> / {{ lane.column.max }}</template>
                     </span>
                 </slot>
@@ -209,7 +209,7 @@ async function giveBack(key: string, move: Move): Promise<void> {
             >
                 <template #default="{ item: card, index }">
                     <div class="flex items-start gap-2 rounded-kore-md border border-kore-border bg-kore-surface p-3 shadow-kore-xs kore-transition hover:border-kore-input-hover hover:shadow-kore-md" :class="handle && !disabled && !lane.column.disabled && 'ps-9 pointer-coarse:ps-12'">
-                        <div class="min-w-0 flex-1">
+                        <div class="min-w-0 flex-1 wrap-anywhere">
                             <slot name="card" :card :column="lane.column" :index>
                                 <p class="text-sm font-medium text-kore-fg">{{ text(card, cardLabel) }}</p>
                                 <p v-if="text(card, 'description')" class="mt-1 text-xs text-kore-muted-fg">{{ text(card, 'description') }}</p>

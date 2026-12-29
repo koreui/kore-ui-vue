@@ -31,7 +31,7 @@ Slots: `prefix` y `suffix`. Desde una ref: `focus()`, `select()` e `input`.
 
 ## Decimales
 
-- Con un `step` entero no hay decimales: es un contador. Con `:step="0.25"`, dos; con `0.001`, tres.
+- Con un `step` entero no hay decimales: es un contador, y `9,5` se redondea a 10 al salir. Con `:step="0.25"`, dos; con `0.001`, tres.
 - En moneda, los de la moneda: dos en euros, ninguno en yenes. Ahí el `step` no influye.
 - `precision` manda sobre lo anterior.
 

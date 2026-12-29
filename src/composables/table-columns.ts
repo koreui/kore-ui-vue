@@ -7,6 +7,9 @@ export type TableColumn = KoreColumn & { label: string };
 export const SELECT = '__select';
 export const EXPAND = '__expand';
 
+/** Lo que tiene que quedar para las columnas que sí se desplazan. */
+const ROOM = { px: 240, share: 0.4 };
+
 export function useTableColumns(options: {
     columns: () => readonly KoreColumn[];
     hidden: Ref<string[]>;
@@ -53,6 +56,7 @@ export function useTableColumns(options: {
 
     /** Lo medido. El servidor usa los anchos declarados. */
     const measured = shallowRef<Record<string, number>>({});
+    const box = shallowRef(0);
     const widthOf = (key: string): number => measured.value[key] ?? (key === SELECT || key === EXPAND ? 48 : (all.value.find((c) => c.key === key)?.width ?? 150));
 
     const offsets = computed(() => {
@@ -62,13 +66,25 @@ export function useTableColumns(options: {
         const left = shown.filter((c) => pinOf(c) === 'left').map((c) => c.key);
         // La casilla va por delante de las fijas: si no se fijara, pasarían por encima de ella.
         const start = left.length ? [...options.utilities(), ...left] : [];
+        const end = shown.filter((c) => pinOf(c) === 'right').map((c) => c.key).reverse();
+        // En estrecho, las fijas taparían a las demás para siempre: se sueltan las que hagan falta.
+        if (box.value) {
+            const limit = box.value - Math.min(ROOM.px, box.value * ROOM.share);
+            let total = [...start, ...end].reduce((sum, key) => sum + widthOf(key), 0);
+            // Primero la casilla y la flecha; luego las de la derecha, y las de la izquierda, de dentro afuera.
+            for (const key of [...start.slice(0, start.length - left.length), ...end.toReversed(), ...left.toReversed()]) {
+                if (total <= limit) break;
+                const list = end.includes(key) ? end : start;
+                list.splice(list.indexOf(key), 1);
+                total -= widthOf(key);
+            }
+        }
         let at = 0;
         for (const key of start) {
             result[key] = { side: 'left', offset: at, isEdge: key === start.at(-1) };
             at += widthOf(key);
         }
         at = 0;
-        const end = shown.filter((c) => pinOf(c) === 'right').map((c) => c.key).reverse();
         for (const key of end) {
             result[key] = { side: 'right', offset: at, isEdge: key === end.at(-1) };
             at += widthOf(key);
@@ -77,9 +93,13 @@ export function useTableColumns(options: {
     });
 
     function measure(): void {
-        if (!Object.keys(offsets.value).length) return;
+        if (!visible.value.some((c) => pinOf(c))) return;
+        box.value = root.value?.clientWidth ?? 0;
+        // También las que no están fijas: si se olvidara lo que mide una soltada, volvería a fijarse.
         const next: Record<string, number> = {};
-        for (const th of root.value?.querySelectorAll<HTMLElement>('th[data-pinned]') ?? []) {
+        for (const th of root.value?.querySelectorAll<HTMLElement>('th[data-column]') ?? []) {
+            // Puede haber otra tabla en el detalle de una fila.
+            if (th.closest('[data-kore-datatable]') !== root.value) continue;
             const { width } = th.getBoundingClientRect();
             if (!width) return;
             next[th.dataset.column!] = width;

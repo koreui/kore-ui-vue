@@ -1,8 +1,8 @@
 <!-- El campo de una fecha, una hora o un color: etiqueta, disparador (o texto que se escribe), envío en formularios y panel. -->
 <script setup lang="ts">
 import { X } from '@lucide/vue';
-import { computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef, watch, type Component } from 'vue';
-import { CONTROL_ICON_SIZE, CONTROL_SIZE, useField, type KoreFieldProps } from '../../composables/field';
+import { computed, nextTick, reactive, shallowRef, toRefs, useAttrs, useId, useTemplateRef, watch, type Component } from 'vue';
+import { CONTROL_ICON_SIZE, CONTROL_SIZE, READONLY, useField, type KoreFieldProps } from '../../composables/field';
 import { usePopover } from '../../composables/popover';
 import { useSelectOnFocus } from '../../composables/select-on-focus';
 import { useSelectForm } from '../../composables/select-form';
@@ -36,6 +36,8 @@ const props = withDefaults(
             iconTurns?: boolean;
             panelLabel: string;
             inline?: boolean;
+            /** El panel mide como poco lo que el campo. */
+            wide?: boolean;
             /** Con él, el campo se puede escribir. */
             typed?: TypedValue;
             /** Atiende Escape antes de cerrar; `true` si había algo que deshacer dentro. */
@@ -63,7 +65,11 @@ const emit = defineEmits<{
 
 const config = useKoreConfig();
 const attrs = useAttrs();
-const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props);
+/** Lo escrito no se entiende o no se admite: se queda a la vista, marcado, hasta que se corrija. */
+const rejected = shallowRef(false);
+const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(
+    reactive({ ...toRefs(props), error: computed(() => (rejected.value ? config.messages.vue.typed_invalid : props.error)) }) as KoreFieldProps,
+);
 
 const root = useTemplateRef('root');
 const control = useTemplateRef('control');
@@ -88,11 +94,14 @@ const { open, mounted, show, hide: hidePanel, onTab, z } = usePopover({
     enter: () => focusInside && emit('enter'),
     onHidden: () => emit('hidden'),
     onEscape: () => props.escape?.() ?? false,
+    floating: () => ({ minWidth: props.wide }),
 });
 
 /** Tras elegir con el dedo, enfocar un campo de texto abriría el teclado. */
 function hide(returnFocus = panel.value?.contains(document.activeElement) ?? false): void {
     const keyboard = props.typed && window.matchMedia?.('(pointer: coarse)').matches;
+    // Se ha elegido en el panel: lo escrito ya no cuenta.
+    if (returnFocus) forget();
     hidePanel(returnFocus && !keyboard);
 }
 
@@ -123,7 +132,7 @@ function onControlKeydown(event: KeyboardEvent): void {
 }
 
 function clear(): void {
-    draft.value = null;
+    forget();
     emit('clear');
     control.value?.focus();
 }
@@ -136,14 +145,22 @@ const input = computed(() => (props.typed ? (control.value as HTMLInputElement |
 
 watch(
     () => props.typed?.edit,
-    (edit) => draft.value !== null && (draft.value = edit ?? ''),
+    (edit) => {
+        rejected.value = false;
+        if (draft.value !== null) draft.value = document.activeElement === control.value ? (edit ?? '') : null;
+    },
 );
+
+function forget(): void {
+    draft.value = null;
+    rejected.value = false;
+}
 
 const selection = useSelectOnFocus();
 
 function onFocus(event: Event): void {
     if (locked.value) return;
-    draft.value = props.typed!.edit;
+    if (!rejected.value) draft.value = props.typed!.edit;
     selection.onFocus(event);
 }
 
@@ -164,14 +181,15 @@ function read(): boolean {
 /** El valor no cambia hasta salir o pulsar Intro: camino de «31/02» se pasa por el 3 de febrero, y de «14:30», por la 1. */
 function onInput(event: Event): void {
     draft.value = (event.target as HTMLInputElement).value;
+    rejected.value = false;
     const value = (event as InputEvent).isComposing ? null : props.typed?.parse(draft.value);
     if (value) emit('peek', value);
 }
 
 function onBlur(): void {
-    if (!locked.value) read();
-    draft.value = null;
-    // Si lo escrito no era una fecha, el valor no ha cambiado y Vue no repinta.
+    if (!locked.value && !read()) return void (rejected.value = true);
+    forget();
+    // Lo escrito puede leerse de otra forma: si el valor es el mismo, Vue no repinta.
     void nextTick(() => input.value && (input.value.value = shownText.value));
 }
 
@@ -179,6 +197,7 @@ function onBlur(): void {
 function onEnter(event: KeyboardEvent): void {
     const valid = read();
     if (open.value || !valid) event.preventDefault();
+    rejected.value = !valid;
     if (!valid) return;
     hide();
     void nextTick(() => draft.value !== null && (draft.value = props.typed!.edit));
@@ -203,7 +222,7 @@ useSelectForm({
     multiple: () => Boolean(props.list),
     onWrite: (values) => emit('written', values),
     onReset() {
-        draft.value = null;
+        forget();
         emit('reset');
     },
 });
@@ -253,8 +272,8 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                 :aria-label="label ? undefined : panelLabel"
                 :aria-describedby="describedBy"
                 v-bind="split.aria"
-                class="rounded-kore-lg border border-kore-border bg-kore-surface p-3 text-kore-fg"
-                :class="[hasError && 'border-kore-destructive!', disabled && 'opacity-60']"
+                class="rounded-kore-lg border border-kore-border p-3 text-kore-fg"
+                :class="[wide ? 'bg-kore-surface' : 'bg-kore-bg', hasError && 'border-kore-destructive!', disabled && 'opacity-60']"
             >
                 <slot name="panel" />
             </div>
@@ -271,7 +290,7 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                     :disabled
                     :readonly
                     class="block w-full kore-control"
-                    :class="[CONTROL_SIZE[size], canClear ? PADDING_CLEAR[size] : PADDING[size], open && !hasError && OPEN]"
+                    :class="[CONTROL_SIZE[size], canClear ? PADDING_CLEAR[size] : PADDING[size], open && !hasError && OPEN, readonly && READONLY]"
                     @focus="onFocus"
                     @blur="onBlur"
                     @mouseup="selection.onMouseup"
@@ -292,7 +311,7 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                         CONTROL_SIZE[size],
                         canClear ? PADDING_CLEAR[size] : PADDING[size],
                         open && !hasError && OPEN,
-                        disabled ? 'cursor-not-allowed' : readonly ? 'cursor-default' : 'cursor-pointer',
+                        disabled ? 'cursor-not-allowed' : readonly ? ['cursor-default', READONLY] : 'cursor-pointer',
                     ]"
                     @click="toggle"
                     @keydown="onControlKeydown"
@@ -335,7 +354,7 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                         data-kore-layer
                         role="dialog"
                         :aria-label="panelLabel"
-                        class="kore-pop fixed z-[9999] kore-panel p-3 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-auto"
+                        class="kore-pop fixed z-[9999] kore-panel in-data-kore-pointer:**:outline-none! p-3 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-auto"
                         :style="{ zIndex: z }"
                         @mousedown.stop
                         @keydown.tab="onTab"

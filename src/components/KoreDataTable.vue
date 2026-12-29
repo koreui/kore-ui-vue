@@ -323,7 +323,7 @@ defineExpose({
         ref="root"
         data-kore-datatable
         class="overflow-hidden rounded-kore-lg border border-kore-border bg-kore-surface max-sm:w-full"
-        :class="shadow && 'shadow-kore-sm'"
+        :class="[shadow && 'shadow-kore-sm', keyboard.isRoving.value && '[&_:focus-visible]:outline-none!']"
         :aria-busy="loading || isWaiting || undefined"
         :data-kore-motion="animated ? undefined : 'off'"
     >
@@ -445,8 +445,8 @@ defineExpose({
                             </tr>
                             <tr v-if="isExpanded(item)" class="bg-kore-muted/20">
                                 <td :colspan="shown.length + utilities" :class="CELL[density]">
-                                    <dl v-if="collapsed.length" class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                                        <div v-for="column in collapsed" :key="column.key" class="min-w-0">
+                                    <dl v-if="collapsed.length" class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                                        <div v-for="column in collapsed" :key="column.key" class="max-w-full basis-[calc(50%-0.5rem)]">
                                             <dt class="text-xs text-kore-muted-fg">{{ column.label }}</dt>
                                             <dd data-cell class="mt-0.5 break-words text-kore-fg"><DataDescribed :column :row="item.row"><slot :name="(`cell-${column.key}` as 'cell-.')" :row="item.row" :value="valueAt(item.row, column.key)" :index><DataCell :item :column /></slot></DataDescribed></dd>
                                         </div>

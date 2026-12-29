@@ -115,7 +115,7 @@ const BUTTON =
                 @update:model-value="write"
             >
                 <template #default="{ item: option, index }">
-                    <span class="min-w-0 flex-1 text-sm text-kore-fg"><slot name="item" :item="option.raw as Item" :label="option.label" :index>{{ option.label }}</slot></span>
+                    <span class="min-w-0 flex-1 text-sm wrap-anywhere text-kore-fg"><slot name="item" :item="option.raw as Item" :label="option.label" :index>{{ option.label }}</slot></span>
                     <div class="flex shrink-0 items-center gap-0.5">
                         <button type="button" :class="BUTTON" :aria-label="`${messages.ui.move_up}: ${option.label}`" :aria-disabled="locked || index === 0 || undefined" @click="shift(index, -1, $event)">
                             <ChevronUp class="size-4" aria-hidden="true" />

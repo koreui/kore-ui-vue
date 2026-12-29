@@ -465,18 +465,18 @@ describe('KoreSelect · filtro y creación', () => {
         expect(textos()).toEqual(['Luis']);
     });
 
-    it('Enter crea directamente si no hay coincidencias, y con ellas no hace nada', async () => {
+    it('Enter elige la primera que coincide, y si no hay ninguna, crea', async () => {
         crear({ options: ['Vue', 'Vue Router'], creatable: true });
         await abrir();
         await tecla('Enter');
         await buscar('vue r');
         await tecla('Enter');
-        expect(emitido()).toEqual([]);
-        expect(abierto()).toBe(true);
+        expect(emitido()).toEqual(['Vue Router']);
+        await abrir();
 
         await buscar('Svelte');
         await tecla('Enter');
-        expect(emitido()).toEqual(['Svelte']);
+        expect(emitido()).toEqual(['Vue Router', 'Svelte']);
         expect(abierto()).toBe(false);
     });
 

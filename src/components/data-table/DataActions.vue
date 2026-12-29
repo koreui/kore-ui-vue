@@ -64,7 +64,7 @@ const COLOR = {
             <span :class="action.icon && 'sr-only'">{{ action.label }}</span>
         </component>
     </span>
-    <KoreDropdown v-else-if="actions.length" position="bottom-end" :width="200" :aria-label="column.label" class="align-middle">
+    <KoreDropdown v-else-if="actions.length" position="bottom-end" width="auto" :aria-label="column.label" class="align-middle">
         <template #trigger>
             <button type="button" :aria-label="column.label" :aria-busy="isAnyBusy || undefined" class="rounded-kore-md p-1 text-kore-muted-fg hover:bg-kore-muted kore-transition kore-focus pointer-coarse:p-2.5">
                 <KoreSpinner v-if="isAnyBusy" class="size-4" />

@@ -317,7 +317,8 @@ export const es = {
         "filter_min": "mínimo",
         "filter_max": "máximo",
         "table_rows": "Tabla",
-        "table_bad_number": "Escribe un número"
+        "table_bad_number": "Escribe un número",
+        "typed_invalid": "No es válido o no se admite"
     }
 };
 

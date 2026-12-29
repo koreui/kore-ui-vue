@@ -59,14 +59,25 @@ export function useChartZoom(model: Ref<KoreChartWindow | null | undefined>, row
     };
 }
 
+interface Streamer {
+    load: () => unknown;
+    isBusy: () => boolean;
+}
+/** Los que piden con la misma función: el primero trae los datos de todos, y si alguien mira uno, se paran todos. */
+const streamers = new Set<Streamer>();
+
 /** Pide datos cada cierto tiempo, salvo mientras alguien los está mirando de cerca. */
 export function useChartStream(stream: () => KoreChartStreamProps | null, isBusy: () => boolean): void {
     let timer: ReturnType<typeof setInterval> | undefined;
     let isLoading = false;
+    const self: Streamer = { load: () => stream()?.load, isBusy };
 
     async function tick(): Promise<void> {
         // Con la pestaña oculta serían peticiones para nadie.
-        if (isLoading || document.hidden || isBusy()) return;
+        if (isLoading || document.hidden) return;
+        const load = stream()?.load;
+        const group = [...streamers].filter((other) => other === self || other.load() === load);
+        if (group[0] !== self || group.some((other) => other.isBusy())) return;
         isLoading = true;
         try {
             await stream()?.load();
@@ -83,10 +94,15 @@ export function useChartStream(stream: () => KoreChartStreamProps | null, isBusy
         if (!ms && process.env.NODE_ENV !== 'production') console.warn(`[kore-ui] KoreChartStream: «${given.every}» no es un intervalo. Escribe «5s», «500ms» o milisegundos.`);
         return Math.max(100, ms || 5000);
     });
-    const stop = (): void => clearInterval(timer);
+    const stop = (): void => {
+        clearInterval(timer);
+        streamers.delete(self);
+    };
     const start = (): void => {
-        stop();
-        if (every.value !== null) timer = setInterval(() => void tick(), every.value);
+        clearInterval(timer);
+        if (every.value === null) return stop();
+        streamers.add(self);
+        timer = setInterval(() => void tick(), every.value);
     };
     onMounted(() => {
         start();

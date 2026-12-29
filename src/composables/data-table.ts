@@ -261,8 +261,10 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
     function saveView(name: string): void {
         const { search, sorts, filters, perPage } = query.value;
         const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-        models.views.value = [...models.views.value, {
-            id, name: name.trim().slice(0, 60), hidden: [...hidden.value], pins: { ...models.pins.value },
+        const label = name.trim().slice(0, 60);
+        // Con el nombre de otra, la sustituye: dos iguales no se distinguirían.
+        models.views.value = [...models.views.value.filter((view) => view.name !== label), {
+            id, name: label, hidden: [...hidden.value], pins: { ...models.pins.value },
             query: { search, sorts: [...sorts], filters: { ...filters }, perPage },
         }];
         activeView.value = id;

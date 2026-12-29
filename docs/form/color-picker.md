@@ -29,3 +29,4 @@ La paleta es una sola parada del tabulador: dentro se va con las flechas, `Inici
 - Colores con nombre, y el selector del sistema con su cuentagotas.
 - Las flechas recorren la paleta.
 - `inline` se puede limpiar.
+- El color del selector del sistema se aplica al cerrarlo, sin pulsar «Aplicar».

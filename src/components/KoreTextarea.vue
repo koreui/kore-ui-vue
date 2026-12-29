@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef } from 'vue';
-import { CONTROL_SIZE, useField, type KoreFieldProps } from '../composables/field';
+import { CONTROL_SIZE, READONLY, useField, type KoreFieldProps } from '../composables/field';
 import { useTextValue } from '../composables/text-value';
 import { useKoreConfig } from '../config';
 import CharCounter from './form/CharCounter.vue';
@@ -77,6 +77,7 @@ defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.valu
                 class="block w-full kore-control"
                 :class="[
                     CONTROL_SIZE[size],
+                    readonly && READONLY,
                     autoResize ? 'col-start-1 row-start-1 resize-none' : 'resize-y',
                     autoResize && !maxRows && 'overflow-hidden',
                 ]"

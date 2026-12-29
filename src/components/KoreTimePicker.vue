@@ -86,6 +86,7 @@ defineExpose({
         :icon="Clock"
         :panel-label="messages.form.choose_time"
         :typed
+        wide
         @clear="model = empty"
         @typed="model = $event"
         @written="model = $event[0] || empty"

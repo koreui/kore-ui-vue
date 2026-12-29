@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
 <template>
     <div
         ref="root"
-        class="kore-toast pointer-events-auto w-full max-w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-kore-lg bg-kore-surface text-kore-surface-fg shadow-kore-lg ring-1 ring-kore-border kore-transition touch-none"
+        class="kore-toast pointer-events-auto w-full shrink-0 max-w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-kore-lg bg-kore-surface text-kore-surface-fg shadow-kore-lg ring-1 ring-kore-border kore-transition touch-none"
         :class="[hiddenClass, covered && 'h-full']"
         :style="swipeStyle"
         :data-type="toast.type"

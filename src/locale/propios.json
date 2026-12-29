@@ -93,7 +93,8 @@
         "filter_min": "mínimo",
         "filter_max": "máximo",
         "table_rows": "Tabla",
-        "table_bad_number": "Escribe un número"
+        "table_bad_number": "Escribe un número",
+        "typed_invalid": "No es válido o no se admite"
     },
     "en": {
         "more": ":count more",
@@ -189,6 +190,7 @@
         "filter_min": "minimum",
         "filter_max": "maximum",
         "table_rows": "Table",
-        "table_bad_number": "Enter a number"
+        "table_bad_number": "Enter a number",
+        "typed_invalid": "Not valid or not allowed"
     }
 }

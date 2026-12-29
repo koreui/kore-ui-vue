@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
 import { computed, useAttrs, useTemplateRef } from 'vue';
-import { CONTROL_ICON_SIZE, CONTROL_SIZE, useField, type KoreFieldProps } from '../composables/field';
+import { CONTROL_ICON_SIZE, CONTROL_SIZE, READONLY, useField, type KoreFieldProps } from '../composables/field';
 import { useTextValue } from '../composables/text-value';
 import { useKoreConfig, type KoreIconSource } from '../config';
 import CharCounter from './form/CharCounter.vue';
@@ -75,7 +75,9 @@ const canClear = computed(
 
 /** Pulsar el prefijo o el sufijo escribe en el campo, salvo sobre lo que ya se pulsa. */
 function focusFrom(event: MouseEvent): void {
-    if ((event.target as Element).closest('button, a, input, select, textarea, label, [tabindex]')) return;
+    const control = (event.target as Element).closest('button, a, input, select, textarea, label, [tabindex]');
+    // Más arriba puede haber otro, como el contenido de un `KoreShell`.
+    if (control && (event.currentTarget as Element).contains(control)) return;
     event.preventDefault();
     input.value?.focus();
 }
@@ -92,7 +94,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
 <template>
     <KoreField :label :hint :error-message :field-id :required :data-kore-motion="motion">
         <div
-            :class="grouped && ['flex items-stretch overflow-hidden kore-control', hasError && 'kore-invalid']"
+            :class="grouped && ['flex items-stretch overflow-hidden kore-control', hasError && 'kore-invalid', readonly && READONLY]"
             :data-disabled="grouped && disabled ? '' : undefined"
         >
             <span v-if="prefix || $slots.prefix" @mousedown="focusFrom" :class="ADDON[size]" class="flex items-center shrink-0 bg-kore-muted/60 text-kore-muted-fg border-r border-kore-input select-none whitespace-nowrap"><slot name="prefix">{{ prefix }}</slot></span>
@@ -120,9 +122,10 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                     :class="[
                         grouped
                             ? 'bg-transparent text-kore-fg placeholder:text-kore-muted-fg border-0 outline-none disabled:cursor-not-allowed'
-                            : 'kore-control',
+                            : ['kore-control', readonly && READONLY],
                         CONTROL_SIZE[size],
                         icon && PADDING_LEFT[size],
+                        clearable && '[&::-webkit-search-cancel-button]:hidden',
                         rightItems > 0 && (rightItems > 1 ? PADDING_RIGHT_TWO[size] : PADDING_RIGHT[size]),
                     ]"
                     @input="onInput"

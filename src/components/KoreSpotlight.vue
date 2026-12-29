@@ -342,7 +342,7 @@ const steps = computed(() => (pending.value ? [pending.value.name, ...picked.val
                     <div class="flex items-center gap-2 border-b border-kore-border px-4 py-3">
                         <Search class="size-4 shrink-0 text-kore-muted-fg" aria-hidden="true" />
                         <div v-if="steps.length > 0" class="flex max-w-[60%] flex-wrap items-center gap-1">
-                            <span v-for="(label, i) in steps" :key="i" class="inline-flex max-w-64 items-center gap-1 rounded-kore-sm border border-kore-primary/20 bg-kore-primary/10 px-2 py-0.5 text-xs font-medium text-kore-primary-text">
+                            <span v-for="(label, i) in steps" :key="i" class="inline-flex max-w-[min(16rem,100%)] items-center gap-1 rounded-kore-sm border border-kore-primary/20 bg-kore-primary/10 px-2 py-0.5 text-xs font-medium text-kore-primary-text">
                                 <span class="truncate">{{ label }}</span>
                                 <button type="button" class="shrink-0 rounded-kore-sm kore-focus hover:text-kore-primary/70 pointer-coarse:p-1.5" :aria-label="messages.ui.spotlight_remove_step.replace(':paso', label)" @click="goBack(i)">
                                     <X class="size-3" aria-hidden="true" />

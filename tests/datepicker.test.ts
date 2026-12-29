@@ -367,7 +367,7 @@ describe('escribir la fecha', () => {
         expect(input.value).toBe('05/03/2026');
     });
 
-    it('lo que no es una fecha no toca el valor ni envía el formulario', async () => {
+    it('lo que no es una fecha no toca el valor ni envía el formulario, y se queda marcado hasta corregirlo', async () => {
         const c = crear({ manualInput: true, modelValue: '2026-03-01' });
         const input = await escribir(c, '31/02/2026');
         const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
@@ -377,7 +377,15 @@ describe('escribir la fecha', () => {
         await nextTick();
         await nextTick();
         expect(c.emitidos).toEqual([]);
-        expect(input.value).toBe('1 de marzo de 2026');
+        expect(input.value).toBe('31/02/2026');
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(document.body.textContent).toContain('No es válido o no se admite');
+
+        (await escribir(c, '2/3/2026')).blur();
+        await nextTick();
+        await nextTick();
+        expect(c.emitidos).toEqual(['2026-03-02']);
+        expect(input.getAttribute('aria-invalid')).toBeNull();
     });
 
     it('respeta los límites, lleva hora y vaciarla la borra al salir', async () => {

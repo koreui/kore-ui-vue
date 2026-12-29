@@ -75,3 +75,5 @@ También `close()`, `toggle()` e `isOpen`.
 ## Novedades frente a kore-ui
 
 Las acciones son funciones, y sustituyen a los eventos y a los proveedores PHP. `useSpotlightItems()`, la validación de los pasos y los eventos son nuevos.
+
+`search_method` y `z_index` de kore-ui no existen aquí: para otro método, `search` admite una función, y las capas se ordenan solas.

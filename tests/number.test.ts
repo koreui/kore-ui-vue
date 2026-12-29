@@ -129,18 +129,18 @@ describe('KoreNumber', () => {
         expect(n.ver()).toBe('');
     });
 
-    it('no deja teclear letras, ni decimales en un contador, ni el signo con mínimo cero', () => {
+    it('no deja teclear letras, ni el signo con mínimo cero', () => {
         const pulsar = (props: object, data: string) => {
             const evento = new InputEvent('beforeinput', { data, inputType: 'insertText', cancelable: true, bubbles: true });
             crear({ ...props }).campo.element.dispatchEvent(evento);
             return !evento.defaultPrevented;
         };
-        expect(['5', 'e', ',', '-'].map((t) => pulsar({}, t))).toEqual([true, false, false, true]);
+        expect(['5', 'e', ',', '-'].map((t) => pulsar({}, t))).toEqual([true, false, true, true]);
         expect(['.', ',', '-'].map((t) => pulsar({ step: 0.5, min: 0 }, t))).toEqual([true, true, false]);
         // De golpe (autocompletado, dictado) sí: se limpia al salir.
         expect(pulsar({}, '1.234 €')).toBe(true);
         expect(pulsar({ mode: 'currency' }, ',')).toBe(true);
-        expect(pulsar({ mode: 'currency', precision: 0 }, ',')).toBe(false);
+        expect(pulsar({ mode: 'currency', precision: 0 }, ',')).toBe(true);
     });
 
     it('las flechas, Re Pág y Av Pág cambian el valor dentro de los límites', async () => {

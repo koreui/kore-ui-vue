@@ -5,7 +5,7 @@
 >
 import { Check, ChevronDown, Plus, X } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch, type PropType, type Ref } from 'vue';
-import { CONTROL_ICON_SIZE, CONTROL_SIZE, useField, type KoreFieldProps } from '../composables/field';
+import { CONTROL_ICON_SIZE, CONTROL_SIZE, READONLY, useField, type KoreFieldProps } from '../composables/field';
 import { useLayer } from '../composables/layers';
 import { useSelectForm } from '../composables/select-form';
 import {
@@ -441,6 +441,8 @@ watch(loading, (value) => {
 watch(filtered, (now, before) => {
     const key = before[active.value]?.key;
     active.value = key === undefined ? -1 : now.findIndex((o) => o.key === key);
+    // Al buscar, Intro elige la primera que coincide.
+    if (active.value < 0 && search.value) active.value = now.findIndex((option) => !isBlocked(option));
     if (!advance || loadingMore.value) return;
     advance = false;
     move(1);
@@ -556,6 +558,11 @@ function onKeydown(event: KeyboardEvent): void {
             if (typing && search.value) return;
             event.preventDefault();
             if (!loading.value) moveTo(event.key === 'Home' ? nextEnabled(-1, 1) : nextEnabled(count.value, -1));
+            break;
+        case 'Backspace':
+            // Como en un campo de etiquetas: sin nada escrito, quita la última.
+            if (!typing || search.value || event.repeat || !props.multiple) return;
+            if (selected.value.length) remove(String(selected.value.at(-1)));
             break;
         case ' ':
             if (typing) return;
@@ -729,7 +736,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                 ref="control"
                 data-kore-box
                 class="relative w-full kore-control flex items-center justify-between gap-2 text-left"
-                :class="[CONTROL_SIZE[size], hasError && 'kore-invalid']"
+                :class="[CONTROL_SIZE[size], hasError && 'kore-invalid', readonly && READONLY]"
                 :data-disabled="disabled ? '' : undefined"
             >
                 <button
@@ -791,7 +798,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                     ref="trigger"
                     type="button"
                     class="w-full kore-control flex items-center justify-between gap-2 text-left"
-                    :class="[CONTROL_SIZE[size], disabled ? 'cursor-not-allowed' : readonly ? 'cursor-default' : 'cursor-pointer']"
+                    :class="[CONTROL_SIZE[size], disabled ? 'cursor-not-allowed' : readonly ? ['cursor-default', READONLY] : 'cursor-pointer']"
                     @click="toggle"
                     @keydown="onKeydown"
                     @keyup="onKeyup"

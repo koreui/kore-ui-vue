@@ -32,6 +32,12 @@ function onInput(event: Event): void {
     if (table.editing.value) table.editing.value.draft = (event.target as HTMLInputElement).value;
 }
 
+/** Chrome descarta la letra, pero antes borra lo seleccionado: al salir se guardaría la celda vacía. */
+function onBeforeInput(event: Event): void {
+    const { data } = event as InputEvent;
+    if (kind === 'number' && data?.length === 1 && !/[\d.,+\-eE]/.test(data)) event.preventDefault();
+}
+
 function read(text: string): unknown {
     if (kind === 'select') return options.value.find((o) => String(o.value) === text)?.value ?? text;
     if (kind === 'number') return text === '' ? null : Number(text);
@@ -95,7 +101,8 @@ const shared = computed(() => ({
     'aria-label': replaceText(messages.vue.table_edit, { column: props.column.label }),
     'aria-invalid': error.value ? true : undefined,
     'aria-describedby': error.value ? errorId : undefined,
-    class: 'w-full min-w-24 px-2 py-1 text-sm pointer-coarse:text-base kore-control',
+    // Sin ancho propio: abrirla no puede mover las columnas. Un número necesita sitio para sus cifras.
+    class: `w-full ${kind === 'number' ? 'min-w-16' : 'min-w-0'} px-2 py-1 text-sm pointer-coarse:text-base kore-control`,
 }));
 </script>
 
@@ -106,7 +113,7 @@ const shared = computed(() => ({
             <option v-if="isUnknown" :value="draft">{{ draft }}</option>
             <option v-for="option in options" :key="option.value" :value="String(option.value)">{{ option.label }}</option>
         </select>
-        <input v-else ref="control" :type="kind" :step="kind === 'number' ? 'any' : undefined" :value="draft" v-bind="shared" @input="onInput" @keydown="onKeydown" @blur="onBlur" />
+        <input v-else ref="control" :type="kind" :step="kind === 'number' ? 'any' : undefined" :value="draft" v-bind="shared" @beforeinput="onBeforeInput" @input="onInput" @keydown="onKeydown" @blur="onBlur" />
         <p v-if="error" :id="errorId" role="alert" class="mt-1 text-xs whitespace-normal text-kore-destructive-text">{{ error }}</p>
     </div>
 </template>

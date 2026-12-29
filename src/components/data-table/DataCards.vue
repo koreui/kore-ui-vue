@@ -39,8 +39,9 @@ useSteadyFocus(list, table.patch);
                 </div>
                 <div v-for="column in actions" :key="column.key" data-cell class="shrink-0" :class="isAt(index, column) && RING"><slot :item :column /></div>
             </div>
-            <dl v-if="rest.length" class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                <div v-for="column in rest" :key="column.key" class="min-w-0">
+            <!-- De dos en dos; lo que no cabe en media ficha, como un correo, ocupa la línea entera. -->
+            <dl v-if="rest.length" class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                <div v-for="column in rest" :key="column.key" class="max-w-full basis-[calc(50%-0.5rem)]">
                     <dt class="text-xs text-kore-muted-fg">{{ column.label }}</dt>
                     <dd data-cell class="mt-0.5 break-words text-kore-fg" :class="isAt(index, column) && RING"><slot :item :column /></dd>
                 </div>

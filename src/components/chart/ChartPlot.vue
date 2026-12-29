@@ -1,7 +1,7 @@
 <!-- Un gráfico con ejes: las etiquetas, el dibujo y lo que pasa al señalarlo. -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onDeactivated, shallowRef, useTemplateRef, watch } from 'vue';
-import type { Plot } from '../../charts/plot';
+import type { Plot, Serie } from '../../charts/plot';
 import { round } from '../../charts/path';
 import type { ChartSpec } from '../../charts/spec';
 import type { ChartState, ChartTipContent, ChartZoom } from '../../composables/chart-view';
@@ -47,13 +47,19 @@ const active = computed(() => {
     const row = props.plot.order[index] === index ? index : props.plot.order.indexOf(index);
     return spots.value.find((spot) => spot.row === row) ?? null;
 });
+/** En una cascada, cada barra lleva el suyo. Los mismos que en el tema. */
+const VARIANT = { up: 'var(--kore-success)', down: 'var(--kore-destructive)', total: 'var(--kore-muted-fg)' };
+const colorAt = (serie: Serie, row: number): string => {
+    const variant = serie.type === 'waterfall' ? serie.bars.find((bar) => bar.row === row)?.variant : undefined;
+    return variant ? VARIANT[variant] : serie.color;
+};
 const content = computed<ChartTipContent | null>(() => {
     const row = active.value?.row;
     if (row === undefined) return null;
     return {
         index: props.plot.order[row]!,
         label: props.plot.label(row),
-        series: props.plot.series.map((serie) => ({ key: serie.key, name: serie.name, color: serie.color, value: serie.values[row] ?? null, label: serie.label(row) })),
+        series: props.plot.series.map((serie) => ({ key: serie.key, name: serie.name, color: colorAt(serie, row), value: serie.values[row] ?? null, label: serie.label(row) })),
     };
 });
 /** Un punto más grande sobre cada línea, donde está el dato señalado. */

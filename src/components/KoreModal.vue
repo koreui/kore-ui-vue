@@ -325,8 +325,8 @@ defineExpose({ close });
                         <div v-if="hasHeader" :class="floating ? 'contents' : 'flex shrink-0 items-start justify-between gap-4 px-6 pt-6'">
                             <div class="min-w-0 flex-1">
                                 <slot name="header" :close>
-                                    <h2 v-if="title" :id="titleId" class="text-lg font-semibold text-kore-fg">{{ title }}</h2>
-                                    <p v-if="description" :id="descriptionId" class="mt-1 text-sm text-kore-muted-fg">{{ description }}</p>
+                                    <h2 v-if="title" :id="titleId" class="text-lg font-semibold wrap-anywhere text-kore-fg">{{ title }}</h2>
+                                    <p v-if="description" :id="descriptionId" class="mt-1 text-sm wrap-anywhere text-kore-muted-fg">{{ description }}</p>
                                 </slot>
                             </div>
                             <button

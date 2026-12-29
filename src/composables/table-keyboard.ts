@@ -2,7 +2,7 @@
  * `/` busca y las flechas recorren la tabla. Son atajos: todo lo que se puede pulsar
  * sigue estando en el orden del tabulador.
  */
-import { onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from 'vue';
 import type { KoreRowId } from '../utils/table-types';
 import { isEditable } from '../utils/focus-trap';
 
@@ -18,9 +18,9 @@ export function useTableKeyboard(options: {
     const row = shallowRef(-1);
     const cell = shallowRef(-1);
     /** Donde estaba el foco al empezar a recorrer: desde entonces manda la celda marcada. */
-    let left: Element | null = null;
+    const left = shallowRef<Element | null>(null);
     let holdsSpace = false;
-    const reset = (): void => void ((row.value = cell.value = -1), (left = null));
+    const reset = (): void => void ((row.value = cell.value = -1), (left.value = null));
     const rowNode = (): HTMLElement | null => root.value?.querySelectorAll<HTMLElement>('[data-row]')[row.value] ?? null;
 
     // Otra página: la tercera fila ya no es la misma.
@@ -53,21 +53,21 @@ export function useTableKeyboard(options: {
         if (key === 'ArrowDown' || key === 'ArrowUp') {
             if (!count) return;
             event.preventDefault();
-            left = active;
+            left.value = active;
             row.value = row.value === -1 ? 0 : Math.min(count - 1, Math.max(0, row.value + (key === 'ArrowDown' ? 1 : -1)));
             return rowNode()?.scrollIntoView?.({ block: 'nearest' });
         }
         if (row.value === -1) return;
         if (key === 'ArrowRight' || key === 'ArrowLeft') {
             event.preventDefault();
-            left = active;
+            left.value = active;
             const isRtl = getComputedStyle(root.value!).direction === 'rtl';
             const step = (key === 'ArrowRight') === !isRtl ? 1 : -1;
             cell.value = Math.min(options.columns() - 1, Math.max(0, cell.value + step));
             return rowNode()?.querySelectorAll('[data-cell]')[cell.value]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
         }
         // Con un botón recién enfocado, Intro y Espacio son suyos.
-        if (active !== left && active instanceof HTMLElement && active.closest('button, a[href], [role=button]')) return;
+        if (active !== left.value && active instanceof HTMLElement && active.closest('button, a[href], [role=button]')) return;
         if (key === 'Enter') {
             const target = rowNode()?.querySelectorAll('[data-cell]')[Math.max(0, cell.value)]?.querySelector<HTMLElement>('[data-activate], a[href], button');
             event.preventDefault();
@@ -86,7 +86,7 @@ export function useTableKeyboard(options: {
         holdsSpace = false;
         event.preventDefault();
     }
-    const onFocus = (event: FocusEvent): void => void (event.target !== left && (left = null));
+    const onFocus = (event: FocusEvent): void => void (event.target !== left.value && (left.value = null));
 
     onMounted(() => {
         document.addEventListener('keydown', onKeydown);
@@ -98,5 +98,7 @@ export function useTableKeyboard(options: {
         document.removeEventListener('keyup', onKeyup);
         document.removeEventListener('focusin', onFocus);
     });
-    return { row, cell, reset };
+    /** Lo que tiene el foco ya no es donde se está: su marco sobra. */
+    const isRoving = computed(() => row.value !== -1 && left.value !== null);
+    return { row, cell, isRoving, reset };
 }

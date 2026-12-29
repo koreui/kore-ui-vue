@@ -114,6 +114,7 @@ function onKeydown(event: KeyboardEvent): void {
     else if (next >= 0 && next <= last) focusSwatch(next);
 }
 
+const MAX_WIDTH = { sm: 'max-w-6', md: 'max-w-7', lg: 'max-w-9' };
 const COLUMN = { sm: '1.5rem', md: '1.75rem', lg: '2.25rem' };
 
 defineExpose({
@@ -134,6 +135,7 @@ defineExpose({
         :values="[model ?? '']"
         :icon="locked ? undefined : ChevronDown"
         icon-turns
+        wide
         :panel-label="messages.form.pick_color"
         @clear="model = empty"
         @written="model = $event[0] || empty"
@@ -157,7 +159,7 @@ defineExpose({
                 role="group"
                 :aria-label="messages.form.pick_color"
                 class="grid gap-1.5"
-                :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, ${COLUMN[size]}))` }"
+                :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, minWidth: inline ? undefined : `min(100%, calc(${columns} * (${COLUMN[size]} + 0.375rem) - 0.375rem))` }"
                 @keydown="onKeydown"
             >
                 <button
@@ -171,7 +173,7 @@ defineExpose({
                     :aria-pressed="swatch.active"
                     :aria-disabled="readonly || undefined"
                     class="flex aspect-square w-full items-center justify-center rounded-kore-sm border border-kore-border/50 kore-transition kore-focus"
-                    :class="[!locked && 'hover:scale-110', readonly && 'cursor-default']"
+                    :class="[MAX_WIDTH[size], !locked && 'hover:scale-110', readonly && 'cursor-default']"
                     :style="{ backgroundColor: swatch.value, color: swatch.light ? '#000' : '#fff' }"
                     @focus="cursor = i"
                     @click="pick(swatch.value)"
@@ -189,7 +191,9 @@ defineExpose({
                     :title="messages.vue.full_palette"
                     :aria-label="messages.vue.full_palette"
                     class="size-8 shrink-0 cursor-pointer rounded-kore-sm border border-kore-border bg-transparent p-0.5 kore-focus disabled:cursor-not-allowed"
+                    :class="!draftHex && '[&::-moz-color-swatch]:opacity-0 [&::-webkit-color-swatch]:opacity-0'"
                     @input="onDraft"
+                    @change="applyDraft"
                 />
                 <input
                     :id="customId"

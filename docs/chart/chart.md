@@ -110,7 +110,7 @@ Una línea a una altura (`y`) o en un punto del eje X (`x`). Con `to`, una franj
 
 Las props `legend`, `tooltip` y `zoom` bastan. Para ajustarlos, sus componentes: `KoreChartLegend` (`position`), `KoreChartTooltip` (`crosshair`) y `KoreChartZoom` (`slider`, `wheel`).
 
-- La leyenda apaga y enciende series.
+- La leyenda apaga y enciende series. Con todas apagadas quedan los ejes.
 - El tooltip sigue al ratón, al dedo y a las flechas. En un gráfico tumbado se recorre con arriba y abajo.
 - El zoom se hace arrastrando sobre el dibujo, con Ctrl o ⌘ y la rueda, con la barra de abajo o con los botones. Doble clic vuelve. El eje del valor se ajusta a lo que se ve. Con el dedo, si hay tooltip, arrastrar recorre los datos y se amplía con los botones.
 
@@ -120,7 +120,7 @@ Las props `legend`, `tooltip` y `zoom` bastan. Para ajustarlos, sus componentes:
 <KoreChartStream every="5s" :load="() => visitAsync((cb) => router.reload({ only: ['lecturas'], ...cb }))" />
 ```
 
-`load` trae los datos como quieras. Si devuelve una promesa, no se vuelve a pedir hasta que acabe. Se para con la pestaña oculta, con el gráfico ampliado y mientras alguien señala un dato. Fija `min` y `max` del eje para que no cambie de escala con cada lectura.
+`load` trae los datos como quieras. Si devuelve una promesa, no se vuelve a pedir hasta que acabe. Se para con la pestaña oculta, con el gráfico ampliado y mientras alguien señala un dato. Dos gráficos con la **misma función** en `load` piden una sola vez, y señalar uno para los dos: decláralas en el `<script>`, porque dos funciones iguales escritas en la plantilla son distintas. Fija `min` y `max` del eje para que no cambie de escala con cada lectura.
 
 Barras y puntos se deslizan a su sitio. Si hay una línea o un área no se anima nada, porque el trazo no puede y se despegarían de él.
 

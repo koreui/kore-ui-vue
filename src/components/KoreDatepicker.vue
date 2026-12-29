@@ -455,12 +455,12 @@ const CHIP = 'px-2.5 py-1 pointer-coarse:py-2 text-xs rounded-kore-sm border bor
     >
         <template #panel>
             <div class="flex flex-col sm:flex-row">
-                <!-- En el móvil, una fila que se desplaza: al lado no cabe. -->
+                <!-- En el móvil, encima: al lado no caben. -->
                 <div
                     v-if="presetRows.length"
                     role="group"
                     :aria-label="messages.vue.presets"
-                    class="flex gap-1 overflow-x-auto max-w-[17.5rem] pb-2 mb-3 border-b border-kore-border sm:flex-col sm:max-w-none sm:min-w-[130px] sm:border-b-0 sm:border-r sm:pb-0 sm:mb-0 sm:pr-3 sm:mr-3"
+                    class="flex flex-wrap gap-1 max-w-[17.5rem] pb-2 mb-3 border-b border-kore-border sm:flex-col sm:flex-nowrap sm:max-w-none sm:min-w-[130px] sm:border-b-0 sm:border-r sm:pb-0 sm:mb-0 sm:pr-3 sm:mr-3"
                 >
                     <button
                         v-for="preset in presetRows"
@@ -496,6 +496,7 @@ const CHIP = 'px-2.5 py-1 pointer-coarse:py-2 text-xs rounded-kore-sm border bor
                         :show-week-numbers="showWeekNumbers"
                         :disabled
                         :readonly
+                        :fluid="inline"
                         @pick="pick"
                     >
                         <template v-if="$slots.day" #day="day"><slot name="day" v-bind="day" /></template>

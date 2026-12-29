@@ -37,8 +37,9 @@ const sides = computed(() => {
 </script>
 
 <template>
+    <!-- Un editor a pantalla completa tiene que tapar también las barras: el contenido deja de ser una capa aparte. -->
     <div
-        class="kore-shell-main flex min-h-dvh flex-col"
+        class="kore-shell-main flex min-h-dvh flex-col has-data-fullscreen:isolation-auto!"
         :class="[sides.left && LEFT[sides.left.breakpoint], sides.right && RIGHT[sides.right.breakpoint]]"
         :style="{ '--kore-left': sides.left?.width, '--kore-right': sides.right?.width }"
         :inert="sides.isCovered || undefined"

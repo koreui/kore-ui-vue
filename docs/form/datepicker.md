@@ -83,7 +83,7 @@ El `v-model` cambia al elegir el segundo día; mientras tanto el campo enseña `
 
 ## Escribir la fecha
 
-Con `manual-input` se acepta `2026-03-05` o el orden del idioma: en `es`, `5/3/2026`, `5-3-26` o `05032026`; en `en-US`, primero el mes. Una fecha que no existe o está fuera de los límites no cambia el valor, e Intro no envía el formulario hasta corregirla. Con el dedo, el calendario se abre desde el icono.
+Con `manual-input` se acepta `2026-03-05` o el orden del idioma: en `es`, `5/3/2026`, `5-3-26` o `05032026`; en `en-US`, primero el mes. Una fecha que no existe o está fuera de los límites no cambia el valor: se queda escrita, con el campo marcado y el motivo debajo, e Intro no envía el formulario hasta corregirla. Lo mismo en `KoreTimePicker`. Con el dedo, el calendario se abre desde el icono.
 
 ## Teclado
 
@@ -111,3 +111,5 @@ El título del calendario sube a los meses y, de ahí, a los años.
 - Con dos meses no se pintan los días de relleno: saldrían dos veces.
 - El `locale` es fijo y no el del navegador: el servidor no lo conoce y el SSR pintaría otro texto.
 - «Hoy» se marca al montar, porque depende de la zona del usuario.
+- Los días de otros meses van en gris pleno y no al 50 %, que no llega al contraste mínimo.
+- La fecha con hora se escribe como la da `Intl`: «15 de diciembre de 2026, 13:01», sin «a las».

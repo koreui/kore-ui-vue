@@ -119,7 +119,7 @@ const { isReceiving, onPointerdown, onKeydown } = useSortable({
             >
                 <GripVertical class="size-4" aria-hidden="true" />
             </button>
-            <slot :item :index><span class="text-sm">{{ labelOf(item, index) }}</span></slot>
+            <slot :item :index><span class="min-w-0 text-sm wrap-anywhere">{{ labelOf(item, index) }}</span></slot>
         </component>
         <slot v-if="items.length === 0 && !isReceiving" name="empty" />
     </component>

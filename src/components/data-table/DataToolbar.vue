@@ -70,6 +70,9 @@ async function onSearchLeave(event: FocusEvent): Promise<void> {
     if (text !== undefined && event.target instanceof HTMLInputElement && text !== table.query.value.search.trim()) searchKey.value++;
 }
 
+/** El botón pulsado desaparece: el foco pasa a la casilla que hace lo mismo. */
+const toPageBox = (): void => table.rescueFocus((el) => el.querySelector<HTMLElement>('thead input[type=checkbox]'));
+
 defineExpose({ focusSearch: () => (search.value ? (search.value.focus(), true) : false) });
 const COUNT = 'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-kore-primary px-1 text-xs font-medium text-kore-primary-fg';
 </script>
@@ -127,11 +130,13 @@ const COUNT = 'inline-flex h-5 min-w-5 items-center justify-center rounded-full 
                     </button>
                     <template v-else-if="filterLayout === 'drawer'">
                         <button type="button" class="kore-tool" aria-haspopup="dialog" :aria-expanded="isOpen" @click="isOpen = true"><Funnel class="size-4" aria-hidden="true" />{{ texts.filters }}<span v-if="active" :class="COUNT">{{ active }}</span></button>
-                        <KoreModal v-model:open="isOpen" type="drawer" position="right" size="sm" :title="texts.filters">
-                            <div class="space-y-5"><DataFilterFields><template v-for="(_, name) in $slots" #[name]="data"><slot :name v-bind="data" /></template></DataFilterFields></div>
+                        <KoreModal v-model:open="isOpen" type="drawer" position="right" size="sm" flush :title="texts.filters">
+                            <div class="space-y-5 border-t border-kore-border px-6 py-4"><DataFilterFields><template v-for="(_, name) in $slots" #[name]="data"><slot :name v-bind="data" /></template></DataFilterFields></div>
                             <template #footer="{ close }">
-                                <KoreButton variant="outline" color="secondary" :icon="FunnelX" :label="texts.clear_filters" @click="table.update({ filters: {} })" />
-                                <KoreButton :label="texts.apply" @click="close" />
+                                <div class="flex w-full gap-3 border-t border-kore-border px-6 py-4">
+                                    <KoreButton class="flex-1" variant="outline" color="secondary" :icon="FunnelX" :label="texts.clear_filters" @click="table.update({ filters: {} })" />
+                                    <KoreButton class="flex-1" :label="texts.apply" @click="close" />
+                                </div>
                             </template>
                         </KoreModal>
                     </template>
@@ -192,8 +197,8 @@ const COUNT = 'inline-flex h-5 min-w-5 items-center justify-center rounded-full 
                 {{ count(table.selection.count.value) }} {{ texts.selected }}
                 <span v-if="table.selection.hasOthers.value">{{ messages.vue.table_other_pages }}</span>
             </span>
-            <button v-if="table.selection.canSelectAll.value" type="button" class="rounded-kore-sm text-sm font-medium text-kore-primary-text hover:underline kore-focus" @click="table.selection.selectAll">{{ replaceText(messages.vue.table_select_matching, { total: count(table.selection.available.value ?? 0) }) }}</button>
-            <button type="button" class="rounded-kore-sm text-sm font-medium text-kore-primary-text hover:underline kore-focus" @click="table.selection.clear">{{ messages.vue.table_clear_selection }}</button>
+            <button v-if="table.selection.canSelectAll.value" type="button" class="rounded-kore-sm text-sm font-medium text-kore-primary-text hover:underline kore-focus" @click="table.selection.selectAll(), toPageBox()">{{ replaceText(messages.vue.table_select_matching, { total: count(table.selection.available.value ?? 0) }) }}</button>
+            <button type="button" class="rounded-kore-sm text-sm font-medium text-kore-primary-text hover:underline kore-focus" @click="table.selection.clear(), toPageBox()">{{ messages.vue.table_clear_selection }}</button>
             <slot name="bulk" :selection="table.selection.selection()" :clear="table.selection.clear" />
             <KoreDropdown v-if="bulk.length" :width="240" :aria-label="texts.actions">
                 <template #trigger><button type="button" class="kore-tool"><KoreSpinner v-if="isAnyBulkBusy" class="size-4" /><Ellipsis v-else class="size-4" aria-hidden="true" />{{ texts.actions }}</button></template>

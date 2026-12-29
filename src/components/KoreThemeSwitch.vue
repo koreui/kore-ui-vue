@@ -73,7 +73,7 @@ const choose = (mode: KoreThemeMode): void => theme.setMode(mode);
     >
         <span class="pointer-events-none relative inline-block rounded-full bg-white shadow-kore-sm kore-transition-base" :class="[THUMB[size], theme.isDark ? THUMB_ON[size] : 'translate-x-0']">
             <Sun class="absolute inset-0 m-auto text-kore-warning kore-transition-base" :class="[THUMB_ICON[size], theme.isDark ? 'opacity-0' : 'opacity-100']" aria-hidden="true" />
-            <Moon class="absolute inset-0 m-auto text-black/60 kore-transition-base" :class="[THUMB_ICON[size], theme.isDark ? 'opacity-100' : 'opacity-0']" aria-hidden="true" />
+            <Moon class="absolute inset-0 m-auto text-[oklch(0.446_0.043_257)] kore-transition-base" :class="[THUMB_ICON[size], theme.isDark ? 'opacity-100' : 'opacity-0']" aria-hidden="true" />
         </span>
     </button>
 

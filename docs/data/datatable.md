@@ -92,7 +92,7 @@ Lo que llega lo puede escribir cualquiera: compara el campo de `sort` con una li
 | `format`, `empty` | Qué se escribe, y qué si no hay valor |
 | `description`, `descriptionPosition` | Una segunda línea, debajo o encima |
 | `href`, `newTab`, `copyable` | |
-| `pinned` | `left` o `right`: no se mueve al desplazarse |
+| `pinned` | `left` o `right`: no se mueve al desplazarse. En estrecho se sueltan las que taparían a las demás |
 | `hidden`, `deselected`, `hideable` | No existe; empieza oculta; no se puede ocultar |
 | `collapse` | Pasa al desplegable en estrecho |
 | `editable` | [Edición](#editar-una-celda) |
@@ -124,7 +124,7 @@ Los filtros guardados son `presets`: `{ key, label, icon, filters, sorts, search
 
 ## Selección y acciones
 
-`selectable` pone las casillas; si hay `bulkActions`, ya vienen. Una función dice qué filas se pueden elegir. Mayús+clic elige un tramo. Lo elegido se conserva al cambiar de página, y se suelta al buscar o filtrar.
+`selectable` pone las casillas; si hay `bulkActions`, ya vienen. Una función dice qué filas se pueden elegir. Mayús+clic elige un tramo. Lo elegido se conserva al cambiar de página, y se suelta al buscar o filtrar. Desmarcar una fila después de «Seleccionar las 1000» deja elegidas solo las demás de la página: así una acción nunca alcanza a la que se ha quitado.
 
 ```ts
 const bulkActions: KoreBulkAction<Cliente>[] = [
@@ -186,7 +186,7 @@ const exportar = (formato: string, { query, columns, selection }: KoreTableExpor
 | `perPageOptions`, `paginatorVariant` | `datatable` | `default`, `simple`, `compact` o `minimal` |
 | `filtersOpen` | `false` | Con `slide-down`, empieza abierto |
 | `columnSelect`, `columnMenu` | `true` | Elegir columnas, y el menú de cada cabecera |
-| `savedViews` | `false` | El usuario guarda sus vistas con nombre |
+| `savedViews` | `false` | El usuario guarda sus vistas con nombre. Repetir un nombre sustituye la vista |
 | `stateKey` | — | Recuerda columnas y vistas en el navegador |
 | `density`, `layout`, `maxHeight` | `datatable` | `maxHeight` deja la cabecera fija |
 | `striped`, `hoverable`, `bordered`, `shadow` | | [Aspecto](../ui/look.md) |

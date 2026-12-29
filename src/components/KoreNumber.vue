@@ -2,7 +2,7 @@
 import { Minus, Plus } from '@lucide/vue';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import { useDomValue } from '../composables/dom-value';
-import { CONTROL_SIZE, useField, type KoreFieldProps } from '../composables/field';
+import { CONTROL_SIZE, READONLY, useField, type KoreFieldProps } from '../composables/field';
 import { useHold } from '../composables/hold';
 import { useSelectOnFocus } from '../composables/select-on-focus';
 import { useKoreConfig } from '../config';
@@ -154,8 +154,8 @@ function onBlur(): void {
 function onBeforeInput(event: Event): void {
     const { data, inputType, isComposing } = event as InputEvent;
     if (isComposing || inputType !== 'insertText' || data?.length !== 1) return;
-    const allowed = precision.value > 0 ? /^[\d.,\s-]+$/ : /^[\d\s-]+$/;
-    if (!allowed.test(latinDigits(data)) || (data.includes('-') && (props.min ?? -1) >= 0)) event.preventDefault();
+    // También la coma sin decimales: al salir se ve el redondeo. Descartarla haría 95 de un 9,5.
+    if (!/^[\d.,\s-]+$/.test(latinDigits(data)) || (data.includes('-') && (props.min ?? -1) >= 0)) event.preventDefault();
 }
 
 // ── Sumar y restar ──────────────────────────────────────────────────────────
@@ -243,7 +243,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
     <KoreField :label :hint :error-message :field-id :required :data-kore-motion="motion">
         <!-- El borde y el halo son del GRUPO: en el campo, el botón «+» los taparía por un lado. -->
         <div
-            :class="grouped && [controls && !block ? 'inline-flex max-w-full' : 'flex', 'items-stretch overflow-hidden kore-control', hasError && 'kore-invalid']"
+            :class="grouped && [controls && !block ? 'inline-flex max-w-full' : 'flex', 'items-stretch overflow-hidden kore-control', hasError && 'kore-invalid', readonly && READONLY]"
             :data-disabled="grouped && disabled ? '' : undefined"
         >
             <input v-dom-value type="hidden" :name :value="raw" :disabled :form="($attrs.form as string | undefined)" />
@@ -294,7 +294,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                     isCurrency ? 'text-right' : controls && 'text-center',
                     grouped
                         ? 'flex-1 border-0 rounded-none bg-transparent outline-none text-kore-fg placeholder:text-kore-muted-fg'
-                        : 'kore-control',
+                        : ['kore-control', readonly && READONLY],
                     CONTROL_SIZE[size],
                 ]"
                 @focus="onFocus"

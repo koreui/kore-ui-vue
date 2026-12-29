@@ -339,7 +339,7 @@ const ARROW =
                 </template>
             </div>
 
-            <div v-if="found.pages > 1 && (options.showIndicators || options.autoplay)" class="mt-4 flex items-center justify-center gap-1.5">
+            <div v-if="found.pages > 1 && (options.showIndicators || options.autoplay)" class="mt-4 flex flex-wrap items-center justify-center gap-1.5">
                 <button
                     v-if="options.autoplay"
                     type="button"

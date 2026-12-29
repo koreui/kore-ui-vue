@@ -95,14 +95,16 @@ const overview = computed(() =>
         : [],
 );
 
+const legendMarks = computed(() => (alone.value ? [] : props.spec.marks.filter((mark) => mark.show)));
+/** Apagadas no es lo mismo que sin datos: los ejes se quedan, y la página no se mueve. */
+const isAllOff = computed(() => props.data.length > 0 && legendMarks.value.length > 0 && legendMarks.value.every((mark) => hidden.value.has(mark.key)));
 const isEmpty = computed(() =>
     donut.value ? donut.value.figure.slices.length === 0
     : funnel.value ? funnel.value.stages.length === 0
     : gauge.value ? !gauge.value.figure
     : heatmap.value ? !heatmap.value.figure
-    : plot.value!.isEmpty,
+    : plot.value!.isEmpty && !isAllOff.value,
 );
-const legendMarks = computed(() => (alone.value ? [] : props.spec.marks.filter((mark) => mark.show)));
 const legendAt = computed(() => (props.spec.legend && legendMarks.value.length ? (props.spec.legend.position ?? 'top') : null));
 
 function toggle(key: string): void {

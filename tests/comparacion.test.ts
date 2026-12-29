@@ -103,11 +103,16 @@ describe('formularios', () => {
         expect([valor(w), document.activeElement === input.element]).toEqual([['uno', 'dos'], true]);
     });
 
-    it('en los meses, el calendario mide lo mismo que en los días', async () => {
-        const w = m(KoreDatepicker, { inline: true, modelValue: '2026-12-15' });
-        const panel = () => w.get('table').element.parentElement!.className;
-        expect(panel()).not.toContain('w-[252px] ');
-        await w.get('table').element.parentElement!.querySelector('button')!.click();
+    it('en los meses, el calendario mide lo mismo que en los días; empotrado, llena su caja', async () => {
+        const empotrado = m(KoreDatepicker, { inline: true });
+        expect(empotrado.get('table').element.parentElement!.className).toContain('flex-1');
+        empotrado.unmount();
+        const w = m(KoreDatepicker, { modelValue: '2026-12-15' });
+        await w.get('[role=combobox]').trigger('click');
+        await nextTick();
+        const panel = () => q('table').parentElement!.className;
+        expect(panel().split(' ')).not.toContain('w-[252px]');
+        q('table').parentElement!.querySelector('button')!.click();
         await nextTick();
         expect(panel().split(' ')).toContain('w-[252px]');
     });

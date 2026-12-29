@@ -78,6 +78,9 @@ export const CONTROL_SIZE: Record<KoreSize, string> = {
     lg: 'text-base py-2.5 px-3.5',
 };
 
+/** Uno de solo lectura no se confunde con uno que se puede escribir. */
+export const READONLY = 'bg-kore-muted/40!';
+
 export const CONTROL_ICON_SIZE: Record<KoreSize, string> = {
     sm: 'size-3.5',
     md: 'size-4',

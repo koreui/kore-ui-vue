@@ -93,7 +93,11 @@ export function textWidth(text: string): number {
             : /[-−+]/.test(char) ? 0.8
             // Un ideograma o una sílaba coreana ocupan dos letras.
             : /[ᄀ-ᅟ⺀-鿿가-힣＀-｠]/.test(char) ? 2
-            : /[mwMW@%]/.test(char) ? 1.7
+            : /[ijl]/.test(char) ? 0.5
+            : /[frt]/.test(char) ? 0.7
+            : /[mw]/.test(char) ? 1.55
+            : /[a-z]/.test(char) ? 1.1
+            : /[MW@%]/.test(char) ? 1.7
             : 1.3;
     }
     return Math.round(width * 100) / 100;

@@ -89,7 +89,8 @@ defineExpose({ free, focus: () => focusAt(shown.value.findIndex((option) => opti
 </script>
 
 <template>
-    <div class="flex min-w-0 flex-col overflow-hidden rounded-kore-lg border border-kore-border bg-kore-surface">
+    <!-- Con un mínimo: al vaciarse, los botones de en medio se irían de debajo del ratón. -->
+    <div class="flex min-h-64 min-w-0 flex-col overflow-hidden rounded-kore-lg border border-kore-border bg-kore-surface">
         <div class="flex items-center gap-2 border-b border-kore-border bg-kore-muted/40 px-3 py-2 text-xs text-kore-muted-fg">
             <input
                 type="checkbox"
@@ -122,7 +123,8 @@ defineExpose({ free, focus: () => focusAt(shown.value.findIndex((option) => opti
             :aria-describedby="describedBy"
             :aria-disabled="locked || undefined"
             :tabindex="shown.length ? undefined : -1"
-            class="max-h-64 flex-1 divide-y divide-kore-border overflow-y-auto outline-none"
+            class="max-h-64 divide-y divide-kore-border overflow-y-auto outline-none"
+            :class="{ 'flex-1': shown.length }"
             @keydown="onKeydown"
         >
             <li
@@ -140,7 +142,7 @@ defineExpose({ free, focus: () => focusAt(shown.value.findIndex((option) => opti
             >
                 <!-- Decorativa: el estado lo dice la fila, que es quien recibe el foco. -->
                 <input type="checkbox" tabindex="-1" aria-hidden="true" class="pointer-events-none size-4 kore-checkmark" :checked="isChecked(option)" :disabled="locked || option.disabled" />
-                <span class="min-w-0 flex-1"><slot name="item" :option /></span>
+                <span class="min-w-0 flex-1 wrap-anywhere"><slot name="item" :option /></span>
             </li>
         </ul>
         <p v-if="shown.length === 0" role="status" class="px-3 py-4 text-center text-xs text-kore-muted-fg">{{ query.trim() ? messages.form.no_options : messages.ui.transfer_empty }}</p>

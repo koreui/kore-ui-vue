@@ -175,8 +175,9 @@ describe('leyenda', () => {
         expect(tabla(w)[0]).toEqual(['Categoría', 'b']);
         expect(w.get('.kore-chart-line').attributes('style')).toContain('chart-2');
         await w.findAll('.kore-chart-legend button')[1]!.trigger('click');
-        expect(w.text()).toContain('No hay datos');
-        // La leyenda sigue ahí para volver.
+        // Datos hay: están apagados. Quedan los ejes, y la leyenda para volver.
+        expect(w.text()).not.toContain('No hay datos');
+        expect(w.find('.kore-chart-plot').exists()).toBe(true);
         await w.findAll('.kore-chart-legend button')[0]!.trigger('click');
         expect(tabla(w)[0]).toEqual(['Categoría', 'a']);
     });

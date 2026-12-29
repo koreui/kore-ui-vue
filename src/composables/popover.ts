@@ -1,8 +1,9 @@
 /** Un panel con contenido propio (un calendario, un reloj) que se abre desde un campo. */
-import { nextTick, onBeforeUnmount, ref, type Ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 import { useLayer } from './layers';
 import { startFloating, type FloatingHandle, type FloatingOptions } from '../utils/floating';
 import { continueTab, focusableWithin } from '../utils/focus-trap';
+import { watchPointerMode } from '../utils/pointer-mode';
 import { onPressOutside } from '../utils/press-outside';
 
 type ElementRef = { readonly value: HTMLElement | null };
@@ -121,6 +122,7 @@ export function usePopover(settings: {
         else continueTab(event, settings.trigger.value);
     }
 
+    onMounted(watchPointerMode);
     onBeforeUnmount(() => hide(false));
 
     return { open, mounted, show, hide, onTab, z: layer.z };

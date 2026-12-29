@@ -319,6 +319,7 @@ export const en: KoreMessages = {
         "filter_min": "minimum",
         "filter_max": "maximum",
         "table_rows": "Table",
-        "table_bad_number": "Enter a number"
+        "table_bad_number": "Enter a number",
+        "typed_invalid": "Not valid or not allowed"
     }
 };

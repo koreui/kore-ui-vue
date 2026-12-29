@@ -191,7 +191,7 @@ function propsOf(f: KoreRepeaterField, index: number): Record<string, unknown> {
         ...(isBox(f) ? {} : { placeholder: f.placeholder ?? (type === 'select' ? '—' : f.label) }),
         ...(f.component || type in COMPONENTS ? {} : { type }),
         ...(!f.component && type === 'select' ? { options: f.options } : {}),
-        ...(!f.component && type === 'number' ? { controls: false } : {}),
+        ...(!f.component && type === 'number' ? { controls: false, ...(f.props?.step === undefined && { precision: 6 }) } : {}),
         ...f.props,
     };
 }
