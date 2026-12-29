@@ -35,3 +35,7 @@ Se mueve igual que [KoreSortable](sortable.md). El tablero se desplaza a los lad
 ## Novedades frente a kore-ui
 
 `action` con vuelta atrás, `max`, `canMove`, columnas apagadas, slots y teclado.
+
+## Diferencias con el original
+
+- No hay `handler`, `group` ni `animation`: la tarjeta entera se arrastra, las columnas de un tablero solo se pasan tarjetas entre ellas y la animación es la de la librería.

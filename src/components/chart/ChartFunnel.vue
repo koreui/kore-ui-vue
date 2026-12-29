@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FunnelStage } from '../../charts/figures';
 
-defineProps<{ stages: readonly FunnelStage[]; percent: (value: number) => string; isHighlighted: boolean; isSelectable: boolean }>();
+defineProps<{ stages: readonly FunnelStage[]; percent: (value: number) => string; isHighlighted: boolean; isSelectable: boolean; name?: string }>();
 defineEmits<{ select: [row: number] }>();
 </script>
 
@@ -18,7 +18,7 @@ defineEmits<{ select: [row: number] }>();
                 @click="isSelectable && $emit('select', i)"
             />
         </div>
-        <ul class="kore-chart-funnel-labels" role="list">
+        <ul class="kore-chart-funnel-labels" role="list" :aria-label="name">
             <li v-for="(stage, i) in stages" :key="i" :data-stage="i" :style="{ '--kore-series': stage.color }">
                 <component :is="isSelectable ? 'button' : 'div'" :type="isSelectable ? 'button' : undefined" class="kore-chart-funnel-label w-full text-start" :class="isSelectable && 'kore-focus rounded-kore-sm'" @click="isSelectable && $emit('select', i)">
                     <span class="kore-chart-funnel-dot" aria-hidden="true" />

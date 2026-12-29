@@ -9,7 +9,7 @@
 |---|---|---|---|
 | `label` | `string` | — | O el slot |
 | `icon`, `image` | | — | Delante del texto |
-| `color`, `variant` | | `ui.chip.variant` | Los de [`KoreBadge`](badge.md) |
+| `color`, `variant` | | `muted`, `ui.chip.variant` | Los de [`KoreBadge`](badge.md) |
 | `size` | `sm \| md` | `md` | |
 | `removable` | `boolean` | `false` | Botón de quitar, y las teclas Supr y Retroceso |
 | `selectable` | `boolean` | `false` | Se marca al pulsar: `v-model:selected` |

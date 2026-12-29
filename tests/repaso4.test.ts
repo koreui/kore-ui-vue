@@ -13,6 +13,17 @@ import KoreTabItem from '../src/components/KoreTabItem.vue';
 import KoreTagInput from '../src/components/KoreTagInput.vue';
 import KoreTimePicker from '../src/components/KoreTimePicker.vue';
 import KoreUpload from '../src/components/KoreUpload.vue';
+import KoreCard from '../src/components/KoreCard.vue';
+import KoreChart from '../src/components/KoreChart.vue';
+import KoreCheckbox from '../src/components/KoreCheckbox.vue';
+import KoreDataTable from '../src/components/KoreDataTable.vue';
+import KoreInputOtp from '../src/components/KoreInputOtp.vue';
+import KoreNumber from '../src/components/KoreNumber.vue';
+import KoreOrderList from '../src/components/KoreOrderList.vue';
+import KoreTransfer from '../src/components/KoreTransfer.vue';
+import KoreTree from '../src/components/KoreTree.vue';
+import { createKoreUi, KoreChartAxisX, KoreChartLine } from '../src';
+import { errorText, firstText } from '../src/utils/error-text';
 
 let mounted: VueWrapper | null = null;
 const inForm = (content: () => unknown): HTMLFormElement => {
@@ -101,5 +112,140 @@ describe('`required` frena el envío también en los campos que no son un input'
         form.querySelector('[data-kore-required]')!.addEventListener('invalid', invalid);
         form.checkValidity();
         expect(invalid).toHaveReturnedWith(false);
+    });
+});
+
+describe('un slot que llega con `v-if` cuenta desde el principio', () => {
+    const live = (component: unknown, name: string, props: Record<string, unknown> = {}) => {
+        const on = ref(false);
+        mounted = mount(defineComponent({ render: () => h(component as never, props, on.value ? { [name]: () => 'SLOT' } : {}) }), { attachTo: document.body, global: { plugins: [createKoreUi()] } });
+        const fresh = () => mount(component as never, { props: props as never, slots: { [name]: () => 'SLOT' }, attachTo: document.body, global: { plugins: [createKoreUi()] } });
+        return { on, wrapper: mounted, fresh };
+    };
+    const clean = (html: string): string => html.replace(/v-\d+(-\d+)*/g, 'id').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').replace(/<([\w-]+)((?: [^<>]*)?)>/g, (_, tag, attrs) => `<${tag} ${[...attrs.matchAll(/[\w:-]+(?:="[^"]*")?/g)].map(String).sort().join(' ')}>`);
+
+    it.each([
+        ['KoreInput', KoreInput, 'suffix', { label: 'L' }],
+        ['KoreInput', KoreInput, 'end', { label: 'L' }],
+        ['KoreNumber', KoreNumber, 'prefix', { label: 'L', controls: false }],
+        ['KoreCard', KoreCard, 'image', { title: 'T' }],
+        ['KoreCard', KoreCard, 'header', { title: 'T', collapsible: true }],
+        ['KoreCheckbox', KoreCheckbox, 'description', { label: 'L' }],
+        ['KoreDataTable', KoreDataTable, 'detail', { columns: [{ key: 'a' }], rows: [{ id: 1, a: 1 }] }],
+    ])('%s: `%s` puesto después queda igual que puesto al montar', async (_, component, name, props) => {
+        const { on, wrapper, fresh } = live(component, name as string, props as never);
+        on.value = true;
+        await settle();
+        const other = fresh();
+        await settle();
+        expect(clean(wrapper.html())).toBe(clean(other.html()));
+        other.unmount();
+    });
+});
+
+describe('props que no hacían nada', () => {
+    const ITEMS = ['uno', 'dos'];
+
+    it('`size` en KoreOrderList y KoreTransfer, y `selected` en su slot', () => {
+        const classesOf = (component: unknown, size: string) => {
+            const wrapper = mount(component as never, { props: { items: ITEMS, label: 'L', size } as never });
+            const html = wrapper.html().replace(/v-\d+(-\d+)*/g, 'id');
+            wrapper.unmount();
+            return html;
+        };
+        for (const component of [KoreOrderList, KoreTransfer]) expect(classesOf(component, 'sm')).not.toBe(classesOf(component, 'lg'));
+
+        const seen: unknown[] = [];
+        mount(KoreTransfer as never, { props: { items: ITEMS, modelValue: ['dos'], label: 'L' } as never, slots: { item: (p: { selected: unknown }) => void seen.push(p.selected) } as never }).unmount();
+        expect(seen).toEqual([false, true]);
+    });
+
+    it('`format` del eje X, con categorías y con fechas', async () => {
+        for (const x of [['ene', 'feb'], ['2026-01-01', '2026-02-01']]) {
+            const wrapper = mount(KoreChart, {
+                props: { data: x.map((value, i) => ({ x: value, y: i + 1 })), x: 'x', ariaLabel: 'G' } as never,
+                slots: { default: () => [h(KoreChartLine, { y: 'y' }), h(KoreChartAxisX, { format: (value: unknown) => `F${String(value).slice(0, 3)}` })] },
+            });
+            await settle();
+            expect(wrapper.text()).toMatch(/F(ene|176)/);
+            wrapper.unmount();
+        }
+    });
+
+    it('`uppercase` de un código, ya montado', async () => {
+        const otp = mount(KoreInputOtp, { props: { modelValue: 'ab12', length: 4, label: 'L' } });
+        await otp.setProps({ uppercase: true });
+        expect(otp.text() + (otp.find('input').element as HTMLInputElement).value).toContain('AB12');
+        otp.unmount();
+    });
+});
+
+describe('lo que responde el servidor', () => {
+    it('una rama que no es una lista es un fallo, no una hoja', async () => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const failed = vi.fn();
+        const tree = mount(KoreTree as never, { props: { nodes: [{ key: 'a', label: 'A' }], loadChildren: async () => ({ message: 'Server Error' }), label: 'T', onLoadError: failed } as never });
+        await tree.find('[role="treeitem"] button, [role="treeitem"]').trigger('click');
+        (tree.vm as unknown as { expandAll: () => void }).expandAll();
+        await settle();
+        await settle();
+        expect(failed).toHaveBeenCalled();
+        tree.unmount();
+        log.mockRestore();
+    });
+
+    it('`errorText`: ni «Failed to fetch» ni «[object Object]»', () => {
+        expect(errorText(new TypeError('Failed to fetch'), 'No se pudo')).toBe('No se pudo');
+        expect(errorText(new Error('Ya existe'), 'No se pudo')).toBe('Ya existe');
+        expect(firstText({ bolsa: { nombre: ['Falta el nombre'] } })).toBe('Falta el nombre');
+    });
+
+    it('un toast de una promesa cortada se va sin decir que ha fallado', async () => {
+        const kore = createKoreUi();
+        const cut = Promise.reject(new DOMException('', 'AbortError'));
+        void kore.toast.promise(cut, { loading: 'Guardando', success: 'Hecho', error: 'No se guardó' }).catch(() => {});
+        await settle();
+        expect((kore.toast as unknown as { items: { type: string }[] }).items.some((t) => t.type === 'error')).toBe(false);
+    });
+});
+
+describe('KoreDataTable', () => {
+    it('marcar una fila no vuelve a pintar las demás', async () => {
+        const painted = vi.fn((p: { row: { id: number } }) => `f${p.row.id}`);
+        const wrapper = mount(KoreDataTable as never, {
+            props: { columns: [{ key: 'a' }], rows: Array.from({ length: 20 }, (_, i) => ({ id: i, a: i })), selectable: true, paginated: false } as never,
+            slots: { 'cell-a': painted } as never,
+            global: { plugins: [createKoreUi()] },
+            attachTo: document.body,
+        });
+        await settle();
+        painted.mockClear();
+        await wrapper.findAll('tbody input[type="checkbox"]')[3]!.trigger('click');
+        await settle();
+        expect((wrapper.findAll('tbody input[type="checkbox"]')[3]!.element as HTMLInputElement).checked).toBe(true);
+        expect(painted.mock.calls.length).toBeLessThanOrEqual(1);
+        wrapper.unmount();
+    });
+
+    it('dos celdas guardadas seguidas van de una en una', async () => {
+        const order: string[] = [];
+        const finish: (() => void)[] = [];
+        const wrapper = mount(KoreDataTable as never, {
+            props: {
+                columns: [{ key: 'si', type: 'boolean', editable: true }], rows: [{ id: 1, si: false }, { id: 2, si: false }],
+                saveCell: (row: { id: number }) => new Promise<void>((resolve) => { order.push(`sale ${row.id}`); finish.push(resolve); }),
+            } as never,
+            global: { plugins: [createKoreUi()] },
+        });
+        const switches = wrapper.findAll('[role="switch"]');
+        await switches[0]!.trigger('click');
+        await switches[1]!.trigger('click');
+        await settle();
+        expect(order).toEqual(['sale 1']);
+        finish[0]!();
+        await settle();
+        expect(order).toEqual(['sale 1', 'sale 2']);
+        finish[1]!();
+        wrapper.unmount();
     });
 });

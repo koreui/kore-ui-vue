@@ -4,6 +4,7 @@
  * formulario mientras el campo esté vacío; el aviso sale donde los demás errores.
  */
 import { nextTick, onMounted, shallowRef, watch, type ShallowRef } from 'vue';
+import { useKoreConfig } from '../config';
 
 export interface RequiredGuard {
     /** El aviso, o `''`. */
@@ -20,6 +21,7 @@ export function useRequired(settings: {
     shows: () => boolean;
     focus: () => void;
 }): RequiredGuard {
+    const { messages } = useKoreConfig();
     const missing = shallowRef('');
     const active = (): boolean => settings.required() && settings.empty();
     const forget = (): void => void (missing.value = '');
@@ -35,7 +37,7 @@ export function useRequired(settings: {
             const { form } = guard;
             if (settings.shows()) {
                 event.preventDefault();
-                missing.value = guard.validationMessage;
+                missing.value = messages.vue.required;
                 form?.addEventListener('reset', forget, { once: true });
             }
             // El navegador lleva el foco al primero que falle y no haya cancelado su aviso: si el primero es este, aquí.

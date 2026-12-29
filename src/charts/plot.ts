@@ -92,6 +92,8 @@ export interface PlotInput {
     window?: Window;
     format: ChartFormat;
     xFormat: ChartFormat;
+    /** El `format` del eje X si es una función: vale también para fechas y categorías. */
+    xText?: (value: any) => string;
     locale: string;
     timezone: string;
     settings: { ticks: number; xTicks: number; maxXLabels: number; barPadding: number };
@@ -162,6 +164,7 @@ export function readRows(input: Omit<PlotInput, 'window'>) {
     /** Tumbado no hay eje de fechas, pero siguen siendo fechas. */
     const isDated = input.isHorizontal === true && spec.axisX.scale !== 'band' && raw.every((value) => value === null || value === undefined || value === '' || looksLikeDate(value));
     const texts = kind !== 'band' ? [] : raw.map((value) => {
+        if (input.xText) return String(input.xText(value));
         const at = isDated || value instanceof Date ? toInstant(value, zone) : null;
         return at === null ? String(value ?? '') : rowLabel(at, input.locale, zone);
     });
@@ -176,7 +179,7 @@ export function buildPlot(input: PlotInput, rows: PlotRows = readRows(input)): P
     const hasBands = has('bar', 'waterfall');
     const padding = hasBands ? Math.max(0, Math.min(0.95, settings.barPadding)) : 0;
     const x =
-        kind === 'time' ? timeScale(xs!, read, { padding, hasBands, window, zone, grain, locale: input.locale })
+        kind === 'time' ? timeScale(xs!, read, { padding, hasBands, window, zone, grain, locale: input.locale, text: input.xText })
         : kind === 'linear' ? linearScale(xs!, read, { padding, hasBands, window, format: input.xFormat })
         : bandScale(texts, raw.map(keyOf), { padding, isPoint: !hasBands && !isHorizontal, window });
     const isSeen = (row: number): boolean => {
@@ -185,7 +188,7 @@ export function buildPlot(input: PlotInput, rows: PlotRows = readRows(input)): P
         return pos !== null && pos >= -reach && pos <= 100 + reach;
     };
     const label = (row: number): string =>
-        kind === 'time' ? (xs![row] == null ? '' : rowLabel(xs![row]!, input.locale, zone))
+        kind === 'time' ? (xs![row] == null ? '' : (input.xText?.(xs![row]!) ?? rowLabel(xs![row]!, input.locale, zone)))
         : kind === 'linear' ? input.xFormat.value(xs![row] ?? null, decimalsFor([xs![row] ?? null], 4))
         : (texts[row] ?? '');
 

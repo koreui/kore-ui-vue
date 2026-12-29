@@ -4,6 +4,7 @@ import { computed, useAttrs, useId, useTemplateRef } from 'vue';
 import { useKeptFocus } from '../composables/kept-focus';
 import { useLinkTag } from '../composables/link';
 import { LOOSE_BUTTONS, useLook } from '../composables/look';
+import { useLiveSlots } from '../composables/live-slots';
 import KoreLoading from './KoreLoading.vue';
 import KoreSkeletonCard from './KoreSkeletonCard.vue';
 
@@ -43,12 +44,13 @@ const bordered = useLook('card', 'bordered', () => props.bordered, true);
 const shadow = useLook('card', 'shadow', () => props.shadow, true);
 const padding = useLook('card', 'padding', () => props.padding, true);
 
-const hasImage = computed(() => Boolean(props.image || slots.image));
+const has = useLiveSlots(slots);
+const hasImage = computed(() => Boolean(props.image || has.image));
 /**
  * El enlace es el título, estirado sobre la tarjeta; sin él, uno vacío que la cubre. Un
  * `<a>` que lo envolviera todo no puede llevar botones dentro, y un lector lo leería entero.
  */
-const titleLink = computed(() => Boolean(props.href && props.title) && !slots.header);
+const titleLink = computed(() => Boolean(props.href && props.title) && !has.header);
 const coverLink = computed(() => Boolean(props.href) && !titleLink.value);
 
 const attrs = useAttrs();
@@ -63,7 +65,7 @@ useKeptFocus(root, () => props.loading);
 
 const LINK = 'outline-none focus-visible:after:ring-[length:var(--kore-ring-width)] focus-visible:after:ring-kore-ring focus-visible:after:ring-inset after:absolute after:inset-0 after:rounded-[calc(var(--kore-radius-lg)-1px)]';
 const headerId = useId();
-const folds = computed(() => props.collapsible && Boolean(props.title) && !slots.header);
+const folds = computed(() => props.collapsible && Boolean(props.title) && !has.header);
 const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
 </script>
 

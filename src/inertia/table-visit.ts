@@ -2,6 +2,7 @@
 import { router, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, reactive, shallowRef, watch } from 'vue';
 import type { KoreTableSort } from '../components/KoreTable.vue';
+import { useToast } from '../composables/toast';
 import { useKoreConfig } from '../config';
 import { clashingNames, readTableQuery, sameQuery, writeTableQuery, type TableUrlOptions } from '../utils/table-query';
 import type { KoreTableFilter, KoreTableQuery } from '../utils/table-types';
@@ -43,7 +44,8 @@ function wasVetoed(start: () => void): boolean {
  */
 export function useTableVisit(options: KoreTableVisitOptions = {}): KoreTableVisit {
     const page = usePage();
-    const { datatable } = useKoreConfig();
+    const { datatable, messages } = useKoreConfig();
+    const toast = useToast();
     const settings = { ...options, perPage: datatable.perPage };
     if (process.env.NODE_ENV !== 'production') {
         const clashes = clashingNames(options.filters ?? []);
@@ -59,6 +61,10 @@ export function useTableVisit(options: KoreTableVisitOptions = {}): KoreTableVis
     let isAlive = true;
     let isInterrupted = false;
     let isCorrecting = false;
+    /** Lo último que se pidió, hasta que otra navegación mande. */
+    let asked: KoreTableQuery | null = null;
+    /** Las visitas de fondo —guardar una celda, un sondeo— y lo pedido hasta que salieron. */
+    const behind = new Map<unknown, number>();
 
     /** La tabla enseña lo que hay, y no lo que se pidió. */
     function settle(): void {
@@ -74,9 +80,10 @@ export function useTableVisit(options: KoreTableVisitOptions = {}): KoreTableVis
         stops.push(
             router.on('start', ({ detail: { visit } }) => {
                 if (isMain(visit as Visit)) target = visit.method === 'get' ? (visit as Visit) : null;
+                else if (visit.async && !visit.prefetch) behind.set((visit as Visit).id, last);
             }),
             router.on('finish', ({ detail: { visit } }) => {
-                if (!isMain(visit as Visit)) return;
+                if (!isMain(visit as Visit)) return comeBack(visit as Visit);
                 target = null;
                 if ((visit as Visit).interrupted) return;
                 if (isInterrupted) loading.value = isInterrupted = false;
@@ -89,6 +96,14 @@ export function useTableVisit(options: KoreTableVisitOptions = {}): KoreTableVis
         stops.forEach((stop) => stop());
     });
 
+    /** Guardar una celda responde con la página en la que se empezó: si ya se está en otra, se vuelve a ella. */
+    function comeBack(visit: Visit): void {
+        const since = behind.get(visit.id);
+        behind.delete(visit.id);
+        if (since === undefined || since === last || !asked || loading.value) return;
+        if (!sameQuery(readTableQuery(page.url, settings), asked)) go(asked, true);
+    }
+
     function go(next: KoreTableQuery, replace: boolean): void {
         // Lo que se estaba escribiendo no puede cancelar un enlace que se acaba de pulsar.
         if (!isAlive || (target && target.url.pathname !== page.url.split(/[?#]/)[0])) return;
@@ -98,7 +113,7 @@ export function useTableVisit(options: KoreTableVisitOptions = {}): KoreTableVis
         const from = target ? target.url.pathname + target.url.search + target.url.hash : page.url;
         const only = options.only && !(target && !target.only.length) ? [...new Set([...options.only, ...(target?.only ?? [])])] : undefined;
         if (options.visit?.async) cancel?.();
-        query.value = next;
+        query.value = asked = next;
         const isVetoed = wasVetoed(() =>
             router.get(writeTableQuery(from, next, settings), {}, {
                 preserveState: true,
@@ -109,6 +124,8 @@ export function useTableVisit(options: KoreTableVisitOptions = {}): KoreTableVis
                 replace: replace && !(target && !target.replace),
                 onCancelToken: (token) => (cancel = token.cancel),
                 onStart: () => void (visit === last && (loading.value = true)),
+                // Vuelve a lo que había: hay que decir por qué.
+                onNetworkError: () => void toast.error(messages.vue.table_load_error, { key: 'kore-table-visit' }),
                 onFinish: (done) => {
                     if (visit !== last) return;
                     cancel = undefined;
@@ -122,6 +139,7 @@ export function useTableVisit(options: KoreTableVisitOptions = {}): KoreTableVis
         if (!isVetoed) return;
         if (visit === last) last--;
         query.value = before;
+        asked = null;
     }
 
     function update(patch: Partial<KoreTableQuery> | null | undefined): void {

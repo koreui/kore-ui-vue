@@ -80,6 +80,7 @@ export function createFocusTrap(root: HTMLElement): FocusTrap {
 
         // Una capa suelta encima (la lista de un select, un aviso) gestiona su
         // foco. El panel de otro trap no cuenta: ese está debajo.
+        if (!dentro && activo?.closest('dialog[open]')) return;
         const capa = dentro ? null : activo?.closest('[data-kore-layer]');
         if (capa && !activas.some((t) => capa.contains(t.root))) return;
 

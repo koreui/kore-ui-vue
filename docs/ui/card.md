@@ -18,6 +18,7 @@
 | `imagePosition` | `top \| left \| bottom` | `top` | |
 | `href`, `target` | `string` | — | Toda la tarjeta es el enlace. Los botones de `action` y `footer` siguen siendo suyos. `download`, `rel` o los atributos de `Link` van al enlace |
 | `collapsible` | `boolean` | `false` | Se pliega desde el título. Lo plegado no recibe el foco |
+| `animated` | `boolean` | `true` | |
 | `loading` | `boolean` | `false` | Un velo sobre lo que ya está |
 | `skeleton` | `boolean \| number` | `false` | La silueta de lo que aún no ha llegado |
 | `bordered`, `shadow`, `padding` | `boolean` | [aspecto](look.md) | |

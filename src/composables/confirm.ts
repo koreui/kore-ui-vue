@@ -1,5 +1,6 @@
 import { inject, nextTick, ref, shallowRef, type InjectionKey, type Ref, type ShallowRef } from 'vue';
 import type { KoreConfig, KoreIconSource } from '../config';
+import { errorText, isAbort } from '../utils/error-text';
 import { currentPath } from './navigation';
 
 export interface KoreConfirmOptions {
@@ -98,17 +99,20 @@ export function createConfirmStore(config: KoreConfig): ConfirmHost {
             busy.value = true;
             error.value = null;
             let fallo: string | null = null;
+            let isCut = false;
             try {
                 await peticion.options.onConfirm();
             } catch (e) {
-                fallo = (e instanceof Error ? e.message : typeof e === 'string' ? e : '') || config.messages.vue.action_error;
+                isCut = isAbort(e);
+                fallo = errorText(e, config.messages.vue.action_error);
             }
             // El anfitrión se ha desmontado entretanto: ya se respondió `false`.
             if (current.value !== peticion) return;
             busy.value = false;
             // Se ha cambiado de página mientras tanto: no queda dónde reintentar.
             if (fallo && isStale(peticion)) return answer(false);
-            error.value = fallo;
+            // Cortada por otra visita: sigue abierta, sin decir que ha fallado.
+            error.value = isCut ? null : fallo;
             if (fallo) return;
         }
         answer(true);

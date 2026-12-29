@@ -29,3 +29,7 @@ La silueta de lo que aún no ha llegado. Va bien con las props diferidas de Iner
 | `KoreSkeletonStepper` | `steps`, `variant`, `panel`, `lines` |
 | `KoreSkeletonTable` | `columns`, `rows`, `headerless`, `density`, `shadow` |
 | `KoreSkeletonChart` | `bars`, `height`, `axis`, `legend`, `bordered` |
+
+## Diferencias con el original
+
+- `KoreSkeletonTable` no tiene `responsive`, y `density="comfortable"` es `relaxed`, como en [KoreTable](table.md).

@@ -114,10 +114,11 @@ function continuousScale(kind: 'time' | 'linear', values: readonly (number | nul
     };
 }
 
-export function timeScale(values: readonly (number | null)[], read: (value: unknown) => number | null, options: Omit<ContinuousOptions, 'label'> & { locale: string; zone: string; grain: Grain | null }): XScale {
+export function timeScale(values: readonly (number | null)[], read: (value: unknown) => number | null, options: Omit<ContinuousOptions, 'label'> & { locale: string; zone: string; grain: Grain | null; text?: (value: number) => string }): XScale {
     return continuousScale('time', values, read, {
         ...options,
         label: (at) => at.map((value, i) => {
+            if (options.text) return tick(options.text(value), 0);
             const { label, context } = tickLabel(value, i === 0 ? null : at[i - 1]!, options.locale, options.zone);
             return tick(label, 0, context);
         }),

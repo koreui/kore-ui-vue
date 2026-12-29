@@ -17,3 +17,4 @@ El envoltorio de todos los campos: etiqueta, ayuda y error. Úsalo para dar el m
 | `labelable` | `boolean` | `false` si lo envuelto no es un control nativo: nómbralo con `aria-labelledby="<id>-label"` |
 
 El control debe apuntar a su ayuda o error con `aria-describedby`.
+Evento `labelClick`, al pulsar la etiqueta de algo que no es `labelable`: enfoca ahí tu control.

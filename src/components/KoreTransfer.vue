@@ -41,7 +41,7 @@ const attrs = useAttrs();
 const root = useTemplateRef('root');
 const source = useTemplateRef('source');
 const target = useTemplateRef('target');
-const { fieldId, errorMessage, describedBy, motion } = useField(props);
+const { fieldId, size, errorMessage, describedBy, motion } = useField(props);
 const locked = computed(() => Boolean(props.disabled || props.readonly));
 const canSearch = computed(() => props.searchable ?? ui.transfer.searchable);
 const names = computed(() => props.titles ?? [messages.vue.transfer_available, messages.vue.transfer_selected]);
@@ -108,7 +108,7 @@ defineExpose({ focus });
             class="grid items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
             :class="disabled && 'opacity-50'"
         >
-            <TransferList ref="source" v-model="checkedLeft" :title="names[0]!" :items="left" :searchable="canSearch" :disabled :locked @send="send($event, 'target')">
+            <TransferList ref="source" v-model="checkedLeft" :title="names[0]!" :items="left" :searchable="canSearch" :size :disabled :locked @send="send($event, 'target')">
                 <template #item="{ option }"><slot name="item" :item="option.raw as Item" :label="option.label" :selected="false">{{ option.label }}</slot></template>
             </TransferList>
             <div class="flex justify-center gap-2 sm:flex-col">
@@ -124,8 +124,8 @@ defineExpose({ focus });
                     <component :is="button.icon" class="size-4 max-sm:rotate-90 sm:rtl:rotate-180" aria-hidden="true" />
                 </button>
             </div>
-            <TransferList ref="target" v-model="checkedRight" :title="names[1]!" :items="right" :searchable="canSearch" :disabled :locked @send="send($event, 'source')">
-                <template #item="{ option }"><slot name="item" :item="option.raw as Item" :label="option.label" selected>{{ option.label }}</slot></template>
+            <TransferList ref="target" v-model="checkedRight" :title="names[1]!" :items="right" :searchable="canSearch" :size :disabled :locked @send="send($event, 'source')">
+                <template #item="{ option }"><slot name="item" :item="option.raw as Item" :label="option.label" :selected="true">{{ option.label }}</slot></template>
             </TransferList>
             <HiddenValues :name :values="(model ?? []).map(String)" list :disabled :form="(attrs.form as string | undefined)" />
         </div>

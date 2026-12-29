@@ -5,6 +5,7 @@ import { useLayer } from '../composables/layers';
 import { pushModal, removeModal } from '../composables/modal-inert';
 import { MODAL_SIZE, modalLayout, SLOW, type KoreModalCloseReason, type KoreModalProps } from '../composables/modal-layout';
 import { useSheet } from '../composables/modal-sheet';
+import { useLiveSlots } from '../composables/live-slots';
 import { useKoreConfig } from '../config';
 import { createFocusTrap, focusableWithin, type FocusTrap } from '../utils/focus-trap';
 import { lockScroll, unlockScroll } from '../utils/scroll-lock';
@@ -262,11 +263,12 @@ const sheet = useSheet(props, snap, () => void dismiss('swipe'));
 const sheetStyle = sheet.style;
 const sheetHandle = sheet.handle;
 
-const titleId = computed(() => (props.title && !slots.header ? `${id}-title` : undefined));
-const descriptionId = computed(() => (props.description && !slots.header ? `${id}-description` : undefined));
-const hasHeader = computed(() => Boolean(props.title || props.description || slots.header || props.closable));
+const has = useLiveSlots(slots);
+const titleId = computed(() => (props.title && !has.header ? `${id}-title` : undefined));
+const descriptionId = computed(() => (props.description && !has.header ? `${id}-description` : undefined));
+const hasHeader = computed(() => Boolean(props.title || props.description || has.header || props.closable));
 /** Sin relleno y sin título propio, el aspa va sobre el contenido. */
-const floating = computed(() => props.flush && (Boolean(slots.header) || !(props.title || props.description)));
+const floating = computed(() => props.flush && (Boolean(has.header) || !(props.title || props.description)));
 const layout = computed(() => modalLayout(props.type, props.position));
 const size = computed(() => {
     if (props.type === 'fullscreen') return 'full';

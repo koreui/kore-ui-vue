@@ -209,6 +209,8 @@ Con un `ref`: `query`, `update()`, `selection()`, `clearSelection()` y `exportAs
 
 `↑` y `↓` recorren las filas y `←` y `→`, sus celdas. `Espacio` elige la fila (con Mayús, un tramo), `Intro` abre o edita la celda marcada, `/` va al buscador y `Escape` deja de recorrer.
 
+De `datatable` en la configuración salen también `searchDebounce` (`300` ms sin escribir antes de buscar) y `filterLayout` (`popover`).
+
 ## Diferencias con kore-ui
 
 - Las consultas las hace tu servidor: aquí no hay clase PHP. Por eso las columnas y los filtros se escriben en TypeScript.

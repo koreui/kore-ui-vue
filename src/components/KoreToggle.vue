@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="M = boolean">
-import { computed, shallowRef, useTemplateRef, type PropType, type Ref } from 'vue';
+import { computed, getCurrentInstance, shallowRef, useTemplateRef, type PropType, type Ref } from 'vue';
 import { isOn, repaint, useChoice, type KoreChoiceProps } from '../composables/choice';
 import { useDomValue } from '../composables/dom-value';
 import { toFormValue, type KoreSelectValue } from '../composables/select-options';
@@ -77,6 +77,7 @@ function onClick(event: Event): void {
 
 /** Un reinicio mientras se espera a `beforeChange` manda sobre su respuesta. */
 let turn = 0;
+const instance = getCurrentInstance();
 
 async function onChange(event: Event): Promise<void> {
     const value = valueOf((event.target as HTMLInputElement).checked);
@@ -87,6 +88,8 @@ async function onChange(event: Event): Promise<void> {
         try {
             if ((await props.beforeChange(value as M)) === false || mine !== turn) return;
         } catch (error) {
+            // Sin nadie que lo recoja, que al menos se sepa por qué no ha cambiado.
+            if (!instance?.vnode.props?.onChangeError) console.error('[kore-ui] KoreToggle no ha cambiado:', error);
             emit('changeError', error);
             return;
         } finally {

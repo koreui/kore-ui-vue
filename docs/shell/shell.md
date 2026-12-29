@@ -119,3 +119,8 @@ El botón no sale en pantallas anchas si la barra es `rail` o no es `collapsible
 ## Novedades frente a kore-ui
 
 El menú como datos, `v-model:collapsed` y `v-model:opened`, `useSidebar()`, y `match` con expresiones regulares y funciones. `match` compara la dirección y no el nombre de la ruta, que aquí no existe. La barra no se vuelve a montar al navegar. `smart` va en la barra y no en cada entrada: para una sola, `:active="false"`.
+
+## Diferencias con el original
+
+- No hay `navigate`, `route` ni `routeParams`: `href` lleva la dirección, y navega el `link` de la configuración.
+- `badgeColor="danger"` es `destructive`.

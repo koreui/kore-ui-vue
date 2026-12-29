@@ -38,7 +38,8 @@ const model = typedModel as unknown as Ref<unknown[] | null | undefined>;
 const { messages } = useKoreConfig();
 const attrs = useAttrs();
 const root = useTemplateRef('root');
-const { fieldId, errorMessage, describedBy, motion } = useField(props);
+const { fieldId, size, errorMessage, describedBy, motion } = useField(props);
+const TEXT = { sm: 'text-xs', md: 'text-sm', lg: 'text-base' };
 const locked = computed(() => Boolean(props.disabled || props.readonly));
 
 const options = computed(() =>
@@ -115,7 +116,7 @@ const BUTTON =
                 @update:model-value="write"
             >
                 <template #default="{ item: option, index }">
-                    <span class="min-w-0 flex-1 text-sm wrap-anywhere text-kore-fg"><slot name="item" :item="option.raw as Item" :label="option.label" :index>{{ option.label }}</slot></span>
+                    <span class="min-w-0 flex-1 wrap-anywhere text-kore-fg" :class="TEXT[size]"><slot name="item" :item="option.raw as Item" :label="option.label" :index>{{ option.label }}</slot></span>
                     <div class="flex shrink-0 items-center gap-0.5">
                         <button type="button" :class="BUTTON" :aria-label="`${messages.ui.move_up}: ${option.label}`" :aria-disabled="locked || index === 0 || undefined" @click="shift(index, -1, $event)">
                             <ChevronUp class="size-4" aria-hidden="true" />

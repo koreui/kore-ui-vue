@@ -1,4 +1,6 @@
 /** Archivos: qué se admite, cómo se leen sus medidas y cómo se mandan solos a una dirección. */
+import { firstText } from './error-text';
+
 
 const IMAGE_EXTENSION = /\.(avif|bmp|gif|heic|heif|jpe?g|png|svg|tiff?|webp)$/i;
 
@@ -76,7 +78,7 @@ const cookie = (name: string): string | null => {
 /** De un 422 de Laravel, el primer error del archivo; si no, el mensaje. */
 function messageIn(body: unknown, field: string): string {
     const { errors, message } = (body ?? {}) as { errors?: Record<string, string | string[]>; message?: string };
-    return [errors?.[field] ?? Object.values(errors ?? {})[0] ?? message ?? ''].flat()[0] ?? '';
+    return firstText(errors?.[field]) || firstText(errors) || message || '';
 }
 
 /**
@@ -116,7 +118,11 @@ export function createUploader<T = unknown>(url: string, options: KoreUploaderOp
                     reject(new KoreUploadError('', request.status));
                     return;
                 }
-                if (request.status >= 200 && request.status < 300) resolve(answer as T);
+                if (request.status >= 200 && request.status < 300) {
+                    // Sin respuesta no hay valor que guardar en el formulario.
+                    if (answer === null) reject(new KoreUploadError('', request.status));
+                    else resolve(answer as T);
+                }
                 // Fuera de la validación, `message` es para quien programa: «CSRF token mismatch.», un error de SQL.
                 else reject(new KoreUploadError(request.status === 422 ? messageIn(answer, field) : '', request.status));
             });

@@ -11,6 +11,7 @@ import { useRequired } from '../composables/required';
 import { useSelectForm } from '../composables/select-form';
 import { useUploadQueue, type KoreUploadItem } from '../composables/upload-queue';
 import { useKoreConfig } from '../config';
+import { errorText, isAbort } from '../utils/error-text';
 import { equalPlain } from '../utils/plain';
 import { replaceText } from '../utils/text';
 import { acceptText, formatBytes, formatRemaining, matchesAccept, type KoreUploadContext } from '../utils/upload';
@@ -193,7 +194,7 @@ function follow(): void {
 
 function adoptFiles(): void {
     if (props.upload) return;
-    for (const value of values) if (isFile(value) && !items.some((item) => item.file === value)) items.push(queue.create(value, 'ready', props.preview));
+    for (const value of values) if (isFile(value) && !items.some((item) => item.file === value)) items.push(queue.create(value, 'ready', true));
 }
 
 watch(model, follow, { deep: 1 });
@@ -261,7 +262,7 @@ function add(list: Iterable<File>): void {
         }
         // El ya subido se queda hasta que lo sustituya este: puede fallar.
         if (!props.multiple) items.filter((item) => !props.upload || item.status !== 'complete').forEach(queue.drop);
-        const item = queue.create(file, props.upload ? 'pending' : 'ready', props.preview);
+        const item = queue.create(file, props.upload ? 'pending' : 'ready', true);
         items.push(item);
         accepted.push(item);
     }
@@ -355,8 +356,8 @@ async function dropExisting(file: KoreExistingFile): Promise<void> {
     try {
         await props.removeExisting?.(file);
         announcement.value = replaceText(messages.vue.upload_removed, { name: file.name });
-    } catch {
-        problems.push({ key: ++lastProblem, text: messages.vue.action_error });
+    } catch (error) {
+        if (!isAbort(error)) problems.push({ key: ++lastProblem, text: errorText(error, messages.vue.action_error) });
     } finally {
         removing.delete(file);
     }
@@ -564,7 +565,7 @@ const ICON_BUTTON = 'shrink-0 rounded-kore-sm text-kore-muted-fg kore-transition
                 </li>
 
                 <li v-for="item in items" :key="item.key" :data-status="item.status" :class="ROW">
-                    <img v-if="item.preview" :src="item.preview" class="size-10 shrink-0 rounded-kore-sm object-cover" alt="" />
+                    <img v-if="preview && item.preview" :src="item.preview" class="size-10 shrink-0 rounded-kore-sm object-cover" alt="" />
                     <span v-else class="flex size-10 shrink-0 items-center justify-center rounded-kore-sm bg-kore-muted">
                         <FileIcon class="size-5 text-kore-muted-fg" aria-hidden="true" />
                     </span>

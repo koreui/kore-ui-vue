@@ -25,7 +25,8 @@ Pinta los datos que le des. Ordenar, filtrar y paginar es cosa del servidor. Si 
 | `headers` | columnas | — | Abajo |
 | `rows` | lista | — | |
 | `paginator` | paginador | — | Da las filas y pinta su pie |
-| `linkProps` | objeto | — | Para los enlaces del pie |
+| `animated` | `boolean` | `true` | |
+| `linkProps` | objeto | — | Props para los enlaces del pie cuando son un componente, como `Link` de Inertia |
 | `rowKey` | propiedad o función | `id` | Qué identifica a cada fila |
 | `rowClass` | función | — | |
 | `caption` | `string` | — | El nombre de la tabla. `caption-hidden`, solo para lectores de pantalla |
@@ -64,8 +65,12 @@ En Rust, `.appends(&filtros)` conserva el orden al cambiar de página.
 <KorePagination v-model:page="pagina" :total="95" :per-page="10" />
 ```
 
-Con `paginator` son enlaces; con `total`, botones, y `page` baja sola si al filtrar quedan menos páginas. Otras props: `siblings` (páginas a cada lado, `2`), `info` (el recuento, también slot), `linkProps`, `as`, `label` y `disabled`.
+Con `paginator` son enlaces; con `total`, botones, y `page` baja sola si al filtrar quedan menos páginas. Otras props: `siblings` (páginas a cada lado, `2`), `info` (el recuento, también slot), `linkProps`, `variant` (`default`, `simple` o `compact`), `more` (hay más páginas aunque no se sepa el total), `as`, `label` y `disabled`.
 
 ## Novedades frente a kore-ui
 
 Slots por celda con tipos, `format`, ordenación con `v-model`, cabecera fija, `skeleton`, y la paginación como componente propio.
+
+## Diferencias con el original
+
+- No hay `responsive`: el desplazamiento a los lados está siempre puesto.

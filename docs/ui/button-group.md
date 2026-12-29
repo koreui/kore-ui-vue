@@ -8,3 +8,7 @@
 ```
 
 Une los botones en uno. Props: `label` (qué es el grupo, para lectores de pantalla), `orientation` (`horizontal` o `vertical`) y `animated`.
+
+## Diferencias con el original
+
+- `ariaLabel` es `label`.

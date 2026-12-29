@@ -141,6 +141,8 @@ async function load(node: T): Promise<void> {
     failed.delete(id);
     try {
         const children = await props.loadChildren!(node);
+        // `{ message: 'Server Error' }` haría de la rama una hoja sin decir nada.
+        if (children && !Array.isArray(children)) throw new TypeError('`loadChildren` tiene que devolver una lista.');
         if (requests.get(id) === request) loaded.set(id, children);
     } catch (error) {
         if (requests.get(id) !== request) return;

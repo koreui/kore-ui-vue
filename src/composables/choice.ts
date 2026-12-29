@@ -2,6 +2,7 @@
 import { computed, inject, nextTick, toRaw, useSlots, type ComputedRef, type InjectionKey } from 'vue';
 import type { KoreSize } from '../config';
 import { useField, type KoreFieldProps, type KoreFieldState } from './field';
+import { useLiveSlots } from './live-slots';
 import { keyOf, type KoreSelectValue } from './select-options';
 
 export type KoreChoiceVariant = 'plain' | 'card';
@@ -70,10 +71,10 @@ export interface ChoiceState extends KoreFieldState {
 }
 
 export function useChoice(props: KoreChoiceProps, groupKey?: InjectionKey<ChoiceGroup>): ChoiceState {
-    const slots = useSlots();
+    const has = useLiveSlots(useSlots());
     const group = groupKey ? inject(groupKey, null) : null;
     const field = useField(props, () =>
-        props.description || slots.description ? [`${field.fieldId.value}-description`] : [],
+        props.description || has.description ? [`${field.fieldId.value}-description`] : [],
     );
     const readonly = computed(() => Boolean(props.readonly || group?.readonly.value));
 

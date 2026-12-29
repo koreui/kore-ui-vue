@@ -12,7 +12,7 @@
 | `searchable` | `boolean` | `ui.transfer.searchable` (`true`) | Un buscador por lista |
 | `titles` | `[string, string]` | Disponibles, Seleccionados | |
 
-Además, las [props comunes](input.md) de los campos. Slot `item` (`item`, `label`, `selected`). Evento `transfer` con los valores movidos y `source` o `target`.
+Además, las [props comunes](input.md) de los campos. Slot `item` (`item`, `label`, `selected`). Evento `transfer` con los valores movidos y `source` o `target`. Desde una ref: `focus()`.
 
 - «Mover todo» mueve lo que se ve: con el buscador escrito, solo los resultados. Lo deshabilitado se queda donde está.
 - Doble clic mueve uno.

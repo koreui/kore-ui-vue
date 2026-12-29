@@ -18,6 +18,12 @@
 - `KoreSelect`: en una pantalla baja la lista se encoge en vez de salirse. Con `selectAll` y sin `maxChips`, enseña 20 elegidas y resume el resto.
 - Accesibilidad: el alto contraste de Windows distingue lo enfocado, lo marcado y lo elegido; los botones de `KoreNumber` y del zoom de los gráficos conservan el foco en el límite; nombres correctos en `KoreProgress`, `KoreTree`, `KoreDropdown` y las acciones de la tabla; los botones de solo un icono se pulsan en 24 px; flechas al revés en escritura de derecha a izquierda.
 - `required` impide enviar el formulario también en `KoreSelect`, `KoreDatepicker`, `KoreTimePicker`, `KoreColorPicker`, `KoreUpload`, `KoreEditor`, `KoreTagInput` y `KoreRating`. Antes solo ponía el asterisco; con `novalidate` en el `<form>` sigue sin comprobarse.
+- Servidor: una página de error de Inertia (500) ya no cuenta como guardado; dos celdas de `KoreDataTable` se guardan de una en una y en orden; guardar una celda y cambiar de página no devuelve a la anterior; si la red falla al paginar u ordenar, lo dice; los errores en una bolsa con nombre se leen; un guardado que corta otra visita no se anuncia como fallido (`visitAsync` falla con `AbortError`).
+- La ventana de error de Inertia se puede usar con un modal de Kore abierto, y cerrarla no cierra el modal ni pierde lo escrito.
+- `KoreDataTable`: marcar, editar y moverse con el teclado repinta solo la fila que cambia. Con 5000 filas, guardar una celda pasa de 15 s a poco más de 1.
+- Un slot puesto con `v-if` cuenta aunque llegue después de montar, en `KoreInput`, `KoreNumber`, `KoreCard`, `KoreModal`, `KoreConfirm`, `KoreDataTable` y las casillas.
+- Hacen efecto `size` en `KoreOrderList` y `KoreTransfer`, y, ya montados, `collapsed` en `KoreSidebarGroup`, `preview` en `KoreUpload` y `uppercase` en `KoreInputOtp`. `KoreChartAxisX` admite una función en `format` con fechas y categorías, y `label` da nombre a los donuts y embudos.
+- `KoreTree` trata como fallo una respuesta que no es una lista, y `createUploader` una vacía.
 - Colores: los sólidos y su estado con el ratón encima llegan a 4,5 de contraste, igual que en kore-ui. El verde y el azul informativo son más oscuros.
 - `KoreBreadcrumbs` y `KoreSpeedDial` no enlazan direcciones `javascript:`. `hidden` y `lg:hidden` ocultan `KoreNavbar` y `KoreSidebar`.
 - `KoreSidebarToggle` avisa si no existe la barra que tendría que abrir.

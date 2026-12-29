@@ -56,6 +56,8 @@ export function createLayerStack(): LayerStack {
     const onKeydown = (event: KeyboardEvent): void => {
         // Con la tecla mantenida, las repeticiones cerrarían la pila entera.
         if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat) return;
+        // El de los errores de Inertia va por encima de todo, y lo cierra el navegador.
+        if ([...document.querySelectorAll('dialog[open]')].some((dialog) => dialog.matches(':modal'))) return;
         layers[layers.length - 1]?.onEscape(event);
     };
 

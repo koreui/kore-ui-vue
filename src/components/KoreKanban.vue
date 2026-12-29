@@ -32,7 +32,7 @@ export interface KoreKanbanMove<T = KoreKanbanCard, C = string | number> {
 </script>
 
 <script setup lang="ts" generic="T extends object = KoreKanbanCard, C extends KoreKanbanColumn = KoreKanbanColumn">
-import { computed, nextTick, useId, useModel, useTemplateRef } from 'vue';
+import { computed, getCurrentInstance, nextTick, useId, useModel, useTemplateRef } from 'vue';
 import { useKoreConfig } from '../config';
 import { FILL } from '../utils/palette';
 import KoreBadge from './KoreBadge.vue';
@@ -126,6 +126,8 @@ function onMoved({ item, from, to, fromList, toList }: KoreSortMove<T>): void {
     else settled = null;
 }
 
+const instance = getCurrentInstance();
+
 async function save(move: Move): Promise<void> {
     const key = keyOf(move.card);
     latest.set(key, move);
@@ -141,6 +143,7 @@ async function save(move: Move): Promise<void> {
     } catch (error) {
         // Si se ha vuelto a mover, decide el último cambio.
         if (latest.get(key) === move) await giveBack(key, move);
+        if (!instance?.vnode.props?.onActionError) console.error('[kore-ui] KoreKanban no pudo guardar la tarjeta:', error);
         emit('actionError', error, move);
     } finally {
         if (latest.get(key) === move) latest.delete(key);

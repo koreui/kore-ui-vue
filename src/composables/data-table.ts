@@ -3,6 +3,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRea
 import type { KoreTableSort } from '../components/KoreTable.vue';
 import { useKoreConfig } from '../config';
 import { announce } from '../utils/announce';
+import { errorText, isAbort } from '../utils/error-text';
 import { readPaginator, type KorePaginator } from '../utils/paginator';
 import { equalPlain } from '../utils/plain';
 import { aggregateRows, filterRows, sortRows } from '../utils/table-local';
@@ -320,7 +321,6 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
     const running = shallowReactive(new Set<string>());
     let isAlive = true;
     onBeforeUnmount(() => (isAlive = false));
-    const errorText = (error: unknown): string => (error instanceof Error && error.message) || messages.vue.action_error;
 
     async function run(name: string, confirm: string | KoreConfirmOptions | undefined, action: () => unknown): Promise<boolean> {
         if (running.has(name)) return false;
@@ -332,7 +332,7 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
             else return await ask({ ...(typeof confirm === 'string' ? { title: confirm } : confirm), onConfirm: action });
             return true;
         } catch (error) {
-            if (isAlive) actionError.value = errorText(error);
+            if (isAlive && !isAbort(error)) actionError.value = errorText(error, messages.vue.action_error);
             return false;
         } finally {
             running.delete(name);
@@ -411,7 +411,17 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
     const pending = shallowReactive(new Map<string, unknown>());
 
     const editorOf = (column: KoreColumn): KoreEditable<any> | null => (column.editable ? (column.editable === true ? {} : column.editable) : null);
-    const isEditing = (item: DataRow, column: KoreColumn): boolean => editing.value?.cell === cellKey(item.id, column.key);
+    /** Por celda: si cada una mirara `editing`, abrir una pondría a la cola todas las de la tabla. */
+    const openCells = shallowReactive(new Set<string>());
+    watch(
+        () => editing.value?.cell,
+        (now, before) => {
+            if (before !== undefined) openCells.delete(before);
+            if (now !== undefined) openCells.add(now);
+        },
+        { flush: 'sync' },
+    );
+    const isEditing = (item: DataRow, column: KoreColumn): boolean => openCells.has(cellKey(item.id, column.key));
     const isSaving = (item: DataRow, column: KoreColumn): boolean => pending.has(cellKey(item.id, column.key));
     const cellErrorOf = (item: DataRow, column: KoreColumn): string | undefined => cellErrors.get(cellKey(item.id, column.key));
     /** La fila tal como se ve: con lo que se está guardando. */
@@ -457,6 +467,7 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
         editing.value = null;
     }
 
+    let saveQueue: Promise<void> | null = null;
     /** `true` si la celda se cierra. */
     async function saveCell(item: DataRow, column: KoreColumn, value: unknown): Promise<void> {
         const cell = cellKey(item.id, column.key);
@@ -471,11 +482,16 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
             return;
         }
         pending.set(cell, value);
+        // De una en una, como KoreKanban: dos respuestas al revés dejarían a la vista la más vieja.
+        const previous = saveQueue;
+        let finish = (): void => {};
+        saveQueue = new Promise((resolve) => (finish = resolve));
+        if (previous) await previous;
         try {
             await props.saveCell(item.row, column.key, value);
         } catch (error) {
             if (!isAlive) return;
-            const text = errorText(error);
+            const text = errorText(error, messages.vue.action_error);
             if (!rows.value.some(({ id }) => id === item.id)) return void (actionError.value = text);
             cellErrors.set(cell, text);
             if (column.type === 'boolean') {
@@ -484,6 +500,7 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
             // Vuelve con lo que se escribió, para corregirlo; si se está editando otra, no se la quita.
             else if (!editing.value) openEditor(item, column, value, true);
         } finally {
+            finish();
             pending.delete(cell);
         }
     }

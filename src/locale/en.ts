@@ -321,6 +321,8 @@ export const en: KoreMessages = {
         "filter_max": "maximum",
         "table_rows": "Table",
         "table_bad_number": "Enter a number",
-        "typed_invalid": "Not valid or not allowed"
+        "typed_invalid": "Not valid or not allowed",
+        "required": "Fill in this field",
+        "table_load_error": "The table could not be loaded. Check your connection."
     }
 };

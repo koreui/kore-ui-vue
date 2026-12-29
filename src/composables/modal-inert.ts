@@ -19,6 +19,8 @@ let observador: MutationObserver | null = null;
 function tapado(el: Element): boolean {
     const arriba = modales[modales.length - 1];
     if (!arriba || el === arriba) return false;
+    // Un <dialog> abierto con `showModal()`, como el de los errores de Inertia, va por encima de todo.
+    if (el instanceof HTMLDialogElement && el.open) return false;
     return !el.hasAttribute('data-kore-layer') || modales.includes(el as HTMLElement);
 }
 

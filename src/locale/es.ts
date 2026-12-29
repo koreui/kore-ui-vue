@@ -319,7 +319,9 @@ export const es = {
         "filter_max": "máximo",
         "table_rows": "Tabla",
         "table_bad_number": "Escribe un número",
-        "typed_invalid": "No es válido o no se admite"
+        "typed_invalid": "No es válido o no se admite",
+        "required": "Rellena este campo",
+        "table_load_error": "No se pudo cargar la tabla. Comprueba la conexión."
     }
 };
 

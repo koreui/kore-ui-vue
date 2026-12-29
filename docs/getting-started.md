@@ -65,7 +65,9 @@ useKoreFlash();
 
 ## Configuración
 
-Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
+Los ajustes de `config/kore-ui.php`, con los mismos valores de fábrica salvo `form.editor.debounce`, que aquí es `0`. Esta tabla lleva los más usados; los demás están en la página de cada componente y en el tipo `KoreUiOptions`.
+
+No están `form.show_errors` (usa `:show-error="false"`), `form.select.search_threshold` (usa `searchable`), `form.repeater.reorderable` y `ui.order-list.reorderable` (son props) ni `datatable.export.enabled` y `formats` (se exporta con `exporter` y `export-formats`). `chart.donut_highlight` y `chart.funnel_highlight` son un solo `chart.highlight`.
 
 | Clave | De fábrica | Qué hace |
 |---|---|---|
@@ -85,7 +87,7 @@ Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
 | `breadcrumbs` | `{ size: 'md', jsonLd: false, … }` | [Migas](ui/breadcrumbs.md) |
 | `ui.look` | `{ bordered, shadow, padding, compact }` | [Aspecto común](ui/look.md). `ui.<componente>` cambia uno solo |
 | `form.select` | `{ debounce: 300, minSearch: 2 }` | Búsqueda remota |
-| `form.number` | `{ currency: 'USD', locale: 'es', precision: null }` | Moneda y manera de escribir los números. `locale` sigue al idioma: con `en`, `'en'` |
+| `form.number` | `{ currency: 'USD', locale: 'es', precision: null }` | Moneda y manera de escribir los números. `precision` solo cuenta en un campo con `step` decimal. `locale` sigue al idioma: con `en`, `'en'` |
 | `form.datepicker` | `{ locale: 'es', startOfWeek: 1, timeFormat: '24' }` | Fecha y hora. `locale` sigue al de los números |
 | `form.maskable` | `{ slotChar: '_', autoClear: false, emitFormatted: false }` | Máscaras |
 | `form.colorPicker` | `{ columns: 8, allowCustom: true }` | |
@@ -94,7 +96,9 @@ Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
 | `form.upload` | `{ maxSize: null, autoUpload: true, parallel: 3, retryable: false, maxRetries: 3, retryDelay: 2000 }` | Archivos. `maxSize` en MB |
 | `form.password` | `{ toggleable: true, strength: false, minLength: 8 }` | Botón de ver y medidor |
 | `form.textarea` | `{ rows: 4 }` | |
-| `overlay` | `{ size: 'md', closeOnClickAway: true, closeOnEscape: true, backdropBlur: false }` | Modales |
+| `form.rating` | `{ stars: 5, clearable: true }` | [Estrellas](form/rating.md) |
+| `form.keyValue` | — | [Pares de clave y valor](form/key-value.md) |
+| `overlay` | `{ size: '2xl', closeOnClickAway: true, closeOnEscape: true, backdropBlur: false }` | Modales |
 | `toast` | `{ position: 'top-right', timeout: 5, maxVisible: 5, … }` | Toasts |
 | `confirm` | `{ size: 'md', closeOnEscape: true, closeOnClickAway: false }` | Confirmaciones |
 
@@ -126,6 +130,10 @@ const borrar = () => visitAsync((callbacks) => router.delete(`/clientes/${id}`, 
 
 await confirmar({ title: '¿Borrar el cliente?', type: 'destructive', onConfirm: borrar });
 ```
+
+Falla con el primer error de validación, y con todos en `error.errors`. Si otra visita la corta, falla con un `AbortError`: puede haberse guardado, así que los avisos, las confirmaciones y la tabla no dicen que ha fallado. `{ async: true }` evita el corte.
+
+Con `usePoll` o cualquier recarga de fondo, la respuesta que salió antes de un cambio puede llegar después y pintar lo de antes hasta la siguiente. Es cosa de Inertia: para el sondeo mientras se guarda algo.
 
 Si el servidor devuelve errores de validación, falla con el primero, y el diálogo lo muestra; todos van en `error.errors`, por campo. También falla, sin mensaje, si la visita se cancela o un `before` la impide. La visita tiene que empezar dentro de la función.
 

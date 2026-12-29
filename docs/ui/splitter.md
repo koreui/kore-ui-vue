@@ -17,7 +17,7 @@
 
 `resized` llega al soltar, o al mover la barra con el teclado; `v-model:sizes`, todo el rato.
 
-**KoreSplitterPanel:** `size`, `minSize`, `maxSize` (en tanto por ciento) y `collapsible`. Los que no llevan `size` se reparten lo que quede. Tienen que ir directamente en el slot. Un `KoreSplitter` dentro de un panel ocupa todo su alto.
+**KoreSplitterPanel:** `size`, `minSize`, `maxSize` (en tanto por ciento), `collapsible` e `id`. Los que no llevan `size` se reparten lo que quede. Tienen que ir directamente en el slot. Un `KoreSplitter` dentro de un panel ocupa todo su alto.
 
 **Teclado**, con el foco en la barra: flechas (Mayús, a pasos de 10), Inicio, Fin, e Intro para cerrar o abrir el panel `collapsible`. Doble clic vuelve al reparto con el que empezó, el de `size` o el del `v-model`.
 

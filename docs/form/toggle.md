@@ -19,7 +19,7 @@
 | `beforeChange` | `(valor) => unknown` | — | Se espera antes de cambiar |
 | `size`, `name`, `id`, `error`, `showError`, `disabled`, `readonly`, `required`, `animated` | | | Como en [input](input.md) |
 
-Evento: `changeError`, con el error de `beforeChange`.
+Evento: `changeError`, con el error de `beforeChange`. Si nadie lo escucha, el error sale en la consola. Desde una ref: `focus()`.
 
 ## Guardar al momento
 
@@ -27,12 +27,12 @@ Evento: `changeError`, con el error de `beforeChange`.
 <KoreToggle
     v-model="activo"
     label="Publicado"
-    :before-change="(valor) => visitAsync((callbacks) => router.patch(`/articulos/${id}`, { activo: valor }, callbacks))"
+    :before-change="(valor) => visitAsync((callbacks) => router.patch(`/articulos/${id}`, { activo: valor }, { async: true, preserveScroll: true, ...callbacks }))"
     @change-error="toast.error('No se pudo guardar')"
 />
 ```
 
-El interruptor no cambia hasta que la función termina. Si devuelve `false` o falla, se queda como estaba. Mientras espera conserva el foco.
+`async` evita que otra visita la corte a mitad: el servidor podría haberlo guardado y el interruptor no enterarse. El interruptor no cambia hasta que la función termina. Si devuelve `false` o falla, se queda como estaba. Mientras espera conserva el foco.
 
 ## Accesibilidad
 

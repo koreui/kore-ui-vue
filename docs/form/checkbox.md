@@ -36,6 +36,8 @@ El `v-model` es una lista con los valores marcados.
 | `max` | `number` | — | Al llegar, las demás se deshabilitan |
 | `label`, `hint`, `name`, `error`, `size`, `disabled`, `readonly`, `required`… | | | Como en [input](input.md) |
 
+Los dos tienen `focus()` por `ref`.
+
 `class` va al contenedor de las opciones: `class="sm:grid-cols-3"` las pone en tres columnas. Slots: `option` (`{ option, label, checked }`) y `description`; o el de por defecto, con `<KoreCheckbox :value>` escritas a mano, que heredan nombre, tamaño y estado del grupo.
 
 El error de `canales` y el de `canales.1` salen en el grupo.

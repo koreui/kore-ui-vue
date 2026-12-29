@@ -36,7 +36,7 @@ Sin `name` se genera uno, porque sin él las flechas no pasan de una opción a o
 
 ## KoreRadio
 
-`value` (obligatorio), `label`, `description`, `labelPosition`, `size`, `disabled`, `readonly`, `name` y `error`. Suelto lleva su propio `v-model`; dentro de un grupo, lo pone el grupo.
+`value` (obligatorio), `label`, `description`, `labelPosition`, `size`, `disabled`, `readonly`, `name`, `error`, `showError` y `animated`. Suelto lleva su propio `v-model`; dentro de un grupo, lo pone el grupo.
 
 ## Novedades frente a kore-ui
 

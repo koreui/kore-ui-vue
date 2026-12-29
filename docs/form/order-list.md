@@ -12,3 +12,4 @@ El `v-model` es la lista de valores en orden. Lo que esté en `items` y no en é
 | `reorderable` | `boolean` | `true` | Con `false` no se arrastra: quedan los botones |
 
 Además, las [props comunes](input.md) de los campos. Slot `item` (`item`, `label`, `index`). Para ordenar objetos completos fuera de un formulario, usa [KoreSortable](../ui/sortable.md).
+`size` cambia el de la letra. Desde una ref: `focus()`.

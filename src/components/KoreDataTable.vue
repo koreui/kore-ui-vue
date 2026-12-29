@@ -3,7 +3,7 @@
   hace todo en el navegador; con un paginador de Laravel, pide cada cambio al servidor.
 -->
 <script setup lang="ts" generic="T">
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, X } from '@lucide/vue';
+import { ArrowDown, ArrowUp, ArrowUpDown, X } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, toRef, useTemplateRef, watch, watchEffect } from 'vue';
 import { createDataTable, KORE_DATA_TABLE, type DataRow, type DataTableProps, type KoreTableExport } from '../composables/data-table';
 import { useKeptFocus } from '../composables/kept-focus';
@@ -11,6 +11,7 @@ import { useLook } from '../composables/look';
 import { EXPAND, SELECT, type TableColumn } from '../composables/table-columns';
 import { useSteadyFocus } from '../composables/steady-focus';
 import { useTableKeyboard } from '../composables/table-keyboard';
+import { useLiveSlots } from '../composables/live-slots';
 import type { KoreIconSource } from '../config';
 import { quietFocus } from '../utils/quiet-focus';
 import type { KorePaginator } from '../utils/paginator';
@@ -21,8 +22,10 @@ import DataCards from './data-table/DataCards.vue';
 import DataCell from './data-table/DataCell.vue';
 import DataDescribed from './data-table/DataDescribed.vue';
 import DataHeaderMenu from './data-table/DataHeaderMenu.vue';
+import DataRowView from './data-table/DataRowView.vue';
 import DataPills from './data-table/DataPills.vue';
 import DataToolbar from './data-table/DataToolbar.vue';
+import type { RowLook } from './data-table/row-look';
 import KoreEmptyState from './KoreEmptyState.vue';
 import KoreLoading from './KoreLoading.vue';
 import KorePagination, { type KorePaginationVariant } from './KorePagination.vue';
@@ -170,7 +173,8 @@ const collapsed = computed<TableColumn[]>(() => {
     return list.some((c) => c.collapse) ? (list.filter((c) => c.collapse) as TableColumn[]) : list.slice(2);
 });
 const shown = computed(() => columns.visible.value.filter((c) => !collapsed.value.includes(c)));
-const canExpand = computed(() => Boolean(slots.detail) || collapsed.value.length > 0);
+const has = useLiveSlots(slots);
+const canExpand = computed(() => Boolean(has.detail) || collapsed.value.length > 0);
 watchEffect(() => {
     table.hasDetail.value = canExpand.value && !isCards.value;
     table.folded.value = collapsed.value;
@@ -258,20 +262,38 @@ const tableStyle = computed(() => {
 });
 
 const isSelected = (item: DataRow): boolean => table.canSelect.value && item.canSelect && selection.isSelected(item.id);
-/** El fondo va en una variable: una celda fija tiene que ser opaca y del mismo color que su fila. */
-const rowTone = (item: DataRow, index: number): string => {
-    if (keyboard.row.value === index) return '[--kore-row:color-mix(in_oklab,var(--kore-primary)_6%,var(--kore-surface))] ring-2 ring-kore-primary/50 ring-inset';
-    // Cada clase, entera y suelta: pegada a un `${`, Tailwind no la ve y la fila se queda sin fondo.
-    if (isSelected(item)) return ['[--kore-row:color-mix(in_oklab,var(--kore-primary)_8%,var(--kore-surface))]', props.hoverable && 'hover:[--kore-row:color-mix(in_oklab,var(--kore-primary)_12%,var(--kore-surface))]'].filter(Boolean).join(' ');
-    const base = props.striped && index % 2 === 1 ? '[--kore-row:color-mix(in_oklab,var(--kore-muted)_40%,var(--kore-surface))]' : '[--kore-row:var(--kore-surface)]';
-    return `${base}${props.hoverable ? ' hover:[--kore-row:color-mix(in_oklab,var(--kore-muted)_70%,var(--kore-surface))]' : ''}`;
+/** Lo que comparten todas las filas. Si no cambia, solo se repinta la fila que cambia. */
+const look: RowLook = {
+    get columns() {
+        return shown.value;
+    },
+    get collapsed() {
+        return collapsed.value;
+    },
+    get cell() {
+        return CELL[density.value];
+    },
+    get canExpand() {
+        return canExpand.value;
+    },
+    get span() {
+        return shown.value.length + utilities.value;
+    },
+    tone: props,
+    alignOf,
+    pinClass,
+    pinStyle,
 };
+/** Los slots no son reactivos: si el padre da otras funciones, las filas tienen que enterarse. */
+let given: Record<string, unknown> = {};
+function slotsOf(): Record<string, any> {
+    const now = Object.fromEntries(Object.entries(slots).filter(([name]) => name === 'detail' || name.startsWith('cell-')));
+    const names = Object.keys(now);
+    if (names.length !== Object.keys(given).length || names.some((name) => now[name] !== given[name])) given = now;
+    return given;
+}
 const isExpanded = (item: DataRow): boolean => canExpand.value && table.expanded.has(String(item.id));
 const ariaSort = (column: TableColumn) => (column.sortable ? ({ asc: 'ascending', desc: 'descending', none: 'none' } as const)[table.directionOf(column) ?? 'none'] : undefined);
-const titleOf = (item: DataRow, column: TableColumn): string | undefined => {
-    const value: unknown = column.maxWidth ? valueAt(item.row, column.key) : undefined;
-    return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
-};
 
 function aggregateText(column: TableColumn): string {
     const value = table.aggregates.value?.[column.key];
@@ -416,45 +438,18 @@ defineExpose({
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-kore-border">
-                        <template v-for="(item, index) in table.rows.value" :key="item.key">
-                            <tr data-row class="bg-(--kore-row)" :class="[rowTone(item, index), rowClass?.(item.row, index)]" :aria-selected="table.canSelect.value ? isSelected(item) : undefined">
-                                <td v-if="canExpand" class="w-10 text-center" :class="[CELL[density], pinClass(EXPAND)]" :style="pinStyle(EXPAND)">
-                                    <button type="button" :aria-expanded="isExpanded(item)" :aria-label="texts.expand_row" class="inline-flex rounded-kore-sm p-0.5 text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus pointer-coarse:p-2" @click="table.toggleExpanded(item.id)">
-                                        <component :is="isExpanded(item) ? ChevronDown : ChevronRight" class="size-4 rtl:-scale-x-100" aria-hidden="true" />
-                                    </button>
-                                </td>
-                                <td v-if="table.canSelect.value" class="w-10 text-center" :class="[CELL[density], pinClass(SELECT)]" :style="pinStyle(SELECT)">
-                                    <input type="checkbox" class="size-4 align-middle kore-checkmark pointer-coarse:size-5" :aria-label="table.selectName(item)" :checked="isSelected(item)" :disabled="!item.canSelect" @click="onSelect(item, $event)" />
-                                </td>
-                                <td
-                                    v-for="(column, at) in shown"
-                                    :key="column.key"
-                                    data-cell
-                                    class="text-kore-fg"
-                                    :class="[
-                                        CELL[density], alignOf(column), pinClass(column.key), column.class,
-                                        column.maxWidth ? 'truncate' : column.wrap === false && 'whitespace-nowrap',
-                                        column.type === 'number' && 'tabular-nums',
-                                        keyboard.row.value === index && keyboard.cell.value === at && 'ring-2 ring-kore-primary ring-inset',
-                                    ]"
-                                    :style="{ ...pinStyle(column.key), maxWidth: px(column.maxWidth) }"
-                                    :title="titleOf(item, column)"
-                                >
-                                    <DataDescribed :column :row="item.row"><slot :name="(`cell-${column.key}` as 'cell-.')" :row="item.row" :value="valueAt(item.row, column.key)" :index><DataCell :item :column /></slot></DataDescribed>
-                                </td>
-                            </tr>
-                            <tr v-if="isExpanded(item)" class="bg-kore-muted/20">
-                                <td :colspan="shown.length + utilities" :class="CELL[density]">
-                                    <dl v-if="collapsed.length" class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                                        <div v-for="column in collapsed" :key="column.key" class="max-w-full basis-[calc(50%-0.5rem)]">
-                                            <dt class="text-xs text-kore-muted-fg">{{ column.label }}</dt>
-                                            <dd data-cell class="mt-0.5 break-words text-kore-fg"><DataDescribed :column :row="item.row"><slot :name="(`cell-${column.key}` as 'cell-.')" :row="item.row" :value="valueAt(item.row, column.key)" :index><DataCell :item :column /></slot></DataDescribed></dd>
-                                        </div>
-                                    </dl>
-                                    <slot name="detail" :row="item.row" :index />
-                                </td>
-                            </tr>
-                        </template>
+                        <DataRowView
+                            v-for="(item, index) in table.rows.value"
+                            :key="item.key"
+                            :item
+                            :index
+                            :look
+                            :is-selected="isSelected(item)"
+                            :is-expanded="isExpanded(item)"
+                            :cell="keyboard.row.value === index ? keyboard.cell.value : null"
+                            :slots="slotsOf()"
+                            @select="onSelect"
+                        />
                     </tbody>
                     <tfoot v-if="table.aggregates.value && table.rows.value.length" class="border-t border-kore-border [--kore-row:color-mix(in_oklab,var(--kore-muted)_50%,var(--kore-surface))]">
                         <tr class="bg-(--kore-row)">

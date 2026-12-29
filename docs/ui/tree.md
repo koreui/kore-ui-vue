@@ -25,7 +25,11 @@ Slots `node` (`node`, `label`, `level`, `expanded`, `selected`) y `empty`. Pulsa
 
 ```vue
 <script setup lang="ts">
-const hijos = async (n: Carpeta): Promise<Carpeta[]> => (await fetch(`/carpetas/${n.key}`)).json();
+const hijos = async (n: Carpeta): Promise<Carpeta[]> => {
+    const respuesta = await fetch(`/carpetas/${n.key}`, { headers: { Accept: 'application/json' } });
+    if (!respuesta.ok) throw new Error(String(respuesta.status));
+    return respuesta.json();
+};
 </script>
 
 <template>
@@ -33,7 +37,7 @@ const hijos = async (n: Carpeta): Promise<Carpeta[]> => (await fetch(`/carpetas/
 </template>
 ```
 
-Se llama con los nodos que no traen `children`. Un nodo sin hijos es `children: []`. Si la petición falla, la rama lo dice y deja reintentar. En cascada, lo que aún no se ha pedido no se añade a la selección: solo está la clave de la rama. Y lo que ya estuviera elegido dentro se conserva.
+Se llama con los nodos que no traen `children`. Un nodo sin hijos es `children: []`. Si la petición falla, o lo que llega no es una lista, la rama lo dice y deja reintentar. En cascada, lo que aún no se ha pedido no se añade a la selección: solo está la clave de la rama. Y lo que ya estuviera elegido dentro se conserva.
 
 `reload(clave)` vuelve a pedir los hijos: ya, si la rama está abierta, o al abrirla.
 

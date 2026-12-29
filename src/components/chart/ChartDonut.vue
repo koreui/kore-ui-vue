@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DonutFigure } from '../../charts/figures';
 
-defineProps<{ figure: DonutFigure; total: string; percent: (value: number) => string; isHighlighted: boolean; hasLegend: boolean; isSelectable: boolean }>();
+defineProps<{ figure: DonutFigure; total: string; percent: (value: number) => string; isHighlighted: boolean; hasLegend: boolean; isSelectable: boolean; name?: string }>();
 const emit = defineEmits<{ select: [rows: number[]] }>();
 defineSlots<{ center?(props: { value: number; label: string }): unknown }>();
 
@@ -21,7 +21,7 @@ function onClick(event: MouseEvent, figure: DonutFigure): void {
             <div v-if="$slots.center" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"><slot name="center" :value="figure.total" :label="total" /></div>
         </div>
         <!-- Sin leyenda a la vista, sigue estando para quien no ve el dibujo. -->
-        <ul class="kore-chart-legend kore-chart-legend-vertical" :class="!hasLegend && 'sr-only'" role="list">
+        <ul class="kore-chart-legend kore-chart-legend-vertical" :class="!hasLegend && 'sr-only'" role="list" :aria-label="name">
             <li v-for="(slice, i) in figure.slices" :key="i" :data-slice="i">
                 <component :is="isSelectable ? 'button' : 'div'" :type="isSelectable ? 'button' : undefined" class="kore-chart-legend-item w-full" :class="isSelectable ? 'kore-focus rounded-kore-sm' : 'cursor-default'">
                     <span class="kore-chart-legend-dot" :style="{ '--kore-series': slice.color }" />

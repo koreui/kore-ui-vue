@@ -3,6 +3,7 @@ import { X } from '@lucide/vue';
 import { computed, useAttrs, useTemplateRef } from 'vue';
 import { CONTROL_ICON_SIZE, CONTROL_SIZE, READONLY, useField, type KoreFieldProps } from '../composables/field';
 import { useTextValue } from '../composables/text-value';
+import { useLiveSlots } from '../composables/live-slots';
 import { useKoreConfig, type KoreIconSource } from '../config';
 import CharCounter from './form/CharCounter.vue';
 import KoreField from './KoreField.vue';
@@ -63,11 +64,12 @@ const maxlength = computed(() => Number(attrs.maxlength) || null);
 // Con límite se cuenta como `maxlength`, donde un emoji son dos.
 const count = computed(() => (maxlength.value ? text.value.length : [...text.value].length));
 
+const has = useLiveSlots(slots);
 // Con prefijo o sufijo, el campo es el GRUPO: él lleva borde, sombra y halo de
 // foco, y el <input> de dentro va desnudo.
-const grouped = computed(() => Boolean(props.prefix || props.suffix || slots.prefix || slots.suffix));
+const grouped = computed(() => Boolean(props.prefix || props.suffix || has.prefix || has.suffix));
 const rightItems = computed(
-    () => [props.clearable, props.iconRight || props.loading, slots.end].filter(Boolean).length,
+    () => [props.clearable, props.iconRight || props.loading, has.end].filter(Boolean).length,
 );
 const canClear = computed(
     () => props.clearable && !props.disabled && !props.readonly && text.value !== '',

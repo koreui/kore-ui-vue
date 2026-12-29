@@ -79,7 +79,7 @@ En una cascada, cada fila es un cambio y las marcadas en `total` son el acumulad
 | `scale` | `auto` | `band`, `time` o `linear`. Con fechas ISO u objetos `Date`, `auto` es `time` |
 | `timezone` | `chart.timezone` | |
 | `ticks`, `maxLabels` | `6`, `12` | Cuántas etiquetas buscar, y cuántas como mucho si son categorías |
-| `format` | `number` | |
+| `format` | `number` | Los formatos con nombre son para `scale="linear"`. Una función vale en cualquier eje: recibe el número, la categoría o, con fechas, los milisegundos |
 | `show` | `true` | |
 
 | `KoreChartAxisY` | De fábrica | Descripción |
@@ -135,6 +135,7 @@ El dibujo está oculto para los lectores de pantalla, que leen una tabla con los
 ## Diferencias con kore-ui
 
 - `compact` escribe como cada idioma: «7 mil» en español y «7K» en inglés.
+- `call`, en los datos en directo, es `load`.
 - La moneda es la de `form.number` y no el euro. Se cambia en `chart.currency`.
 - La geometría se calcula en TypeScript y no en PHP, en el servidor con SSR y en el navegador. El resultado es el mismo.
 - El zoom no pide nada al servidor, y no necesita un `v-model`.

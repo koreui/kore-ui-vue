@@ -102,8 +102,8 @@ export interface KoreChartAxisXProps {
     ticks?: number;
     /** Cuántas etiquetas como mucho en un eje de categorías. */
     maxLabels?: number;
-    /** Cómo se escriben los números de este eje. */
-    format?: KoreChartFormat;
+    /** Cómo se escriben los números de este eje. Una función vale también para categorías y fechas (llegan en milisegundos). */
+    format?: Exclude<KoreChartFormat, (value: number) => string> | ((value: any) => string);
 }
 export interface KoreChartAxisYProps {
     show?: boolean;

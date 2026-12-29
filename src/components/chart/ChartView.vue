@@ -81,6 +81,7 @@ const ticks = computed(() => {
 const input = computed((): PlotInput => ({
     data: props.data, x: props.x, spec: props.spec, hidden: hidden.value, isHorizontal: props.isHorizontal, format: format.value,
     xFormat: props.spec.axisX.format ? createChartFormat(props.spec.axisX.format, chart.locale, chart.currency) : plain,
+    xText: typeof props.spec.axisX.format === 'function' ? props.spec.axisX.format : undefined,
     locale: chart.locale, timezone: chart.timezone,
     settings: { ticks: ticks.value, xTicks: chart.xTicks, maxXLabels: chart.maxXLabels, barPadding: chart.barPadding },
 }));
@@ -169,6 +170,7 @@ const pick = (rows: number[], series: string | null = alone.value?.key ?? null):
             v-else-if="donut"
             :figure="donut.figure"
             :total="donut.figure.totalLabel"
+            :name="donut.mark.label"
             :percent
             :is-highlighted="donut.mark.highlight ?? chart.highlight"
             :has-legend="!spec.isLegendOff"
@@ -177,7 +179,7 @@ const pick = (rows: number[], series: string | null = alone.value?.key ?? null):
         >
             <template v-if="slots.center" #center="scope"><slot name="center" v-bind="scope" /></template>
         </ChartDonut>
-        <ChartFunnel v-else-if="funnel" :stages="funnel.stages" :percent :is-highlighted="funnel.mark.highlight ?? chart.highlight" :is-selectable @select="pick([$event])" />
+        <ChartFunnel v-else-if="funnel" :name="funnel.mark.label" :stages="funnel.stages" :percent :is-highlighted="funnel.mark.highlight ?? chart.highlight" :is-selectable @select="pick([$event])" />
         <ChartGauge v-else-if="gauge" :figure="gauge.figure!" :name="gauge.mark.label ?? gauge.mark.caption ?? name" :caption="gauge.mark.caption">
             <template v-if="slots.center" #center="scope"><slot name="center" v-bind="scope" /></template>
         </ChartGauge>

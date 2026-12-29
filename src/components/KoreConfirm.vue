@@ -4,6 +4,7 @@ import { CircleCheck, CircleQuestionMark, CircleX, Info, TriangleAlert } from '@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue';
 import { useConfirmHost, type KoreConfirmOptions } from '../composables/confirm';
 import { onNavigate } from '../composables/navigation';
+import { useLiveSlots } from '../composables/live-slots';
 import { useKoreConfig } from '../config';
 import { replaceText } from '../utils/text';
 import KoreConfirmScope from './confirm/KoreConfirmScope.vue';
@@ -38,7 +39,8 @@ const TYPES = {
 const options = computed(() => current.value?.options);
 const look = computed(() => TYPES[options.value?.type ?? 'question']);
 const dangerous = computed(() => options.value?.type === 'warning' || options.value?.type === 'destructive');
-const describedBy = computed(() => (options.value?.description || slots.default ? `${id}-description` : undefined));
+const has = useLiveSlots(slots);
+const describedBy = computed(() => (options.value?.description || has.default ? `${id}-description` : undefined));
 
 const written = ref('');
 watch(current, () => (written.value = ''));

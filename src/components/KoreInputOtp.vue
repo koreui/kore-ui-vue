@@ -55,8 +55,8 @@ const focused = shallowRef(false);
 /** La casilla en la que se escribe. */
 const active = shallowRef(0);
 
-watch([model, () => props.length], () => {
-    if (model.value === code.value) return;
+watch([model, () => props.length, () => props.uppercase, () => props.numeric], () => {
+    if (model.value === code.value && fit(model.value) === code.value) return;
     code.value = fit(model.value);
     if (focused.value) void nextTick(() => place(code.value.length));
 });

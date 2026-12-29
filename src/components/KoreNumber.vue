@@ -5,6 +5,7 @@ import { useDomValue } from '../composables/dom-value';
 import { CONTROL_SIZE, READONLY, useField, type KoreFieldProps } from '../composables/field';
 import { useHold } from '../composables/hold';
 import { useSelectOnFocus } from '../composables/select-on-focus';
+import { useLiveSlots } from '../composables/live-slots';
 import { useKoreConfig } from '../config';
 import { createNumberFormat, currencyDecimals, decimalsOf, latinDigits, roundTo } from '../utils/number';
 import KoreField from './KoreField.vue';
@@ -238,7 +239,8 @@ const vDomValue = useDomValue<HTMLInputElement>({
     },
 });
 
-const grouped = computed(() => Boolean(props.controls || props.prefix || props.suffix || slots.prefix || slots.suffix));
+const has = useLiveSlots(slots);
+const grouped = computed(() => Boolean(props.controls || props.prefix || props.suffix || has.prefix || has.suffix));
 
 defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.select(), input });
 </script>

@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, toRaw } from 'vue';
 import { useToast, type InternalToastStore, type KoreToastOptions, type KoreToastType } from '../composables/toast';
+import { firstText } from '../utils/error-text';
 
 export { useTableVisit, type KoreTableVisit, type KoreTableVisitOptions } from './table-visit';
 
@@ -110,8 +111,13 @@ export interface VisitAsyncCallbacks {
     onStart: () => void;
     onSuccess: () => void;
     onError: (errors: Record<string, string | string[]>) => void;
-    onFinish: () => void;
+    onHttpException: () => void;
+    onFinish: (visit?: { cancelled?: boolean; interrupted?: boolean }) => void;
 }
+
+/** Con `errorBag` en el servidor y no en la visita, los errores llegan un nivel más adentro. */
+const flat = (errors: Record<string, unknown>): Record<string, string | string[]> =>
+    Object.assign({}, ...Object.entries(errors).map(([key, value]) => (typeof value === 'object' && value !== null && !Array.isArray(value) ? flat(value as Record<string, unknown>) : { [key]: value })));
 
 /**
  * Una visita de Inertia como promesa, para `action` de KoreButton, `onConfirm` de
@@ -119,8 +125,9 @@ export interface VisitAsyncCallbacks {
  *
  *   visitAsync((callbacks) => router.delete(`/clientes/${id}`, { preserveScroll: true, ...callbacks }))
  *
- * Falla con el primer error de validación (y todos en `errors`, por campo), o sin mensaje si la visita se cancela,
- * no llega a empezar (un `before` la impide) o el servidor no responde bien.
+ * Falla con el primer error de validación (y todos en `errors`, por campo), con un `AbortError` si otra visita la
+ * corta —puede haberse guardado— o sin mensaje si no llega a empezar (un `before` la impide) o el servidor no
+ * responde bien.
  *
  * La visita tiene que empezar dentro de la función, o antes de que acabe la
  * promesa que devuelva.
@@ -141,9 +148,11 @@ export function visitAsync(start: (callbacks: VisitAsyncCallbacks) => unknown): 
         const result = start({
             onStart: () => void (started = true),
             onSuccess: () => resolve(),
-            onError: (errors) => reject(Object.assign(new Error([Object.values(errors)[0]].flat()[0] ?? ''), { errors })),
+            onError: (errors) => reject(Object.assign(new Error(firstText(errors)), { errors: flat(errors) })),
+            // Una página de error pintada con Inertia llega después también a `onSuccess`.
+            onHttpException: () => reject(new Error('')),
             // Llega siempre y la última: solo cuenta si no hubo ni éxito ni errores.
-            onFinish: () => reject(new Error('')),
+            onFinish: (visit) => reject(visit?.cancelled || visit?.interrupted ? new DOMException('', 'AbortError') : new Error('')),
         });
         if (typeof (result as Promise<unknown> | undefined)?.then !== 'function') return check();
         (result as Promise<unknown>).then(check, (error: unknown) => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue';
-import { shallowRef, useId, useSlots, type VNode } from 'vue';
+import { shallowRef, useId, useSlots, watch, type VNode } from 'vue';
 import { useBranch, useSidebarContext, type KoreSidebarLink } from '../composables/sidebar-context';
 import type { KoreIconSource } from '../config';
 import { NodeOutlet } from '../utils/slot-items';
@@ -28,6 +28,7 @@ const slots = useSlots();
 const listId = useId();
 const branch = useBranch(context, false);
 const isOpen = shallowRef(!props.collapsed);
+watch(() => props.collapsed, (now) => (isOpen.value = !now));
 const isActive = shallowRef(false);
 let wasInside = false;
 

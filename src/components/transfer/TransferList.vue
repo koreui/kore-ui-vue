@@ -2,17 +2,18 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, useId, useTemplateRef } from 'vue';
 import type { SelectOption } from '../../composables/select-options';
-import { useKoreConfig } from '../../config';
+import { useKoreConfig, type KoreSize } from '../../config';
 import { replaceText } from '../../utils/text';
 import { createTypeahead, plainText } from '../../utils/typeahead';
 
-const props = defineProps<{ title: string; items: SelectOption[]; searchable: boolean; disabled?: boolean; locked: boolean; describedBy?: string }>();
+const props = defineProps<{ title: string; items: SelectOption[]; searchable: boolean; disabled?: boolean; locked: boolean; size: KoreSize; describedBy?: string }>();
 /** Las claves marcadas. */
 const checked = defineModel<string[]>({ required: true });
 const emit = defineEmits<{ send: [keys: string[]] }>();
 defineSlots<{ item(props: { option: SelectOption }): unknown }>();
 
 const { messages } = useKoreConfig();
+const ROW = { sm: 'px-2.5 py-1.5 text-xs', md: 'px-3 py-2 text-sm', lg: 'px-3.5 py-2.5 text-base' };
 const id = useId();
 const list = useTemplateRef('list');
 const query = shallowRef('');
@@ -134,8 +135,8 @@ defineExpose({ free, focus: () => focusAt(shown.value.findIndex((option) => opti
                 :tabindex="option.key === stop && !disabled ? 0 : -1"
                 :aria-selected="isChecked(option)"
                 :aria-disabled="option.disabled || undefined"
-                class="flex items-center gap-2 px-3 py-2 text-sm text-kore-fg kore-transition kore-focus-inset select-none pointer-coarse:py-3"
-                :class="[isChecked(option) && 'bg-kore-primary/5', option.disabled ? 'opacity-50' : !locked && 'cursor-pointer hover:bg-kore-muted/50']"
+                class="flex items-center gap-2 text-kore-fg kore-transition kore-focus-inset select-none pointer-coarse:py-3"
+                :class="[ROW[size], isChecked(option) && 'bg-kore-primary/5', option.disabled ? 'opacity-50' : !locked && 'cursor-pointer hover:bg-kore-muted/50']"
                 @click="toggle(option)"
                 @dblclick="option.disabled || send([option.key], index)"
                 @focus="active = option.key"

@@ -9,8 +9,9 @@
 |---|---|---|---|
 | `text` | `string` o función | — | La función se llama al pulsar y puede ser asíncrona |
 | `variant` | `input \| inline \| icon` | `ui.clipboard.variant` | |
-| `size` | `sm \| md` | `md` | `sm`, para ir en la misma línea que un texto |
+| `size` | `sm \| md` | `md` | `sm`, para ir en la misma línea que un texto. Con la variante `input` no cambia nada |
 | `label` | `string` | — | De qué es: «Copiar: Token» |
+| `animated` | `boolean` | `true` | |
 | `secret` | `boolean` | `false` | No se ve, pero se copia |
 | `feedbackDuration` | `number` | `2000` | Milisegundos que dura el aviso de copiado |
 

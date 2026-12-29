@@ -8,6 +8,7 @@
  */
 import { hasInjectionContext, inject, markRaw, shallowReactive, type Component, type InjectionKey } from 'vue';
 import type { KoreConfig, KoreIconSource, KoreToastPosition } from '../config';
+import { isAbort } from '../utils/error-text';
 
 export type KoreToastType = 'default' | 'success' | 'error' | 'warning' | 'info' | 'question' | 'loading';
 
@@ -298,6 +299,7 @@ export function createToastStore(config: KoreConfig): ToastStore {
         const { generation } = item;
         const fail = (error: unknown) => {
             item.busy = null;
+            if (isAbort(error)) return;
             item.failed = true;
             item.version++;
             console.error(error);
@@ -382,7 +384,7 @@ export function createToastStore(config: KoreConfig): ToastStore {
 
         pending.then(
             (value) => settle('success', typeof messages.success === 'function' ? messages.success(value) : messages.success),
-            (reason: unknown) => settle('error', typeof messages.error === 'function' ? messages.error(reason) : messages.error),
+            (reason: unknown) => isAbort(reason) ? find(id)?.generation === generation && dismiss(id) : settle('error', typeof messages.error === 'function' ? messages.error(reason) : messages.error),
         );
 
         // La misma promesa: quien la espera recibe el valor o el fallo, y quien no,
