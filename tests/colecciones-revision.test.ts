@@ -76,8 +76,7 @@ describe('KoreKanban', () => {
         await tecla('ArrowRight', asa('A'));
         await tecla('ArrowRight', asa('A'));
         await tecla('ArrowRight', asa('B'));
-        await pausa(60);
-        expect(pasos).toEqual(['+A2', '-A2', '+A3', '-A3', '+B2', '-B2']);
+        await vi.waitFor(() => expect(pasos).toEqual(['+A2', '-A2', '+A3', '-A3', '+B2', '-B2']));
     });
 
     it('vuelve aunque otra se haya puesto delante, y a su orden', async () => {
@@ -97,8 +96,7 @@ describe('KoreKanban', () => {
         montarlo(['A'], falla);
         await tecla('ArrowRight', asa('A'));
         await tecla('ArrowRight', asa('A'));
-        await pausa(60);
-        expect(tablero()).toEqual([['A'], [], []]);
+        await vi.waitFor(() => expect(tablero()).toEqual([['A'], [], []]));
         montados.pop()!.unmount();
 
         let veces = 0;
