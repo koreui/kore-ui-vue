@@ -132,3 +132,29 @@ Documento: [KoreBoolean](ui/boolean.md).
 | `value` es `false` si no se pasa | `value` es obligatorio, y `null` es «sin valor» |
 
 Además, `showLabel` escribe el texto al lado.
+
+## KoreBreadcrumbs
+
+Documento: [KoreBreadcrumbs](ui/breadcrumbs.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `Kore::breadcrumbs()->for(...)` en PHP, por nombre de ruta | Las migas llegan como datos en `items`: desde el servidor o calculadas en el layout |
+| `separator="icon:slash"` | `:separator="Slash"` |
+| `'url' => …` | `href`, o `url` |
+| `tooltip` necesita una directiva tuya | Es un `KoreTooltip` |
+
+Además, el botón de los puntos mide 24 px (en kore-ui, 20) y hay slot `item`.
+
+## KoreButton y KoreButtonGroup
+
+Documentos: [KoreButton](ui/button.md) y [KoreButtonGroup](ui/button-group.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `wire:navigate` | `href`, con `createKoreUi({ link: Link })` |
+| `wire:loading` | `:loading`, o `action` con una promesa |
+| La variante `link` pinta `success`, `warning` e `info` como `primary` | Tiene los seis colores |
+| `aria-label` en `button-group` | `label` |
+
+Además, `as`, los slots de icono y `orientation="vertical"`. Un enlace deshabilitado o en carga tampoco navega con el teclado.

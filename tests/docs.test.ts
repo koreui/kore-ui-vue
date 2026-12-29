@@ -17,6 +17,9 @@ const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: k
     'ui/avatar.md': { componentes: ['KoreAvatar', 'KoreAvatarGroup'] },
     'ui/badge.md': { componentes: ['KoreBadge'] },
     'ui/boolean.md': { componentes: ['KoreBoolean'] },
+    'ui/breadcrumbs.md': { componentes: ['KoreBreadcrumbs'] },
+    'ui/button.md': { componentes: ['KoreButton'] },
+    'ui/button-group.md': { componentes: ['KoreButtonGroup'] },
 };
 
 const COLUMNAS = ['Tipo', 'De fábrica', 'Descripción'];
