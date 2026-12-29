@@ -8,6 +8,7 @@ import { startFloating, type FloatingHandle } from '../utils/floating';
 import { hasContent } from '../utils/nav-active';
 import { onPressOutside } from '../utils/press-outside';
 import { NodeOutlet } from '../utils/slot-items';
+import { linkHref } from '../utils/table-values';
 import ItemContent from './sidebar/ItemContent.vue';
 
 const props = withDefaults(defineProps<Omit<KoreSidebarLink, 'onClick'>>(), { active: undefined });
@@ -53,7 +54,8 @@ branch.follow(() => isActive.value);
 watch(isOpen, (now) => emit('update:opened', now));
 watch(() => props.opened, (now) => now !== undefined && (isOpen.value = now));
 
-const tag = computed(() => (props.href ? (props.disabled ? 'a' : linkTag(props.href, props.target)) : 'button'));
+const link = computed(() => linkHref(props.href));
+const tag = computed(() => (link.value ? (props.disabled ? 'a' : linkTag(link.value, props.target)) : 'button'));
 const rest = computed(() => {
     const { class: _class, style: _style, ...others } = attrs;
     return others;
@@ -199,7 +201,7 @@ const LINK = 'kore-sidebar-link relative w-full rounded-kore-md py-2 text-sm kor
                 v-bind="rest"
                 data-kore-nav
                 :type="tag === 'button' ? 'button' : undefined"
-                :href="disabled ? undefined : href"
+                :href="disabled ? undefined : link"
                 :target
                 :rel="target === '_blank' ? 'noopener noreferrer' : undefined"
                 :aria-current="isActive ? 'page' : undefined"

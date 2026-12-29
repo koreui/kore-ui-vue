@@ -1,6 +1,6 @@
 # Primeros pasos
 
-Requisitos: Vue 3.5.10, Tailwind CSS 4.1 y, para el flash del servidor, Inertia 3. Con Tailwind 4.0 faltan clases sin avisar.
+Requisitos: Vue 3.5.19, Tailwind CSS 4.1 y, si usas Inertia, la 3.3. Con Tailwind 4.0 faltan clases sin avisar.
 
 ```bash
 npm install @kore-ui/vue @lucide/vue
@@ -42,6 +42,8 @@ void createInertiaApp({
 ```
 
 Para cambiar de idioma hay que recargar la página (`window.location.reload()`): los textos se leen al crear la aplicación.
+
+Si arrancas Inertia con `setup`, `withApp` no se llama: pon `.use(createKoreUi({ … }))` junto a `.use(plugin)`.
 
 Sin Inertia, `createApp(App).use(createKoreUi({ locale: 'es' }))`.
 
@@ -104,7 +106,23 @@ No están `form.show_errors` (usa `:show-error="false"`), `form.select.search_th
 
 ## TypeScript
 
-Con `strictTemplates` en `vueCompilerOptions`, `v-model` sobre un `ref<string>` da error: el evento admite `undefined`. Con `strict` normal, no.
+Con `strictTemplates` en `vueCompilerOptions`, `v-model` sobre un `ref<string>` da error, porque el evento admite `undefined`, y también lo que pasa al elemento de dentro sin ser una prop: `@click` en `KoreButton` o `placeholder` en `KoreTextarea`. Con `strict` normal, no.
+
+## Con una CSP estricta
+
+La librería no usa `eval` ni crea etiquetas `<style>`, pero coloca y mide con atributos `style`. Pintados en el navegador no necesitan permiso. Con SSR llegan escritos en el HTML, y una política sin `unsafe-inline` los descarta: el calendario, los gráficos y las barras de progreso saldrían descolocados. Permite solo los atributos:
+
+```
+style-src 'self'; style-src-attr 'unsafe-inline'
+```
+
+El guion de [Sin parpadeo](theme/theme.md#sin-parpadeo) necesita su `nonce` o su hash, y la hoja de estilo que añade Inertia, `createInertiaApp({ nonce })`.
+
+## Varias aplicaciones en una página
+
+Vue numera los `id` por aplicación: con dos, se repiten, y la etiqueta de una enfoca el campo de la otra. Da a cada una su prefijo con `app.config.idPrefix = 'tienda'`.
+
+Dentro de un shadow root no se admite: las listas y las ventanas se abren en `<body>`, y los colores se definen en `:root`.
 
 ## Errores de validación
 

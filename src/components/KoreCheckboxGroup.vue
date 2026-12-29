@@ -1,10 +1,13 @@
 <script setup lang="ts" generic="O extends KoreSelectList = never[], K extends string = 'value'">
-import { computed, useTemplateRef, watch, type PropType, type Ref } from 'vue';
+import { computed, useAttrs, useTemplateRef, watch, type PropType, type Ref } from 'vue';
 import { CHECKBOX_GROUP, repaint, sameValue, toggleValue } from '../composables/choice';
 import { useChoiceGroup, type KoreChoiceGroupProps } from '../composables/choice-group';
 import type { KoreSelectItem, KoreSelectList, KoreSelectModel } from '../composables/select-options';
+import { withError } from '../composables/field';
+import { useRequired } from '../composables/required';
 import { useKoreConfig } from '../config';
 import KoreCheckbox from './KoreCheckbox.vue';
+import RequiredInput from './form/RequiredInput.vue';
 import KoreField from './KoreField.vue';
 
 type Item = NoInfer<KoreSelectItem<O>>;
@@ -53,7 +56,14 @@ function write(values: unknown[]): void {
 const has = (value: unknown): boolean => (model.value ?? []).some((v) => sameValue(v, value));
 const initial = [...latest];
 
-const { group, options, fieldId, size, errorMessage, describedBy, motion } = useChoiceGroup(CHECKBOX_GROUP, props, {
+const attrs = useAttrs();
+const guard = useRequired({
+    required: () => Boolean(props.required && !props.disabled && !props.readonly),
+    empty: () => !model.value?.length,
+    shows: () => props.showError !== false,
+    focus: () => focus(),
+});
+const { group, options, fieldId, size, errorMessage, describedBy, motion } = useChoiceGroup(CHECKBOX_GROUP, withError(props, () => guard.missing.value) as typeof props, {
     has,
     choose(value, checked) {
         write(toggleValue(latest, value, checked, initial));
@@ -80,7 +90,7 @@ function toggleAll(): void {
 }
 
 function focus(): void {
-    root.value?.querySelector<HTMLInputElement>('input[type="checkbox"]:enabled')?.focus();
+    root.value?.querySelector<HTMLInputElement>('input[type="checkbox"]:enabled:not([data-kore-required])')?.focus();
 }
 
 defineExpose({ focus });
@@ -96,8 +106,9 @@ defineExpose({ focus });
             :aria-labelledby="label ? `${fieldId}-label` : ($attrs['aria-labelledby'] as string | undefined)"
             :aria-describedby="describedBy"
             :aria-disabled="disabled ? 'true' : undefined"
-            :class="inline ? 'flex flex-wrap gap-4' : 'grid gap-2'"
+            class="relative" :class="inline ? 'flex flex-wrap gap-4' : 'grid gap-2'"
         >
+            <RequiredInput :guard :form="(attrs.form as string | undefined)" />
             <!-- Sin `value` no es una opción del grupo, y sin `name` no se envía. -->
             <KoreCheckbox
                 v-if="selectAll && max === undefined && options.length"

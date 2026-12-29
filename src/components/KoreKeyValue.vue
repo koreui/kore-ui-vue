@@ -4,18 +4,20 @@ export type { KorePair } from '../utils/pairs';
 
 <script setup lang="ts" generic="F extends 'object' | 'list' = 'object'">
 import { GripVertical, Plus } from '@lucide/vue';
-import { computed, shallowRef, useId, useTemplateRef, watch, type PropType } from 'vue';
+import { computed, shallowRef, useId, useAttrs, useTemplateRef, watch, type PropType } from 'vue';
 import { firstError, useKoreErrors } from '../composables/errors';
-import { CONTROL_SIZE, useField, type KoreFieldProps } from '../composables/field';
+import { CONTROL_SIZE, useField, withError, type KoreFieldProps } from '../composables/field';
 import { useReorder } from '../composables/reorder';
 import { useRowErrors } from '../composables/row-errors';
 import { useRows } from '../composables/rows';
+import { useRequired } from '../composables/required';
 import { useKoreConfig } from '../config';
 import { parsePairs, toObject, toPairs, withKey, type KorePair } from '../utils/pairs';
 import { equalPlain } from '../utils/plain';
 import { replaceText } from '../utils/text';
 import RowActions from './form/RowActions.vue';
 import KoreButton from './KoreButton.vue';
+import RequiredInput from './form/RequiredInput.vue';
 import KoreField from './KoreField.vue';
 
 type Model = NoInfer<F extends 'list' ? KorePair[] : Record<string, string>>;
@@ -48,7 +50,14 @@ defineOptions({ inheritAttrs: false });
 const model = defineModel({ type: null as unknown as PropType<Model | null>, default: undefined });
 
 const config = useKoreConfig();
-const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props, undefined, true);
+const attrs = useAttrs();
+const guard = useRequired({
+    required: () => Boolean(props.required && !props.disabled && !props.readonly),
+    empty: () => !rows.some((row) => row.data.key || row.data.value),
+    shows: () => props.showError !== false,
+    focus: () => focusRow(0),
+});
+const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(withError(props, () => guard.missing.value), undefined, true);
 const errorOf = useKoreErrors();
 const can = computed(() => {
     const { addable, deletable, reorderable, max } = config.form.keyValue;
@@ -173,12 +182,13 @@ defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remo
             v-bind="$attrs"
             ref="root"
             data-kore-rows
-            class="min-w-0 space-y-2"
+            class="relative min-w-0 space-y-2"
             :class="disabled && 'opacity-60'"
             :disabled
             :aria-labelledby="label ? `${fieldId}-label` : ($attrs['aria-labelledby'] as string | undefined)"
             :aria-describedby="describedBy"
         >
+            <RequiredInput :guard :form="(attrs.form as string | undefined)" />
             <template v-if="name">
                 <input v-for="s in sent" :key="s.name" type="hidden" :name="s.name" :value="s.value" :form="($attrs.form as string | undefined)" />
             </template>

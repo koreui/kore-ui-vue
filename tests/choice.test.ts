@@ -187,7 +187,7 @@ describe('KoreCheckboxGroup', () => {
 
     it('required no exige marcarlas todas', () => {
         const { wrapper } = montar(KoreCheckboxGroup, { props: { options: colores, required: true, label: 'Colores' } });
-        expect(wrapper.findAll<HTMLInputElement>('input').some((i) => i.element.required)).toBe(false);
+        expect(wrapper.findAll<HTMLInputElement>('input:not([data-kore-required])').some((i) => i.element.required)).toBe(false);
     });
 
     it('seleccionar todo respeta las deshabilitadas y lo que no está en la lista', async () => {

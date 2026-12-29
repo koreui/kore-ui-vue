@@ -174,6 +174,14 @@ const collapsed = computed<TableColumn[]>(() => {
 });
 const shown = computed(() => columns.visible.value.filter((c) => !collapsed.value.includes(c)));
 const has = useLiveSlots(slots);
+// Un campo no mide lo que el texto al que sustituye: sin fijarlas, las columnas se moverían al abrir una celda.
+const heads: [HTMLElement, string][] = [];
+watch(() => table.editing.value !== null, (is) => {
+    if (is) for (const head of root.value?.querySelectorAll<HTMLElement>('thead th') ?? []) heads.push([head, head.style.width]);
+    const widths = is ? heads.map(([head]) => head.getBoundingClientRect().width) : [];
+    heads.forEach(([head, width], i) => (head.style.width = is ? `${widths[i]}px` : width));
+    if (!is) heads.length = 0;
+}, { flush: 'sync' });
 const canExpand = computed(() => Boolean(has.detail) || collapsed.value.length > 0);
 watchEffect(() => {
     table.hasDetail.value = canExpand.value && !isCards.value;

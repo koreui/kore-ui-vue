@@ -31,7 +31,8 @@ export function createNumberFormat({ locale: given, currency, precision, groupin
         ...(currency ? { style: 'currency' as const, currency } : {}),
     });
     const edit = new Intl.NumberFormat(locale, { ...base, useGrouping: false });
-    const decimal = edit.formatToParts(1.5).find((part) => part.type === 'decimal')?.value ?? '.';
+    // Con otro formato: sin decimales, el de editar no lo escribe, y «12.500» se leería como 12,5.
+    const decimal = new Intl.NumberFormat(locale, { numberingSystem: 'latn', minimumFractionDigits: 1 }).formatToParts(1.5).find((part) => part.type === 'decimal')?.value ?? '.';
 
     return {
         display: (value) => display.format(value),
@@ -66,7 +67,11 @@ export function parseNumber(text: string, decimal: string): number | null {
 /** Lo que se escribe en una celda: «1-2» o «doce» no son un número, y adivinarlo guardaría otro. */
 export function parseStrict(text: string, decimal: string): number | null {
     const plain = latinDigits(text).trim();
-    return /^[^\d.,]*[\d.,\s'’]*\d[\d.,\s'’]*[^\d]*$/.test(plain) || /^[+-]?\d+(\.\d+)?e[+-]?\d+$/i.test(plain) ? parseNumber(text, decimal) : null;
+    // Por partes: en una sola expresión, 50.000 cifras pegadas tardaban segundos.
+    const rest = plain.replace(/^[^\d.,]+/, '');
+    const body = /^[\d.,\s'’]*/.exec(rest)![0];
+    const isNumber = /\d/.test(body) && !/\d/.test(rest.slice(body.length));
+    return isNumber || /^[+-]?\d+(\.\d+)?e[+-]?\d+$/i.test(plain) ? parseNumber(text, decimal) : null;
 }
 
 const finite = (value: number): number | null => (Number.isFinite(value) ? value : null);
@@ -98,7 +103,9 @@ function withPoint(body: string, decimal: string): string {
 export function roundTo(value: number, precision: number): number {
     const text = String(Math.abs(value));
     if (text.includes('e')) return Number(value.toFixed(Math.min(precision, 100)));
-    return Math.sign(value) * Number(`${Math.round(Number(`${text}e${precision}`))}e-${precision}`);
+    const result = Math.sign(value) * Number(`${Math.round(Number(`${text}e${precision}`))}e-${precision}`);
+    // Tan grande que ya no tiene decimales que redondear.
+    return Number.isFinite(result) ? result : value;
 }
 
 export function decimalsOf(value: number): number {

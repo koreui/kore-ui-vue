@@ -15,10 +15,10 @@ export interface KoreTableHeader<K extends string = string> {
     class?: string;
 }
 
-export interface KoreTableSort {
+export type KoreTableSort = {
     key: string;
     direction: 'asc' | 'desc';
-}
+};
 
 /** Solo para que el editor sugiera las propiedades de la fila, sin prohibir las demás. */
 export type KoreTableKey<T> = (keyof T & string) | (string & {});

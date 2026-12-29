@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, onDeactivated, onMounted, onUpdated, ref, useId, useTemplateRef, watch } from 'vue';
 import { useKoreConfig } from '../config';
 import { startFloating, type FloatingHandle, type KorePlacement } from '../utils/floating';
+import { vShown } from '../composables/shown';
 
 const props = withDefaults(
     defineProps<{
@@ -42,7 +43,7 @@ function undescribe(): void {
 /** El texto se une al control de dentro: un envoltorio sin rol no se anuncia nunca. */
 function describe(): void {
     const root = wrapper.value;
-    const control = root?.querySelector('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? root?.firstElementChild;
+    const control = root?.querySelector('button, a[href], input:not([type="hidden"], [aria-hidden="true"], [data-kore-sentinel]), select, textarea, [tabindex]:not([tabindex="-1"])') ?? root?.firstElementChild;
     if (described && (described !== control || !props.text)) undescribe();
     if (!control || !props.text) return;
     described = control;
@@ -167,7 +168,7 @@ onBeforeUnmount(() => {
 
         <Teleport v-if="mounted" to="body">
             <!-- Decorativo: el texto ya lo lee el de arriba. -->
-            <div v-show="show" ref="panel" aria-hidden="true" class="kore-fade pointer-events-none fixed z-[10050] w-max max-w-xs">
+            <div v-shown="show" ref="panel" aria-hidden="true" class="kore-fade pointer-events-none fixed z-[10050] w-max max-w-xs">
                 <div class="rounded-kore-md bg-kore-fg px-2.5 py-1.5 text-xs font-medium break-words text-kore-bg shadow-kore-md">{{ text }}</div>
             </div>
         </Teleport>

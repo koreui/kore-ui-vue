@@ -45,16 +45,18 @@ export interface KoreRepeaterRow<T> {
 import { GripVertical, Plus } from '@lucide/vue';
 import { computed, useAttrs, useSlots, useTemplateRef, type PropType } from 'vue';
 import { provideKoreErrors } from '../composables/errors';
-import { useField, type KoreFieldProps } from '../composables/field';
+import { useField, withError, type KoreFieldProps } from '../composables/field';
 import { useReorder } from '../composables/reorder';
 import { useRowErrors } from '../composables/row-errors';
 import { useRows } from '../composables/rows';
+import { useRequired } from '../composables/required';
 import { useKoreConfig } from '../config';
 import { clonePlain, equalPlain } from '../utils/plain';
 import { replaceText } from '../utils/text';
 import RowActions from './form/RowActions.vue';
 import KoreButton from './KoreButton.vue';
 import KoreCheckbox from './KoreCheckbox.vue';
+import RequiredInput from './form/RequiredInput.vue';
 import KoreField from './KoreField.vue';
 import KoreInput from './KoreInput.vue';
 import KoreNumber from './KoreNumber.vue';
@@ -108,7 +110,13 @@ const model = defineModel({ type: null as unknown as PropType<T[] | null>, defau
 const attrs = useAttrs();
 const slots = useSlots();
 const config = useKoreConfig();
-const { fieldId, size, errorMessage, describedBy, motion } = useField(props);
+const guard = useRequired({
+    required: () => Boolean(props.required && !props.disabled && !props.readonly),
+    empty: () => !rows.length,
+    shows: () => props.showError !== false,
+    focus: () => (rows.length ? focusRow(0) : root.value?.querySelector<HTMLElement>('button:enabled')?.focus()),
+});
+const { fieldId, size, errorMessage, describedBy, motion } = useField(withError(props, () => guard.missing.value));
 const root = useTemplateRef<HTMLElement>('root');
 const list = useTemplateRef<HTMLElement>('list');
 const sentinel = useTemplateRef<HTMLElement>('sentinel');
@@ -243,12 +251,13 @@ defineExpose({
             v-bind="$attrs"
             ref="root"
             data-kore-rows
-            class="min-w-0 space-y-3"
+            class="relative min-w-0 space-y-3"
             :class="disabled && 'opacity-60'"
             :disabled
             :aria-labelledby="label ? `${fieldId}-label` : ($attrs['aria-labelledby'] as string | undefined)"
             :aria-describedby="describedBy"
         >
+            <RequiredInput :guard :form="(attrs.form as string | undefined)" />
             <!-- Lo primero: al final, `space-y` separaría del borde el botón de añadir. -->
             <p class="sr-only" role="status">{{ announcement }}</p>
             <span ref="sentinel" hidden>

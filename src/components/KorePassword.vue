@@ -109,7 +109,7 @@ defineExpose({
             <button
                 type="button"
                 :aria-label="visible ? config.messages.form.password_hide : config.messages.form.password_show"
-                class="relative after:absolute after:-inset-1.5 rounded-kore-sm text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus"
+                class="relative after:absolute after:-inset-y-1.5 after:-left-0.5 after:-right-1.5 rounded-kore-sm text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus"
                 @click="visible = !visible"
             >
                 <component :is="visible ? EyeOff : Eye" :class="CONTROL_ICON_SIZE[size]" aria-hidden="true" />

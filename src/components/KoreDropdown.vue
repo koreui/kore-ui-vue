@@ -9,6 +9,7 @@ import { ChevronDown } from '@lucide/vue';
 import { provide, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { usePopover } from '../composables/popover';
 import { panelWidth, useOpenModel, useTrigger } from '../composables/trigger';
+import { vShown } from '../composables/shown';
 import { useKoreConfig } from '../config';
 import type { KorePlacement } from '../utils/floating';
 import { isEditable } from '../utils/focus-trap';
@@ -156,7 +157,7 @@ defineExpose({ show: () => openAt('first'), hide: () => popover.hide() });
 
         <Teleport v-if="mounted" to="body">
             <div
-                v-show="open"
+                v-shown="open"
                 :id="panelId"
                 ref="panel"
                 data-kore-layer

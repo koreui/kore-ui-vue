@@ -2,6 +2,7 @@
 import { useId, useTemplateRef } from 'vue';
 import { usePopover } from '../composables/popover';
 import { panelWidth, useOpenModel, useTrigger } from '../composables/trigger';
+import { vShown } from '../composables/shown';
 import { useKoreConfig } from '../config';
 import type { KorePlacement } from '../utils/floating';
 import { focusableWithin } from '../utils/focus-trap';
@@ -82,7 +83,7 @@ defineExpose({ show: popover.show, hide: () => popover.hide() });
 
         <Teleport v-if="mounted" to="body">
             <div
-                v-show="open"
+                v-shown="open"
                 :id
                 ref="panel"
                 data-kore-layer

@@ -43,4 +43,6 @@ La página se pinta antes de que arranque Vue. En el `<head>` de la plantilla ra
 </script>
 ```
 
+Con una CSP sin `unsafe-inline`, pon su `nonce` en la etiqueta.
+
 Con SSR, para que el interruptor llegue ya en su sitio, pasa la cookie: [KoreShell, con SSR](../shell/shell.md#con-ssr).

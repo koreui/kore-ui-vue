@@ -85,10 +85,10 @@ function problem(tag: string, list: string[]): string {
     return verdict === true ? '' : verdict || replaceText(messages.vue.tag_invalid, { tag });
 }
 
-/** Devuelve lo que no se ha podido añadir. */
 // Al irse el aviso no puede volver a leerse lo que se añadió antes.
 watch(rejection, (text) => text && (announcement.value = ''));
 
+/** Devuelve lo que no se ha podido añadir. */
 function add(parts: string[]): string[] {
     const list = [...tags.value];
     const added: string[] = [];

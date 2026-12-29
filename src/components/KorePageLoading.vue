@@ -4,6 +4,7 @@ import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRe
 import { useLayer } from '../composables/layers';
 import { pushModal, removeModal } from '../composables/modal-inert';
 import { KORE_PAGE_LOADING } from '../composables/page-loading';
+import { vShown } from '../composables/shown';
 import { useKoreConfig } from '../config';
 import { focusedOrPressed } from '../utils/pointer-mode';
 import { lockScroll, unlockScroll } from '../utils/scroll-lock';
@@ -65,7 +66,7 @@ onBeforeUnmount(() => {
     <Teleport v-if="mounted" to="body">
         <div ref="root" data-kore-layer>
             <div
-                v-show="visible"
+                v-shown="visible"
                 class="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-kore-surface/80 kore-fade"
                 :class="(blur ?? ui.pageLoading.blur) && 'backdrop-blur-sm'"
                 :style="{ zIndex: layer.z.value }"

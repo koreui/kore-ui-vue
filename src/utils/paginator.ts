@@ -92,8 +92,10 @@ export function hasPages(paginator: KorePaginator, rows: number): boolean {
 export const withoutOrigin = (url: string): string => url.replace(/^(?:https?:)?\/\/[^/?#]*/i, '') || '/';
 
 /** La primera, unas cuantas a cada lado de la actual y la última. `null` es un salto. */
-export function pageWindow(page: number, pages: number, siblings: number): (number | null)[] {
+export function pageWindow(current: number, pages: number, siblings: number): (number | null)[] {
     if (pages < 1) return [];
+    // Se han borrado filas y la página en la que se está ya no existe.
+    const page = Math.min(current, pages);
     const from = Math.max(2, page - siblings);
     const to = Math.min(pages - 1, page + siblings);
     const list: (number | null)[] = [1];

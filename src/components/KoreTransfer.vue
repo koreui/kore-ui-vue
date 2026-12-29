@@ -1,11 +1,13 @@
 <script setup lang="ts" generic="O extends KoreSelectList = never[], K extends string = 'value'">
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/vue';
 import { computed, shallowRef, useAttrs, useTemplateRef, watch, type PropType, type Ref } from 'vue';
-import { useField, type KoreFieldProps } from '../composables/field';
+import { useField, withError, type KoreFieldProps } from '../composables/field';
 import { useSelectForm } from '../composables/select-form';
 import { normalizeOptions, type KoreSelectItem, type KoreSelectList, type KoreSelectModel, type SelectOption } from '../composables/select-options';
+import { useRequired } from '../composables/required';
 import { useKoreConfig } from '../config';
 import HiddenValues from './form/HiddenValues.vue';
+import RequiredInput from './form/RequiredInput.vue';
 import KoreField from './KoreField.vue';
 import TransferList from './transfer/TransferList.vue';
 
@@ -41,7 +43,13 @@ const attrs = useAttrs();
 const root = useTemplateRef('root');
 const source = useTemplateRef('source');
 const target = useTemplateRef('target');
-const { fieldId, size, errorMessage, describedBy, motion } = useField(props);
+const guard = useRequired({
+    required: () => Boolean(props.required && !props.disabled && !props.readonly),
+    empty: () => !model.value?.length,
+    shows: () => props.showError !== false,
+    focus: () => focus(),
+});
+const { fieldId, size, errorMessage, describedBy, motion } = useField(withError(props, () => guard.missing.value));
 const locked = computed(() => Boolean(props.disabled || props.readonly));
 const canSearch = computed(() => props.searchable ?? ui.transfer.searchable);
 const names = computed(() => props.titles ?? [messages.vue.transfer_available, messages.vue.transfer_selected]);
@@ -105,9 +113,10 @@ defineExpose({ focus });
             :aria-labelledby="label ? `${fieldId}-label` : ($attrs['aria-labelledby'] as string | undefined)"
             :aria-describedby="describedBy"
             :aria-disabled="disabled || undefined"
-            class="grid items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+            class="relative grid items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
             :class="disabled && 'opacity-50'"
         >
+            <RequiredInput :guard :form="(attrs.form as string | undefined)" />
             <TransferList ref="source" v-model="checkedLeft" :title="names[0]!" :items="left" :searchable="canSearch" :size :disabled :locked @send="send($event, 'target')">
                 <template #item="{ option }"><slot name="item" :item="option.raw as Item" :label="option.label" :selected="false">{{ option.label }}</slot></template>
             </TransferList>

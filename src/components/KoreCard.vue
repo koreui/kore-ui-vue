@@ -5,6 +5,7 @@ import { useKeptFocus } from '../composables/kept-focus';
 import { useLinkTag } from '../composables/link';
 import { LOOSE_BUTTONS, useLook } from '../composables/look';
 import { useLiveSlots } from '../composables/live-slots';
+import { linkHref } from '../utils/table-values';
 import KoreLoading from './KoreLoading.vue';
 import KoreSkeletonCard from './KoreSkeletonCard.vue';
 
@@ -50,14 +51,15 @@ const hasImage = computed(() => Boolean(props.image || has.image));
  * El enlace es el título, estirado sobre la tarjeta; sin él, uno vacío que la cubre. Un
  * `<a>` que lo envolviera todo no puede llevar botones dentro, y un lector lo leería entero.
  */
-const titleLink = computed(() => Boolean(props.href && props.title) && !has.header);
-const coverLink = computed(() => Boolean(props.href) && !titleLink.value);
+const link = computed(() => linkHref(props.href));
+const titleLink = computed(() => Boolean(link.value && props.title) && !has.header);
+const coverLink = computed(() => Boolean(link.value) && !titleLink.value);
 
 const attrs = useAttrs();
 const isOwn = (name: string): boolean => /^(class|style|id|data-.*)$/.test(name);
 const pick = (own: boolean) => Object.fromEntries(Object.entries(attrs).filter(([name]) => isOwn(name) === own));
 /** Con `href`, lo que no es de la caja es del enlace: `download`, `rel`, `prefetch`, `method`… */
-const boxAttrs = computed(() => (props.href ? pick(true) : attrs));
+const boxAttrs = computed(() => (link.value ? pick(true) : attrs));
 const linkAttrs = computed(() => pick(false));
 
 const root = useTemplateRef<HTMLElement>('root');
@@ -92,14 +94,14 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
         :class="[
             bordered && 'border border-kore-border',
             shadow && 'shadow-kore-sm',
-            href && 'hover:shadow-kore-md kore-transition',
+            link && 'hover:shadow-kore-md kore-transition',
             hasImage && imagePosition === 'left' && 'flex',
         ]"
     >
         <component
-            :is="linkTag(href, target)"
+            :is="linkTag(link, target)"
             v-if="coverLink"
-            :href
+            :href="link"
             :target
             :aria-labelledby="'aria-label' in attrs ? undefined : $slots.header || title ? headerId : bodyId"
             v-bind="linkAttrs"
@@ -127,9 +129,9 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
                                 {{ title }}
                             </button>
                             <component
-                                :is="linkTag(href, target)"
+                                :is="linkTag(link, target)"
                                 v-else-if="titleLink"
-                                :href
+                                :href="link"
                                 :target
                                 v-bind="linkAttrs"
                                 :class="LINK"

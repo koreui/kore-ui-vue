@@ -1,17 +1,19 @@
 /**
  * `required` en un campo cuyo control no es de los que valida el navegador: un botón, una
- * zona editable, una lista de archivos. Un input sin nombre, que no se envía, frena el
+ * zona editable, una lista de archivos. Una casilla sin nombre, que no se envía, frena el
  * formulario mientras el campo esté vacío; el aviso sale donde los demás errores.
  */
-import { nextTick, onMounted, shallowRef, watch, type ShallowRef } from 'vue';
+import { onMounted, shallowRef, watch, type ShallowRef } from 'vue';
 import { useKoreConfig } from '../config';
 
 export interface RequiredGuard {
     /** El aviso, o `''`. */
     missing: Readonly<ShallowRef<string>>;
-    /** Si hay que pintar el input. */
+    /** Si hay que pintar la casilla. */
     active: () => boolean;
     onInvalid: (event: Event) => void;
+    onFocus: (event: FocusEvent) => void;
+    onKeydown: () => void;
 }
 
 export function useRequired(settings: {
@@ -34,17 +36,23 @@ export function useRequired(settings: {
         active,
         onInvalid(event) {
             const guard = event.target as HTMLInputElement;
-            const { form } = guard;
-            if (settings.shows()) {
-                event.preventDefault();
-                missing.value = messages.vue.required;
-                form?.addEventListener('reset', forget, { once: true });
-            }
-            // El navegador lleva el foco al primero que falle y no haya cancelado su aviso: si el primero es este, aquí.
-            const first = form && ([...form.elements] as HTMLInputElement[]).find((el) => el.willValidate && !el.validity.valid);
-            if (first && first !== guard) return;
-            // En una pestaña o un paso cerrados, espera a que se abran.
-            void nextTick(() => requestAnimationFrame(() => settings.focus()));
+            if (!settings.shows()) return guard.setCustomValidity(messages.vue.required);
+            missing.value = messages.vue.required;
+            guard.form?.addEventListener('reset', forget, { once: true });
         },
+        // El foco lo pone el navegador, al enviar o con `reportValidity()`. Con `checkValidity()` no, y robarlo
+        // desde `invalid` cortaría a quien esté escribiendo en otro campo.
+        onFocus(event) {
+            if (!settings.shows()) return;
+            const guard = event.target as HTMLInputElement;
+            // Sin nada que decir, el navegador no abre su aviso encima del nuestro.
+            guard.required = false;
+            requestAnimationFrame(() => {
+                guard.required = true;
+                if (document.activeElement === guard) settings.focus();
+            });
+        },
+        // Mover el foco antes cerraría el aviso del navegador.
+        onKeydown: () => settings.focus(),
     };
 }

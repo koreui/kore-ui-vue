@@ -15,7 +15,7 @@ const props = withDefaults(
 
 const slots = defineSlots<{ default?(): VNode[] }>();
 
-const CONTROL = 'input:not([type="hidden"], [data-kore-sentinel]), textarea, select, button[role="combobox"], button[aria-haspopup]';
+const CONTROL = 'input:not([type="hidden"], [data-kore-sentinel], [data-kore-required]), textarea, select, button[role="combobox"], button[aria-haspopup]';
 /** Siempre enseñan algo, aunque estén vacíos: `dd/mm/aaaa`, un color. */
 const NEVER_EMPTY = ['date', 'time', 'datetime-local', 'month', 'week', 'color', 'range', 'file'];
 /** Etiquetas elegidas, la muestra de un color y las casillas de un código. */

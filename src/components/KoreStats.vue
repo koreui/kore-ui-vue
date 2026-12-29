@@ -7,6 +7,7 @@ import { useLook } from '../composables/look';
 import { useKoreConfig, type KoreIconSource } from '../config';
 import { TINT, type KoreTone } from '../utils/palette';
 import { localeTag } from '../utils/text';
+import { linkHref } from '../utils/table-values';
 import KoreIcon from './KoreIcon.vue';
 import KoreSkeletonStats from './KoreSkeletonStats.vue';
 
@@ -61,6 +62,7 @@ const change = computed(() => {
     if (number.value === null || !props.previousValue) return null;
     return Math.round(((number.value - props.previousValue) / Math.abs(props.previousValue)) * 1000) / 10;
 });
+const link = computed(() => linkHref(props.href));
 const direction = computed(() => (props.trend === 'up' || props.trend === 'down' ? props.trend : change.value === 0 ? 'flat' : (change.value ?? 0) > 0 ? 'up' : 'down'));
 const trendColor = computed(() => {
     if (direction.value === 'flat') return 'text-kore-muted-fg';
@@ -72,11 +74,11 @@ const percent = computed(() => new Intl.NumberFormat(localeTag(form.number.local
 <template>
     <KoreSkeletonStats v-if="skeleton" :variant :icon="Boolean(icon)" :trend="trend !== 'none'" :bordered :shadow :padding />
     <component
-        :is="href ? linkTag(href) : 'div'"
+        :is="link ? linkTag(link) : 'div'"
         v-else
-        :href
+        :href="link"
         class="block rounded-kore-lg bg-kore-surface"
-        :class="[bordered && 'border border-kore-border', shadow && 'shadow-kore-sm', padding && (compact ? 'p-4' : 'p-6'), href && 'hover:shadow-kore-md kore-transition kore-focus']"
+        :class="[bordered && 'border border-kore-border', shadow && 'shadow-kore-sm', padding && (compact ? 'p-4' : 'p-6'), link && 'hover:shadow-kore-md kore-transition kore-focus']"
         :data-kore-motion="moves ? undefined : 'off'"
     >
         <div class="flex items-center" :class="compact ? 'gap-3' : 'justify-between gap-4'">

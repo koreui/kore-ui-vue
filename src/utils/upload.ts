@@ -1,7 +1,6 @@
 /** Archivos: qué se admite, cómo se leen sus medidas y cómo se mandan solos a una dirección. */
 import { firstText } from './error-text';
 
-
 const IMAGE_EXTENSION = /\.(avif|bmp|gif|heic|heif|jpe?g|png|svg|tiff?|webp)$/i;
 
 /** Los navegadores dejan `type` vacío en los formatos que no conocen, como HEIC en Windows. */
@@ -11,6 +10,7 @@ export function matchesAccept(file: { name: string; type: string }, accept: stri
     const name = file.name.toLowerCase();
     const type = file.type.toLowerCase();
     return tokens.some((token) => {
+        if (token === '*/*' || token === '*') return true;
         if (token.startsWith('.')) return name.endsWith(token);
         if (token === 'image/*' && !type) return IMAGE_EXTENSION.test(name);
         return token.endsWith('/*') ? type.startsWith(token.slice(0, -1)) : type === token;
@@ -22,7 +22,7 @@ export const acceptText = (accept: string): string =>
     accept
         .split(',')
         .map((token) => token.trim())
-        .filter(Boolean)
+        .filter((token) => token && token !== '*/*' && token !== '*')
         .map((token) => (token.startsWith('.') ? token.slice(1).toUpperCase() : token.endsWith('/*') ? token.slice(0, -2) : token))
         .join(', ');
 

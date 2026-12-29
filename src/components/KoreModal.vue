@@ -6,6 +6,7 @@ import { pushModal, removeModal } from '../composables/modal-inert';
 import { MODAL_SIZE, modalLayout, SLOW, type KoreModalCloseReason, type KoreModalProps } from '../composables/modal-layout';
 import { useSheet } from '../composables/modal-sheet';
 import { useLiveSlots } from '../composables/live-slots';
+import { vShown } from '../composables/shown';
 import { useKoreConfig } from '../config';
 import { createFocusTrap, focusableWithin, type FocusTrap } from '../utils/focus-trap';
 import { lockScroll, unlockScroll } from '../utils/scroll-lock';
@@ -294,7 +295,7 @@ defineExpose({ close });
                  el tema y en oscuro el velo aclaraba la página. -->
             <!-- Con otro modal encima (`inert`) se apaga: dos velos a la vez oscurecían el doble. -->
             <div
-                v-show="open"
+                v-shown="open"
                 class="fixed inset-0 bg-kore-backdrop/50 kore-fade in-[[inert]]:opacity-0"
                 :class="(backdropBlur ?? config.overlay.backdropBlur) && 'backdrop-blur-sm'"
                 aria-hidden="true"
@@ -303,7 +304,7 @@ defineExpose({ close });
             <div class="fixed inset-0 overflow-y-auto overflow-x-hidden" @pointerdown="onPointerdown" @click="onClick">
                 <div class="flex" :class="layout.container">
                     <div
-                        v-show="open"
+                        v-shown="open"
                         ref="panel"
                         :aria-label="titleId ? undefined : title"
                         :aria-labelledby="titleId"

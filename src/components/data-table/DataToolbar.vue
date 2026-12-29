@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Columns3, Download, Ellipsis, FunnelX, Funnel, Search, X } from '@lucide/vue';
 import { computed, nextTick, shallowRef, useId, useTemplateRef } from 'vue';
 import { useDataTable } from '../../composables/data-table';
+import { vShown } from '../../composables/shown';
 import type { KoreBulkAction } from '../../utils/table-types';
 import { replaceText } from '../../utils/text';
 import KoreButton from '../KoreButton.vue';
@@ -184,9 +185,13 @@ const COUNT = 'inline-flex h-5 min-w-5 items-center justify-center rounded-full 
                 </KoreDropdown>
                 <div v-if="table.props.paginated !== false" class="flex items-center gap-2 text-[0.8125rem] text-kore-muted-fg">
                     <label :for="perPageId">{{ texts.per_page }}</label>
-                    <select :id="perPageId" class="min-h-(--kore-control-sm) py-0 ps-2 pe-7 text-[0.8125rem] pointer-coarse:text-base kore-control" :value="table.perPage.value" @change="setPerPage">
-                        <option v-for="size in sizes" :key="size" :value="size">{{ size }}</option>
-                    </select>
+                    <!-- Flecha propia: con la suya, Safari ignora el alto. -->
+                    <div class="relative">
+                        <select :id="perPageId" class="min-h-(--kore-control-sm) appearance-none py-0 ps-2 pe-7 text-[0.8125rem] pointer-coarse:text-base kore-control" :value="table.perPage.value" @change="setPerPage">
+                            <option v-for="size in sizes" :key="size" :value="size">{{ size }}</option>
+                        </select>
+                        <ChevronDown class="pointer-events-none absolute end-2 top-1/2 size-3.5 -translate-y-1/2" aria-hidden="true" />
+                    </div>
                 </div>
                 <slot name="toolbar-end" />
             </div>
@@ -209,7 +214,7 @@ const COUNT = 'inline-flex h-5 min-w-5 items-center justify-center rounded-full 
             </KoreDropdown>
         </div>
 
-        <div v-if="hasFilters && filterLayout === 'slide-down'" v-show="isOpen" :id="panelId" class="kore-slide-down">
+        <div v-if="hasFilters && filterLayout === 'slide-down'" v-shown="isOpen" :id="panelId" class="kore-slide-down">
             <div class="grid grid-cols-1 gap-3 border-t border-kore-border bg-kore-muted/20 px-4 py-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"><DataFilterFields><template v-for="(_, name) in $slots" #[name]="data"><slot :name v-bind="data" /></template></DataFilterFields></div>
         </div>
         <div v-else-if="hasFilters && filterLayout === 'inline'" class="flex flex-wrap items-end gap-3 px-4 pb-3"><DataFilterFields item-class="min-w-40 max-sm:w-full"><template v-for="(_, name) in $slots" #[name]="data"><slot :name v-bind="data" /></template></DataFilterFields></div>

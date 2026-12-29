@@ -115,7 +115,7 @@ function attrsOf(page: number, url: string | null, off: boolean, rel?: 'prev' | 
 </script>
 
 <template>
-    <div v-if="hasPrevious || hasNext || info" class="flex flex-col items-center justify-between gap-3 sm:flex-row" :inert="disabled || undefined">
+    <div v-if="hasPrevious || hasNext || info" class="flex flex-col items-center justify-between gap-3 sm:flex-row sm:flex-wrap" :inert="disabled || undefined">
         <div v-if="info" class="text-[0.8125rem] tabular-nums text-kore-muted-fg" :aria-live="linked ? undefined : 'polite'"><slot name="info" :from="state.from" :to="state.to" :total="state.total">{{ count }}</slot></div>
         <nav v-if="hasPrevious || hasNext" ref="nav" class="flex flex-wrap items-center gap-0.5 sm:gap-1" :class="[info && 'sm:ms-auto', variant === 'compact' && 'rounded-kore-md border border-kore-border bg-kore-surface p-0.5 sm:gap-0.5']" :aria-label="label ?? messages.datatable.pagination">
             <component

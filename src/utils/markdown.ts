@@ -27,7 +27,8 @@ const escapeLine = (line: string): string =>
 const DESTINATION = /^(?:\\.|[^\s()\\<>]|\((?:\\.|[^\s()\\<>])*\))*$/;
 
 function destination(url: string): string {
-    const safe = url.replace(/\s/g, '%20').replaceAll('<', '%3C').replaceAll('>', '%3E').replaceAll('\\', '%5C');
+    // `&#106;` en una dirección es texto; otro lector de Markdown lo tomaría por una letra.
+    const safe = url.replace(/&(?=#?\w+;)/g, '&amp;').replace(/\s/g, '%20').replaceAll('<', '%3C').replaceAll('>', '%3E').replaceAll('\\', '%5C');
     return DESTINATION.test(safe) ? safe : safe.replaceAll('(', '%28').replaceAll(')', '%29');
 }
 
@@ -258,9 +259,10 @@ export const htmlToMarkdown = (html: string): string => richTextToMarkdown(parse
 // ── Markdown → HTML ─────────────────────────────────────────────────────────
 
 const FENCE = /^ {0,3}(`{3,}(?!.*`)|~{3,})/;
-const HEADING = /^ {0,3}(#{1,6})\s+(.*)$/;
-const QUOTE = /^ {0,3}> ?(.*)$/;
-const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])(?:( +)(.*)|)$/;
+// Con `s`: U+2028 es un carácter más, y sin ella `.` se para en él.
+const HEADING = /^ {0,3}(#{1,6})\s+(.*)$/s;
+const QUOTE = /^ {0,3}> ?(.*)$/s;
+const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])(?:( +)(.*)|)$/s;
 
 /** Más anidado que esto se lee como texto: `> > > >…` agotaría la pila del servidor. */
 const MAX_DEPTH = 8;
@@ -336,8 +338,8 @@ function parseBlocks(source: string[], depth: number): string {
             i++;
         } else if (nests && QUOTE.test(line)) {
             flush();
-            const quoted: string[] = [];
-            for (; i < source.length && (match = QUOTE.exec(source[i]!)); i++) quoted.push(match[1]!);
+            const quoted = [QUOTE.exec(line)![1]!];
+            for (i++; i < source.length && (match = QUOTE.exec(source[i]!)); i++) quoted.push(match[1]!);
             const inner = parseBlocks(quoted, depth + 1);
             if (inner) out.push(`<blockquote>${inner}</blockquote>`);
         } else if (nests && (match = ITEM.exec(line)) && !(paragraph.length && isWeakItem(match))) {

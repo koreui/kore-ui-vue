@@ -117,7 +117,8 @@ const attrs = useAttrs();
 /** `required`: el control no lo valida el navegador. */
 const guard = useRequired({
     required: () => Boolean(props.required && !props.static && !locked.value),
-    empty: () => !items.length && !props.existing?.length,
+    // Lo que se va a enviar: una subida pendiente o fallida no cuenta.
+    empty: () => !listOf(model.value).length && !props.existing?.length,
     shows: () => props.showError !== false,
     focus: () => input.value?.focus(),
 });
@@ -357,6 +358,7 @@ async function dropExisting(file: KoreExistingFile): Promise<void> {
         await props.removeExisting?.(file);
         announcement.value = replaceText(messages.vue.upload_removed, { name: file.name });
     } catch (error) {
+        leaving = -1;
         if (!isAbort(error)) problems.push({ key: ++lastProblem, text: errorText(error, messages.vue.action_error) });
     } finally {
         removing.delete(file);

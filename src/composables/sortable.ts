@@ -440,6 +440,8 @@ export function useSortable(settings: SortSettings) {
         if (!list || session || !settings.enabled() || event.ctrlKey || event.metaKey || event.altKey) return;
         if (!/^(Arrow(Up|Down|Left|Right)|Home|End)$/.test(key)) return;
         const last = settings.items().length - 1;
+        // La fila puede haberse ido y seguir pintada hasta el siguiente cuadro.
+        if (index > last) return;
         const rows = rowsOf(list);
         const inline = isInline(list, rows);
         const isSide = key === 'ArrowLeft' || key === 'ArrowRight';

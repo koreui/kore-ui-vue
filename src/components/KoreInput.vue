@@ -126,6 +126,8 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                             ? 'bg-transparent text-kore-fg placeholder:text-kore-muted-fg border-0 outline-none disabled:cursor-not-allowed'
                             : ['kore-control', readonly && READONLY],
                         CONTROL_SIZE[size],
+                        // Con el relleno de un texto, la muestra se queda en una línea.
+                        type === 'color' && 'h-9.5 cursor-pointer p-1',
                         icon && PADDING_LEFT[size],
                         clearable && '[&::-webkit-search-cancel-button]:hidden',
                         rightItems > 0 && (rightItems > 1 ? PADDING_RIGHT_TWO[size] : PADDING_RIGHT[size]),
@@ -142,7 +144,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                         v-show="canClear"
                         type="button"
                         :aria-label="config.messages.form.clear"
-                        class="relative after:absolute after:-inset-1.5 text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus rounded-kore-sm"
+                        class="relative after:absolute after:-inset-y-1.5 after:-left-1.5 after:-right-0.5 text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus rounded-kore-sm"
                         @click="clear"
                     >
                         <X :class="CONTROL_ICON_SIZE[size]" aria-hidden="true" />

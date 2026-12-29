@@ -56,7 +56,7 @@ const titleOf = (item: DataRow, column: TableColumn): string | undefined => {
             class="text-kore-fg"
             :class="[
                 look.cell, look.alignOf(column), look.pinClass(column.key), column.class,
-                column.maxWidth ? 'truncate' : column.wrap === false && 'whitespace-nowrap',
+                column.maxWidth ? 'truncate' : (column.wrap ?? column.type !== 'date') === false && 'whitespace-nowrap',
                 column.type === 'number' && 'tabular-nums',
                 cell === at && 'ring-2 ring-kore-primary ring-inset',
             ]"

@@ -2,6 +2,7 @@
 import { computed, getCurrentInstance, shallowRef, useSlots, type Component } from 'vue';
 import { useLinkTag } from '../composables/link';
 import { useKoreConfig, type KoreButtonVariant, type KoreColor, type KoreIconSource, type KoreSize } from '../config';
+import { linkHref } from '../utils/table-values';
 import KoreIcon from './KoreIcon.vue';
 import KoreSpinner from './KoreSpinner.vue';
 
@@ -127,7 +128,8 @@ const SIZES = {
 };
 
 const linkTag = useLinkTag();
-const tag = computed(() => props.as ?? (props.href ? linkTag(props.href, props.target) : 'button'));
+const url = computed(() => linkHref(props.href));
+const tag = computed(() => props.as ?? (url.value ? linkTag(url.value, props.target) : 'button'));
 const isDisabled = computed(() => props.disabled || isLoading.value);
 const sizing = computed(() => SIZES[props.size ?? config.ui.size]);
 // Un botón que solo lleva icono es cuadrado.
@@ -154,7 +156,7 @@ const native = computed(() =>
         ? // En carga no se deshabilita: el navegador le quitaría el foco y no se lo devolvería.
           { type: props.type, disabled: props.disabled, 'aria-disabled': isLoading.value && !props.disabled ? ('true' as const) : undefined }
         : {
-              href: props.href,
+              href: url.value,
               target: props.target,
               // Solo aquí: un <button> deshabilitado ya no emite eventos, y con dos
               // oyentes Vue descarta un clic que llegue en el milisegundo en que se pinta.

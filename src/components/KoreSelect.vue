@@ -24,6 +24,7 @@ import {
 } from '../composables/select-options';
 import { useSelectSearch, type KoreSelectAsync } from '../composables/select-search';
 import { useSelectWindow, type SelectWindowRow } from '../composables/select-window';
+import { vShown } from '../composables/shown';
 import { useKoreConfig } from '../config';
 import { startFloating, type FloatingHandle } from '../utils/floating';
 import { continueTab, focusableWithin } from '../utils/focus-trap';
@@ -845,7 +846,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                 <!-- Sin `role="listbox"` aquí: dentro va la caja de búsqueda, y un
                      listbox solo admite opciones y grupos. -->
                 <div
-                    v-show="open"
+                    v-shown="open"
                     ref="panel"
                     data-kore-layer
                     class="kore-pop fixed z-[9999] kore-panel flex flex-col overflow-hidden"

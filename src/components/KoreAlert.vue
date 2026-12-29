@@ -2,6 +2,7 @@
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from '@lucide/vue';
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, useTemplateRef, watch } from 'vue';
 import { useHover } from '../composables/hover';
+import { vShown } from '../composables/shown';
 import { useKoreConfig, type KoreIconSource } from '../config';
 import type { KoreBadgeVariant } from '../utils/palette';
 import KoreIcon from './KoreIcon.vue';
@@ -119,7 +120,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 
 <template>
     <div
-        v-show="open"
+        v-shown="open"
         ref="root"
         :role
         class="relative rounded-kore-lg px-4 py-3 kore-slide-down"

@@ -227,6 +227,8 @@ export const deleteSelected: RichOperation = (root) => {
 /** Quita un bloque, y lo que lo contenía si se queda sin nada. Lo que un elemento de lista llevara dentro sube a su sitio. */
 function removeLeaf(root: RichElement, node: RichElement): void {
     const path = pathTo(root, node);
+    // Ya se fue con el que lo contenía.
+    if (!path.length) return;
     const inner = node.children.filter(isBlock).flatMap((n) => (isList(n) ? n.children : [n]));
     replace(path.at(-1)!, node, ...inner);
     for (let i = path.length - 1; i > 0; i--) if (!path[i]!.children.some((c) => c !== '')) replace(path[i - 1]!, path[i]!);

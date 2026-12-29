@@ -153,7 +153,7 @@ Las acciones de una fila son una columna `type: 'actions'`, con `label`, `icon`,
 { key: 'nombre', label: 'Nombre', editable: { validate: (v) => (v ? null : 'Escribe un nombre') } }
 
 const guardar = (cliente: Cliente, campo: string, valor: unknown) =>
-    visitAsync((visita) => router.patch(`/clientes/${cliente.id}`, { [campo]: valor }, { async: true, preserveState: true, preserveScroll: true, ...visita }));
+    visitAsync((visita) => router.patch(`/clientes/${cliente.id}`, { [campo]: valor as string }, { async: true, preserveState: true, preserveScroll: true, ...visita }));
 ```
 
 `async` es necesario: sin él, Inertia cancela un guardado en cuanto se guarda otra celda o se cambia de página, y la tabla lo da por fallido.

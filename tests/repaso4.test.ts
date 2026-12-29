@@ -17,12 +17,22 @@ import KoreCard from '../src/components/KoreCard.vue';
 import KoreChart from '../src/components/KoreChart.vue';
 import KoreCheckbox from '../src/components/KoreCheckbox.vue';
 import KoreDataTable from '../src/components/KoreDataTable.vue';
+import KoreCheckboxGroup from '../src/components/KoreCheckboxGroup.vue';
+import KoreFloatLabel from '../src/components/KoreFloatLabel.vue';
+import KoreKeyValue from '../src/components/KoreKeyValue.vue';
+import KoreButton from '../src/components/KoreButton.vue';
+import KoreRepeater from '../src/components/KoreRepeater.vue';
+import KoreTooltip from '../src/components/KoreTooltip.vue';
 import KoreInputOtp from '../src/components/KoreInputOtp.vue';
 import KoreNumber from '../src/components/KoreNumber.vue';
 import KoreOrderList from '../src/components/KoreOrderList.vue';
 import KoreTransfer from '../src/components/KoreTransfer.vue';
 import KoreTree from '../src/components/KoreTree.vue';
 import { createKoreUi, KoreChartAxisX, KoreChartLine } from '../src';
+import { markdownToHtml, htmlToMarkdown } from '../src/utils/markdown';
+import { createNumberFormat, roundTo } from '../src/utils/number';
+import { pageWindow } from '../src/utils/paginator';
+import { matchesAccept } from '../src/utils/upload';
 import { errorText, firstText } from '../src/utils/error-text';
 
 let mounted: VueWrapper | null = null;
@@ -50,7 +60,17 @@ describe('`required` frena el envío también en los campos que no son un input'
         ['KoreEditor', KoreEditor, {}, '<p>hola</p>'],
         ['KoreTagInput', KoreTagInput, {}, ['a']],
         ['KoreRating', KoreRating, {}, 3],
+        ['KoreDatepicker en la página', KoreDatepicker, { inline: true }, '2026-05-04'],
+        ['KoreColorPicker en la página', KoreColorPicker, { inline: true }, '#ff0000'],
+        ['KoreCheckboxGroup', KoreCheckboxGroup, { options: ['a', 'b'] }, ['a']],
+        ['KoreTransfer', KoreTransfer, { items: ['a', 'b'] }, ['a']],
+        ['KoreKeyValue', KoreKeyValue, {}, { a: '1' }],
+        ['KoreRepeater', KoreRepeater, { fields: [{ key: 'a', label: 'A' }] }, [{ a: '1' }]],
     ] as const;
+    /** Lo que hace el navegador al enviar: jsdom no enfoca el campo que falla. */
+    const send = (form: HTMLFormElement): void => {
+        if (!form.checkValidity()) form.querySelector<HTMLElement>('[data-kore-required]')!.focus();
+    };
 
     it.each(FIELDS)('%s: vacío no deja enviar y lo dice; con valor, sí', async (_, component, props, value) => {
         const model = ref<unknown>(undefined);
@@ -58,7 +78,11 @@ describe('`required` frena el envío también en los campos que no son un input'
 
         expect(form.checkValidity()).toBe(false);
         await settle();
-        expect(form.querySelector('[role="alert"]')?.textContent?.trim()).toBeTruthy();
+        // Con `checkValidity()` solo se pregunta: quien esté escribiendo en otro campo no pierde el foco.
+        expect(document.activeElement).toBe(document.body);
+        send(form);
+        await settle();
+        expect(form.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Rellena este campo');
         expect(form.contains(document.activeElement)).toBe(true);
         expect((document.activeElement as HTMLElement).dataset.koreRequired).toBeUndefined();
         // El que frena no se envía.
@@ -247,5 +271,53 @@ describe('KoreDataTable', () => {
         expect(order).toEqual(['sale 1', 'sale 2']);
         finish[1]!();
         wrapper.unmount();
+    });
+});
+
+describe('lo que rompía el arreglo de `required`', () => {
+    it('la etiqueta flotante y la ayuda van al control, no a la casilla que frena', async () => {
+        for (const wrap of [KoreFloatLabel, KoreTooltip]) {
+            const form = inForm(() => h(wrap as never, { label: 'F', text: 'Ayuda' }, () => h(KoreSelect, { required: true, options: ['a'], name: 's' })));
+            await settle();
+            const guard = form.querySelector('[data-kore-required]')!;
+            expect(guard.id).toBe('');
+            expect(guard.hasAttribute('aria-describedby')).toBe(false);
+            mounted!.unmount();
+        }
+    });
+
+    it('KoreUpload: cuenta lo que se envía, no lo que se ve', async () => {
+        const form = inForm(() => h(KoreUpload, { name: 'f', label: 'F', required: true, upload: async () => 1, modelValue: 'ruta/foto.jpg' }));
+        expect(form.checkValidity()).toBe(true);
+    });
+});
+
+describe('cálculo', () => {
+    it('un salto U+2028 no cuelga ni deshace el markdown', () => {
+        expect(markdownToHtml('> a\u2028')).toContain('<blockquote>');
+        expect(markdownToHtml('- uno\u2028dos')).toContain('<ul>');
+        expect(markdownToHtml('- > a\u2029')).toContain('<blockquote>');
+    });
+
+    it('sin decimales, «12.500» son doce mil quinientos en español', () => {
+        const parse = (locale: string, precision: number) => createNumberFormat({ locale, precision, grouping: true }).parse('12.500');
+        expect([parse('es', 0), parse('es-CL', 0), parse('es', 2), parse('en', 2)]).toEqual([12500, 12500, 12500, 12.5]);
+        expect(roundTo(12345678901234567890, 2)).toBe(12345678901234567890);
+    });
+
+    it('`*/*` lo admite todo, y una página que ya no existe no inventa otra', () => {
+        expect(matchesAccept({ name: 'a.pdf', type: 'application/pdf' }, '*/*')).toBe(true);
+        expect([pageWindow(5, 1, 2), pageWindow(5, 2, 2)]).toEqual([[1], [1, 2]]);
+    });
+
+    it('una dirección con una entidad escrita no se vuelve otra', () => {
+        const url = 'https://a.mx/?q=&amp;#106;&amp;b=1';
+        expect(htmlToMarkdown(markdownToHtml(htmlToMarkdown(`<a href="${url}">x</a>`)))).toBe(htmlToMarkdown(`<a href="${url}">x</a>`));
+        expect(htmlToMarkdown('<code>&copy; a&ntilde;o &Aacute;</code>')).toBe('`© año Á`');
+    });
+
+    it('un enlace con `javascript:` no se pinta', () => {
+        const link = (href: string) => mount(KoreButton, { props: { href, label: 'x' } }).attributes('href');
+        expect([link('java\nscript:alert(1)'), link('/a'), link('mailto:a@b.mx')]).toEqual([undefined, '/a', 'mailto:a@b.mx']);
     });
 });

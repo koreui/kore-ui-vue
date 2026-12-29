@@ -9,6 +9,7 @@ import { onNavigate } from '../composables/navigation';
 import { KORE_SPOTLIGHT, type KoreSpotlightItem, type KoreSpotlightSearch } from '../composables/spotlight';
 import { addRecent, clearRecent, readRecent, type RecentEntry } from '../composables/spotlight-recent';
 import { useSpotlightSearch } from '../composables/spotlight-search';
+import { vShown } from '../composables/shown';
 import { useKoreConfig } from '../config';
 import { createFocusTrap, type FocusTrap } from '../utils/focus-trap';
 import { fuzzySearch } from '../utils/fuzzy';
@@ -332,9 +333,9 @@ const steps = computed(() => (pending.value ? [pending.value.name, ...picked.val
 <template>
     <Teleport v-if="mounted" to="body">
         <div ref="root" data-kore-layer="modal" :data-kore-motion="animated ? undefined : 'off'" class="relative z-[70]" :style="{ zIndex: layer.z.value }">
-            <div v-show="store.isOpen" class="kore-fade fixed inset-0 bg-kore-backdrop/50" aria-hidden="true" @click="store.close()" />
+            <div v-shown="store.isOpen" class="kore-fade fixed inset-0 bg-kore-backdrop/50" aria-hidden="true" @click="store.close()" />
             <div
-                v-show="store.isOpen"
+                v-shown="store.isOpen"
                 ref="panel"
                 role="dialog"
                 aria-modal="true"

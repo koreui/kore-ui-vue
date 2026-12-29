@@ -14,6 +14,10 @@ export function formatNumber(value: unknown, format: KoreNumberFormat, locale: s
 }
 
 /** Una dirección que viene de los datos no puede ejecutar código. El navegador se salta los caracteres de control. */
+/** `javascript:` en un enlace que puede venir de los datos. `data:` se deja: es como se descarga un archivo hecho en el navegador. */
+export const linkHref = <T extends string | null | undefined>(url: T): T | undefined =>
+    (url && /^(?:javascript|vbscript):/i.test(url.replace(/[\u0000-\u0020]/g, '')) ? undefined : url);
+
 export function safeHref(url: string | null | undefined): string | undefined {
     return url && !/^(?:javascript|vbscript|data):/i.test(url.replace(/[\u0000-\u0020]/g, '')) ? url : undefined;
 }

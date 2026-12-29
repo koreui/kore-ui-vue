@@ -39,9 +39,9 @@
         "prepack": "npm run theme:check && npm run locale:check && npm run build"
     },
     "peerDependencies": {
-        "@inertiajs/vue3": "^3.0.0",
+        "@inertiajs/vue3": "^3.3.0",
         "tailwindcss": "^4.1.0",
-        "vue": "^3.5.10"
+        "vue": "^3.5.19"
     },
     "peerDependenciesMeta": {
         "@inertiajs/vue3": {

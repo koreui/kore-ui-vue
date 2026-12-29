@@ -18,6 +18,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, useId, useTemplateRef, 
 import { useLayer } from '../composables/layers';
 import { useLinkTag } from '../composables/link';
 import { onNavigate } from '../composables/navigation';
+import { vShown } from '../composables/shown';
 import { useKoreConfig, type KoreSize } from '../config';
 import { onPressOutside } from '../utils/press-outside';
 import { safeHref } from '../utils/table-values';
@@ -180,7 +181,7 @@ function choose(event: MouseEvent, item: KoreSpeedDialItem): void {
             </button>
 
             <div class="absolute z-20 flex" :class="[PLACE[toward], !open && 'pointer-events-none']">
-            <div v-show="open" :id="menuId" ref="menu" role="menu" :aria-orientation="isColumn ? 'vertical' : 'horizontal'" :aria-label="ariaLabel ?? messages.ui.speed_dial" class="kore-pop flex w-max items-center gap-2" :class="DIRECTION[toward]">
+            <div v-shown="open" :id="menuId" ref="menu" role="menu" :aria-orientation="isColumn ? 'vertical' : 'horizontal'" :aria-label="ariaLabel ?? messages.ui.speed_dial" class="kore-pop flex w-max items-center gap-2" :class="DIRECTION[toward]">
                 <div v-for="(item, i) in actions" :key="`${item.label}-${i}`" class="group relative" :class="labels && !isColumn && 'flex flex-col items-center'" role="none">
                     <component
                         :is="item.href && !item.disabled ? linkTag(item.href, item.target) : item.href ? 'a' : 'button'"

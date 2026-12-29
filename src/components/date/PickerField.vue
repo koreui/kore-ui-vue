@@ -7,6 +7,7 @@ import { usePopover } from '../../composables/popover';
 import { useRequired } from '../../composables/required';
 import { useSelectOnFocus } from '../../composables/select-on-focus';
 import { useSelectForm } from '../../composables/select-form';
+import { vShown } from '../../composables/shown';
 import { useKoreConfig } from '../../config';
 import HiddenValues from '../form/HiddenValues.vue';
 import RequiredInput from '../form/RequiredInput.vue';
@@ -74,7 +75,7 @@ const guard = useRequired({
     required: () => Boolean(props.required && !props.disabled && !props.readonly && !rejected.value),
     empty: () => !props.values.some(Boolean),
     shows: () => props.showError !== false,
-    focus: () => control.value?.focus(),
+    focus: () => (control.value ?? root.value?.querySelector<HTMLElement>('[tabindex="0"]') ?? root.value?.querySelector<HTMLElement>('button:enabled'))?.focus(),
 });
 const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(
     withError(props, () => (rejected.value ? config.messages.vue.typed_invalid : guard.missing.value)),
@@ -396,7 +397,7 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
 
                 <Teleport v-if="mounted" to="body">
                     <div
-                        v-show="open"
+                        v-shown="open"
                         :id="panelId"
                         ref="panel"
                         data-kore-layer

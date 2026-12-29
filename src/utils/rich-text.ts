@@ -55,11 +55,18 @@ const DROPPED = new Set(['object', 'template', 'svg', 'math', 'select', 'audio',
 
 // ── Texto y direcciones ─────────────────────────────────────────────────────
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', colon: ':', tab: '\t', newline: '\n' };
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', colon: ':', tab: '\t', newline: '\n',
+    copy: '©', reg: '®', trade: '™', hellip: '…', mdash: '—', ndash: '–', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', bull: '•', middot: '·', euro: '€', pound: '£', yen: '¥', cent: '¢', sect: '§', deg: '°', plusmn: '±', times: '×', divide: '÷', iexcl: '¡', iquest: '¿', ordf: 'ª', ordm: 'º', larr: '←', rarr: '→',
+};
+/** `&ntilde;` y `&Aacute;`: lo que guardaban los editores de antes. */
+const ACCENTS: Record<string, string> = { acute: '\u0301', grave: '\u0300', circ: '\u0302', uml: '\u0308', tilde: '\u0303', cedil: '\u0327' };
 
 export const decodeEntities = (text: string): string =>
     text.replace(/&(?:#(\d{1,7});?|#x([\da-f]{1,6});?|([a-z][a-z\d]*);)/gi, (all, dec?: string, hex?: string, name?: string) => {
-        if (name) return ENTITIES[name.toLowerCase()] ?? all;
+        if (name) {
+            const [, letter = '', accent = ''] = /^([a-z])(acute|grave|circ|uml|tilde|cedil)$/i.exec(name) ?? [];
+            return ENTITIES[name.toLowerCase()] ?? (letter ? (letter + ACCENTS[accent.toLowerCase()]!).normalize('NFC') : all);
+        }
         const code = dec ? Number(dec) : parseInt(hex!, 16);
         return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
     });

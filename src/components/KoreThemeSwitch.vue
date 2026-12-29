@@ -102,7 +102,7 @@ const choose = (mode: KoreThemeMode): void => theme.setMode(mode);
         </KoreDropdownItem>
     </KoreDropdown>
 
-    <div v-else ref="group" role="radiogroup" :aria-label="name" class="inline-flex items-center gap-1 rounded-kore-lg bg-kore-muted p-1" :data-kore-motion="animated ? undefined : 'off'" @keydown="onKeydown">
+    <div v-else ref="group" role="radiogroup" :aria-label="name" class="inline-flex max-w-full flex-wrap items-center gap-1 rounded-kore-lg bg-kore-muted p-1" :data-kore-motion="animated ? undefined : 'off'" @keydown="onKeydown">
         <button
             v-for="option in modes"
             :key="option.mode"

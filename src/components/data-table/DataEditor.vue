@@ -1,5 +1,6 @@
 <!-- Una celda que se está editando. Intro guarda, Escape lo deja como estaba y salir también guarda. -->
 <script setup lang="ts">
+import { ChevronDown } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue';
 import { useDataTable, type DataRow } from '../../composables/data-table';
 import type { TableColumn } from '../../composables/table-columns';
@@ -116,10 +117,13 @@ const shared = computed(() => ({
 <template>
     <div>
         <textarea v-if="kind === 'textarea'" ref="control" rows="2" :value="draft" v-bind="shared" @input="onInput" @keydown="onKeydown" @blur="onBlur" />
-        <select v-else-if="kind === 'select'" ref="control" :value="draft" v-bind="shared" @pointerdown="isByPointer = true" @keydown="onKeydown" @change="onChange" @blur="onBlur">
-            <option v-if="isUnknown" :value="draft">{{ draft }}</option>
-            <option v-for="option in options" :key="option.value" :value="String(option.value)">{{ option.label }}</option>
-        </select>
+        <div v-else-if="kind === 'select'" class="relative">
+            <select ref="control" :value="draft" v-bind="shared" class="appearance-none pe-7" @pointerdown="isByPointer = true" @keydown="onKeydown" @change="onChange" @blur="onBlur">
+                <option v-if="isUnknown" :value="draft">{{ draft }}</option>
+                <option v-for="option in options" :key="option.value" :value="String(option.value)">{{ option.label }}</option>
+            </select>
+            <ChevronDown class="pointer-events-none absolute end-2 top-1/2 size-3.5 -translate-y-1/2 text-kore-muted-fg" aria-hidden="true" />
+        </div>
         <input v-else ref="control" :type="kind === 'number' ? 'text' : kind" :inputmode="kind === 'number' ? 'decimal' : undefined" :value="draft" v-bind="shared" @beforeinput="onBeforeInput" @input="onInput" @keydown="onKeydown" @blur="onBlur" />
         <p v-if="error" :id="errorId" role="alert" class="mt-1 text-xs whitespace-normal text-kore-destructive-text">{{ error }}</p>
     </div>

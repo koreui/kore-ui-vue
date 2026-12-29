@@ -174,14 +174,15 @@ export type KoreTableFilter = BaseFilter &
         | { type: 'date-range'; minDate?: string; maxDate?: string }
     );
 
-export interface KoreNumberRange {
+export type KoreNumberRange = {
     min: number | null;
     max: number | null;
-}
+};
 /** Un número en `number-range`, una lista en `multiselect`, `[desde, hasta]` en `date-range`. */
-export type KoreFilterValue = string | number | boolean | null | undefined | KoreNumberRange | readonly (string | number | null)[];
+export type KoreFilterValue = string | number | boolean | null | undefined | KoreNumberRange | (string | number | null)[];
 
-export interface KoreTableQuery {
+/** `type` y no `interface`: así se puede mandar tal cual con el `router` de Inertia. */
+export type KoreTableQuery = {
     search: string;
     /** El primero manda y los demás desempatan. */
     sorts: KoreTableSort[];
@@ -192,7 +193,7 @@ export interface KoreTableQuery {
     preset: string | null;
     /** Solo con paginación por cursor. */
     cursor: string | null;
-}
+};
 
 export interface KoreTablePreset {
     key: string;

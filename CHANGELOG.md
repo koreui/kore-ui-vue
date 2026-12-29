@@ -24,6 +24,16 @@
 - Un slot puesto con `v-if` cuenta aunque llegue después de montar, en `KoreInput`, `KoreNumber`, `KoreCard`, `KoreModal`, `KoreConfirm`, `KoreDataTable` y las casillas.
 - Hacen efecto `size` en `KoreOrderList` y `KoreTransfer`, y, ya montados, `collapsed` en `KoreSidebarGroup`, `preview` en `KoreUpload` y `uppercase` en `KoreInputOtp`. `KoreChartAxisX` admite una función en `format` con fechas y categorías, y `label` da nombre a los donuts y embudos.
 - `KoreTree` trata como fallo una respuesta que no es una lista, y `createUploader` una vacía.
+- Un salto de línea U+2028 dentro de una cita en Markdown colgaba la página, y con SSR el servidor.
+- `KoreNumber` sin decimales lee «12.500» como doce mil quinientos en los idiomas con coma decimal; antes, 13. `KoreUpload` admite `accept="*/*"`.
+- `KoreEditor` ya no da un error al borrar desde un párrafo hasta el interior de una lista anidada. Al pasar a Markdown se conservan `&ntilde;` y los demás acentos escritos como entidad.
+- Firefox anima también los cierres: ventanas, cajones, menús, listas y avisos.
+- `required`: frena también en `KoreCheckboxGroup`, `KoreTransfer`, `KoreKeyValue` y `KoreRepeater`; el foco solo se mueve al enviar o con `reportValidity()`, no con `checkValidity()`; llega al calendario y a los colores con `inline`; `KoreUpload` cuenta lo que se va a enviar. La etiqueta de `KoreFloatLabel` y la ayuda de `KoreTooltip` van al control.
+- `KoreDataTable`: abrir una celda no mueve las columnas. Las fechas no se parten en dos líneas. En Safari, «Por página» y las celdas con opciones miden lo que los demás campos.
+- El pie de `KoreCard` y `KoreStepper` no parte en columnas un texto con enlaces.
+- `KoreButton`, `KoreCard`, `KoreStats` y `KoreSidebarItem` tampoco enlazan `javascript:`.
+- `KoreInput` con `type="color"` enseña el color. La paginación en táctil cabe en una fila, y `KoreThemeSwitch` con textos, a 320 px.
+- Requisitos: Vue 3.5.19 (antes avisaba en desarrollo) e Inertia 3.3.
 - Colores: los sólidos y su estado con el ratón encima llegan a 4,5 de contraste, igual que en kore-ui. El verde y el azul informativo son más oscuros.
 - `KoreBreadcrumbs` y `KoreSpeedDial` no enlazan direcciones `javascript:`. `hidden` y `lg:hidden` ocultan `KoreNavbar` y `KoreSidebar`.
 - `KoreSidebarToggle` avisa si no existe la barra que tendría que abrir.
