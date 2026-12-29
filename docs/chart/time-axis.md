@@ -26,7 +26,7 @@ Valen los textos ISO (`2026-02-01`, `2026-02-01T08:00:00Z`) y los objetos `Date`
 
 - Las filas se ordenan por fecha.
 - Las barras miden lo que la separación más pequeña entre dos fechas.
-- Un hueco no corta la línea, salvo que lleve [`max-gap`](line.md#huecos).
+- Un hueco no corta la línea, salvo que lleve [`max-gap`](line.md#huecos-en-los-datos).
 
 ## Marcas del eje
 

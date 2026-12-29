@@ -32,7 +32,7 @@ El eje Y se ajusta a los valores y no incluye el cero por obligación, al contra
 | `monotone` | Con una curva que no se sale del rango de los dos puntos que une |
 | `step` | Con escalones |
 
-## Huecos
+## Huecos en los datos
 
 Un `null` corta la línea y el tooltip escribe «—». Una fila que no existe no la corta: el trazo une las dos vecinas. Con `max-gap`, se corta cuando dos puntos están más separados que eso:
 
