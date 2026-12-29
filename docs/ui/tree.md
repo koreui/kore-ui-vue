@@ -1,0 +1,38 @@
+# KoreTree
+
+```vue
+<KoreTree :nodes="carpetas" node-key="id" node-label="name" aria-label="Carpetas" @node-click="abrir" />
+```
+
+Los nodos son `{ key, label, children?, icon?, disabled? }`. Con otros nombres (un modelo de Eloquent, por ejemplo) se dicen en `node-key`, `node-label` y `node-children`.
+
+| Prop | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `nodes` | `T[]` | — | |
+| `v-model:expanded` | `(string \| number)[]` | `[]` | Las ramas abiertas |
+| `v-model:selected` | `(string \| number)[]` | `[]` | Los elegidos. Siempre una lista, también con `single` |
+| `selectable` | `boolean` | `false` | |
+| `selectionMode` | `single \| multiple \| checkbox` | `single` | |
+| `cascade` | `boolean` | `false` | Con casillas: marcar una rama marca lo que cuelga, y a medias queda mixta. No toca lo deshabilitado |
+| `expandOnClick` | `boolean` | `true` | Pulsar una rama la abre, además de elegirla |
+| `loadChildren` | `(node) => Promise<T[]>` | — | Pide los hijos la primera vez que se abre una rama |
+| `filter`, `v-model:filterText`, `filterPlaceholder` | | | Buscador, sin distinguir tildes ni mayúsculas |
+| `ariaLabel`, `animated` | | | |
+
+Slots `node` (`node`, `label`, `level`, `expanded`, `selected`) y `empty`. Eventos `nodeClick` y `loadError`. Con una `ref`: `expandAll()`, `collapseAll()` y `reload(clave?)`.
+
+## Hijos bajo demanda
+
+```vue
+<KoreTree :nodes="raices" :load-children="async (n) => (await fetch(`/carpetas/${n.key}`)).json()" />
+```
+
+Se llama con los nodos que no traen `children`. Un nodo sin hijos es `children: []`. Si la petición falla, la rama lo dice y deja reintentar. En cascada, lo que aún no se ha pedido no se añade a la selección: solo está la clave de la rama.
+
+## Teclado
+
+Flechas para moverse, abrir y cerrar; Inicio y Fin; Intro o espacio para elegir; y escribir el principio del nombre.
+
+## Novedades frente a kore-ui
+
+`cascade`, `loadChildren`, `expandOnClick`, claves propias, búsqueda por letras y solo se pintan las ramas abiertas.

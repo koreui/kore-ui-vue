@@ -1,6 +1,7 @@
 import { inject, type Component, type InjectionKey } from 'vue';
 import { en } from './locale/en';
 import { es, type KoreMessages } from './locale/es';
+import type { KoreCarouselVisible } from './components/KoreCarousel.vue';
 import type { KoreEditorTool } from './components/KoreEditor.vue';
 import type { KoreBadgeVariant, KoreTone } from './utils/palette';
 import type { KorePlacement } from './utils/floating';
@@ -41,6 +42,18 @@ export interface KoreConfig {
         badge: { variant: KoreBadgeVariant };
         boolean: { trueIcon: KoreIconSource | null; falseIcon: KoreIconSource | null; trueColor: KoreTone; falseColor: KoreTone };
         card: Pick<KoreLook, 'bordered' | 'shadow' | 'padding'>;
+        carousel: {
+            autoplay: boolean;
+            /** Milisegundos. */
+            interval: number;
+            loop: boolean;
+            pauseOnHover: boolean;
+            showIndicators: boolean;
+            showNavigation: boolean;
+            numVisible: KoreCarouselVisible;
+            /** Píxeles entre diapositivas. */
+            gap: number;
+        };
         chip: { variant: KoreBadgeVariant };
         clipboard: { variant: 'input' | 'inline' | 'icon' };
         descriptions: { columns: 1 | 2 | 3; layout: 'horizontal' | 'vertical'; bordered: boolean | null };
@@ -51,6 +64,10 @@ export interface KoreConfig {
         pageLoading: { type: 'spinner' | 'dots' | 'pulse'; blur: boolean; text: string | null };
         progress: { size: KoreSize; color: KoreTone | 'auto' };
         skeleton: { animation: 'shimmer' | 'pulse' | 'none' };
+        kanban: { columnWidth: string };
+        sortable: { handle: boolean };
+        splitter: { orientation: 'horizontal' | 'vertical'; gutterSize: number };
+        transfer: { searchable: boolean };
         stats: Pick<KoreLook, 'bordered' | 'shadow' | 'padding'> & { variant: 'default' | 'compact'; animated: boolean };
         stepper: { variant: 'horizontal' | 'vertical' | 'compact'; linear: boolean };
         tab: { variant: 'line' | 'pill' | 'enclosed' };
@@ -160,6 +177,7 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             badge: { variant: 'soft', ...options.ui?.badge },
             boolean: { trueIcon: null, falseIcon: null, trueColor: 'success', falseColor: 'destructive', ...options.ui?.boolean },
             card: { bordered: null, shadow: null, padding: null, ...options.ui?.card },
+            carousel: { autoplay: false, interval: 5000, loop: true, pauseOnHover: true, showIndicators: true, showNavigation: true, numVisible: 1, gap: 16, ...options.ui?.carousel },
             chip: { variant: 'soft', ...options.ui?.chip },
             clipboard: { variant: 'input', ...options.ui?.clipboard },
             descriptions: { columns: 1, layout: 'horizontal', bordered: null, ...options.ui?.descriptions },
@@ -169,6 +187,10 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             pageLoading: { type: 'spinner', blur: true, text: null, ...options.ui?.pageLoading },
             progress: { size: 'md', color: 'primary', ...options.ui?.progress },
             skeleton: { animation: 'shimmer', ...options.ui?.skeleton },
+            kanban: { columnWidth: '18rem', ...options.ui?.kanban },
+            sortable: { handle: false, ...options.ui?.sortable },
+            splitter: { orientation: 'horizontal', gutterSize: 8, ...options.ui?.splitter },
+            transfer: { searchable: true, ...options.ui?.transfer },
             stats: { variant: 'default', animated: true, bordered: null, shadow: null, padding: null, ...options.ui?.stats },
             stepper: { variant: 'horizontal', linear: false, ...options.ui?.stepper },
             tab: { variant: 'line', ...options.ui?.tab },

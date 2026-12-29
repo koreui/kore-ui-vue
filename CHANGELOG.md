@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- Colecciones: `KoreTree`, `KoreSortable`, `KoreOrderList`, `KoreTransfer`, `KoreKanban`, `KoreSplitter` y `KoreCarousel`, con sus piezas.
 - Interactivos: `KoreDropdown`, `KorePopover`, `KoreTooltip`, `KoreTab`, `KoreAccordion` y `KoreStepper`, con sus piezas, y `KoreSkeletonStepper`.
 - Los paneles de fecha, hora y color se cierran también en iOS al tocar fuera, y no al usar un select o un modal abiertos desde ellos.
 - Presentación y datos: `KoreAlert`, `KoreAvatar`, `KoreAvatarGroup`, `KoreBadge`, `KoreBoolean`, `KoreButtonGroup`, `KoreCard`, `KoreChip`, `KoreClipboard`, `KoreDescriptions`, `KoreDivider`, `KoreEmptyState`, `KoreKbd`, `KoreLoading`, `KorePageLoading` con `usePageLoading()`, `KorePagination`, `KoreProgress`, `KoreProgressCircle`, `KoreResult`, `KoreSkeleton` y sus siluetas, `KoreStats`, `KoreTable` y `KoreTimeline`.

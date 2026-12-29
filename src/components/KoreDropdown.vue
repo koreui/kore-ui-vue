@@ -11,6 +11,7 @@ import { usePopover } from '../composables/popover';
 import { panelWidth, useOpenModel, useTrigger } from '../composables/trigger';
 import { useKoreConfig } from '../config';
 import type { KorePlacement } from '../utils/floating';
+import { createTypeahead } from '../utils/typeahead';
 import KoreButton from './KoreButton.vue';
 
 const props = withDefaults(
@@ -91,18 +92,7 @@ function onTriggerKeydown(event: KeyboardEvent): void {
     else openAt(event.key === 'ArrowUp' ? 'last' : 'first');
 }
 
-let typed = '';
-let typedAt = 0;
-
-/** Escribir el principio de una opción lleva hasta ella; repetir la letra pasa a la siguiente. */
-function search(letter: string, list: HTMLElement[], at: number): HTMLElement | undefined {
-    const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
-    typed = Date.now() - typedAt > 600 ? letter : typed + letter;
-    typedAt = Date.now();
-    const text = plain([...typed].every((c) => c === typed[0]) ? letter : typed);
-    const from = at + (typed.length === 1 || text.length === 1 ? 1 : 0);
-    return [...list.slice(Math.max(from, 0)), ...list.slice(0, Math.max(from, 0))].find((item) => plain(item.textContent ?? '').startsWith(text));
-}
+const search = createTypeahead();
 
 function onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Tab') return popover.onTab(event);
@@ -119,7 +109,7 @@ function onKeydown(event: KeyboardEvent): void {
         // Un enlace solo responde a Intro.
         event.preventDefault();
         return list[at]!.click();
-    } else if (event.key.length === 1 && event.key !== ' ') next = search(event.key, list, at);
+    } else if (event.key.length === 1 && event.key !== ' ') next = list[search(event.key, list.map((item) => item.textContent ?? ''), at)];
     else return;
 
     event.preventDefault();

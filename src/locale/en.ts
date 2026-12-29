@@ -288,6 +288,10 @@ export const en: KoreMessages = {
         "copy_failed": "Could not copy",
         "content": "Content",
         "step_complete": "completed",
-        "step_error": "has errors"
+        "step_error": "has errors",
+        "move_item": "Move :item: drag it or use the arrow keys",
+        "moved_to": "Moved to :list, position :to of :total",
+        "transfer_available": "Available",
+        "transfer_selected": "Selected"
     }
 };

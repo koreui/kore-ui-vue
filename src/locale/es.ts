@@ -286,7 +286,11 @@ export const es = {
         "copy_failed": "No se pudo copiar",
         "content": "Contenido",
         "step_complete": "completado",
-        "step_error": "con errores"
+        "step_error": "con errores",
+        "move_item": "Mover :item: arrastra o usa las flechas",
+        "moved_to": "Movida a :list, posición :to de :total",
+        "transfer_available": "Disponibles",
+        "transfer_selected": "Seleccionados"
     }
 };
 
