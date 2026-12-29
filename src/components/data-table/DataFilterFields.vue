@@ -1,0 +1,144 @@
+<!-- Un campo por filtro. Los que se escriben esperan a que se deje de teclear. -->
+<script setup lang="ts">
+import { onBeforeUnmount, shallowReactive, watch } from 'vue';
+import { useDataTable } from '../../composables/data-table';
+import type { KoreFilterValue, KoreNumberRange, KoreTableFilter } from '../../utils/table-types';
+import KoreDatepicker from '../KoreDatepicker.vue';
+import KoreInput from '../KoreInput.vue';
+import KoreNumber from '../KoreNumber.vue';
+import KoreSelect from '../KoreSelect.vue';
+
+defineProps<{ itemClass?: string }>();
+const table = useDataTable();
+const { messages, datatable } = table.config;
+
+/** Lo que se está escribiendo y todavía no se ha pedido. */
+const drafts = shallowReactive<Record<string, KoreFilterValue>>({});
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
+const valueOf = (filter: KoreTableFilter): any => (filter.key in drafts ? drafts[filter.key] : (table.query.value.filters[filter.key] ?? null));
+const rangeOf = (filter: KoreTableFilter): KoreNumberRange => (valueOf(filter) as KoreNumberRange | null) ?? { min: null, max: null };
+
+function commit(key: string): void {
+    clearTimeout(timers.get(key));
+    timers.delete(key);
+    if (!(key in drafts)) return;
+    const value = drafts[key];
+    delete drafts[key];
+    table.setFilter(key, value);
+}
+function later(filter: KoreTableFilter, value: KoreFilterValue): void {
+    drafts[filter.key] = value;
+    clearTimeout(timers.get(filter.key));
+    timers.set(filter.key, setTimeout(() => commit(filter.key), datatable.searchDebounce));
+}
+function now(filter: KoreTableFilter, value: KoreFilterValue): void {
+    drafts[filter.key] = value;
+    commit(filter.key);
+}
+/** Con un solo extremo elegido todavía no hay nada que pedir. */
+function setDates(filter: KoreTableFilter, value: unknown): void {
+    const dates = ((value ?? []) as (string | null)[]).filter(Boolean);
+    if (dates.length === 1) drafts[filter.key] = [dates[0]!, null];
+    else now(filter, dates.length ? dates : null);
+}
+// Quitar los filtros gana a lo que estuviera a medio escribir.
+watch(() => table.query.value.filters, () => {
+    for (const key of Object.keys(drafts)) if (!timers.has(key)) delete drafts[key];
+});
+onBeforeUnmount(() => [...timers.keys()].forEach(commit));
+
+const yesNo = (filter: KoreTableFilter): { value: string; label: string }[] =>
+    filter.type === 'boolean' ? [{ value: '1', label: filter.trueLabel ?? messages.ui.yes }, { value: '0', label: filter.falseLabel ?? messages.ui.no }] : [];
+</script>
+
+<template>
+    <div v-for="filter in table.filterDefs.value" :key="filter.key" :class="itemClass">
+        <slot :name="`filter-${filter.key}`" :filter :value="table.query.value.filters[filter.key]" :set="(value: KoreFilterValue) => table.setFilter(filter.key, value)">
+            <KoreSelect
+                v-if="filter.type === 'select' || filter.type === 'multiselect'"
+                size="sm"
+                :label="filter.label"
+                :options="filter.options"
+                :multiple="filter.type === 'multiselect'"
+                :max="filter.type === 'multiselect' ? filter.max : undefined"
+                :searchable="filter.searchable"
+                :placeholder="filter.placeholder ?? messages.vue.filter_any"
+                clearable
+                :model-value="filter.type === 'multiselect' ? (valueOf(filter) ?? []) : valueOf(filter)"
+                @update:model-value="now(filter, $event as KoreFilterValue)"
+            />
+            <KoreSelect
+                v-else-if="filter.type === 'boolean'"
+                size="sm"
+                :label="filter.label"
+                :options="yesNo(filter)"
+                :placeholder="filter.placeholder ?? messages.vue.filter_any"
+                clearable
+                :model-value="valueOf(filter) === null ? null : valueOf(filter) ? '1' : '0'"
+                @update:model-value="now(filter, $event === '1' ? true : $event === '0' ? false : null)"
+            />
+            <KoreNumber
+                v-else-if="filter.type === 'number'"
+                size="sm"
+                :label="filter.label"
+                :min="filter.min"
+                :max="filter.max"
+                :step="filter.step"
+                :placeholder="filter.placeholder"
+                :model-value="valueOf(filter)"
+                @update:model-value="later(filter, $event as number | null)"
+            />
+            <div v-else-if="filter.type === 'number-range'" role="group" :aria-label="filter.label">
+                <span class="mb-1 block text-sm font-medium text-kore-fg" aria-hidden="true">{{ filter.label }}</span>
+                <div class="flex items-center gap-2">
+                    <KoreNumber
+                        v-for="side in (['min', 'max'] as const)"
+                        :key="side"
+                        size="sm"
+                        class="min-w-0 flex-1"
+                        :controls="false"
+                        :min="filter.min"
+                        :max="filter.max"
+                        :step="filter.step"
+                        :aria-label="`${filter.label}: ${side === 'min' ? messages.vue.filter_min : messages.vue.filter_max}`"
+                        :placeholder="side === 'min' ? messages.vue.filter_min : messages.vue.filter_max"
+                        :model-value="rangeOf(filter)[side]"
+                        @update:model-value="later(filter, { ...rangeOf(filter), [side]: $event })"
+                    />
+                </div>
+            </div>
+            <KoreDatepicker
+                v-else-if="filter.type === 'date'"
+                size="sm"
+                :label="filter.label"
+                :min-date="filter.minDate"
+                :max-date="filter.maxDate"
+                :placeholder="filter.placeholder ?? messages.vue.filter_any"
+                clearable
+                :model-value="valueOf(filter)"
+                @update:model-value="now(filter, $event ?? null)"
+            />
+            <KoreDatepicker
+                v-else-if="filter.type === 'date-range'"
+                mode="range"
+                size="sm"
+                :label="filter.label"
+                :min-date="filter.minDate"
+                :max-date="filter.maxDate"
+                :placeholder="filter.placeholder ?? messages.vue.filter_any"
+                clearable
+                :model-value="valueOf(filter)"
+                @update:model-value="setDates(filter, $event)"
+            />
+            <KoreInput
+                v-else
+                size="sm"
+                :label="filter.label"
+                :placeholder="filter.placeholder"
+                clearable
+                :model-value="valueOf(filter) ?? ''"
+                @update:model-value="later(filter, $event as string)"
+            />
+        </slot>
+    </div>
+</template>

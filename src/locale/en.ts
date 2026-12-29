@@ -307,6 +307,16 @@ export const en: KoreMessages = {
         "chart_others": "Other",
         "zoom_in": "Zoom in",
         "zoom_out": "Zoom out",
-        "zoom_reset": "Show all"
+        "zoom_reset": "Show all",
+        "table_other_pages": "(includes other pages)",
+        "table_select_matching": "Select all :total",
+        "table_clear_selection": "Clear selection",
+        "table_edit": "Edit :column",
+        "table_sort": "Sort",
+        "table_page_of": ":page of :pages",
+        "filter_any": "Any",
+        "filter_min": "minimum",
+        "filter_max": "maximum",
+        "table_rows": "Table"
     }
 };

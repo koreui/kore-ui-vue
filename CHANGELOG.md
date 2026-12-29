@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- `KoreDataTable`: búsqueda, filtros, orden, páginas, selección, acciones, edición, vistas y exportación, con las filas en el navegador o con el servidor mediante `useTableVisit()`. `KorePagination` gana `variant` y `more`.
 - Gráficos: `KoreChart` con línea, área, barras, puntos, cascada, donut, embudo, medidor y mapa de calor, y sus piezas de ejes, leyenda, tooltip, zoom, referencias y datos en directo. Los pinta el servidor, sin librerías.
 - Fuera de iOS, abrir un modal, un cajón o la búsqueda ya no fija el `<body>`: en Firefox se llevaba las cabeceras fijas.
 - Navegación y shell: `KoreShell`, `KoreSidebar` y sus piezas con `useSidebar()`, `KoreNavbar`, `KoreToolbar`, `KoreBreadcrumbs`, `KoreSpeedDial`, `KoreSpotlight` con `useSpotlight()` y `useSpotlightItems()`, y `KoreThemeSwitch` con `useTheme()`. `createKoreUi` gana `currentUrl` y `cookies`, para que el servidor pinte el menú y el tema como los dejó el usuario.

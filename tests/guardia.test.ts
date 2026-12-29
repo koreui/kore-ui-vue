@@ -29,8 +29,8 @@ function donde(patron: RegExp, lista = archivos): string[] {
 
 describe('coherencia visual', () => {
     it('sombras, radios, duraciones y foco salen del sistema', () => {
-        // Es el nombre de una prop, no la clase.
-        const permitidos = ['components/KoreSkeleton.vue: rounded'];
+        // Es el nombre o el valor de una prop, no la clase.
+        const permitidos = ['components/KoreSkeleton.vue: rounded', 'utils/table-types.ts: rounded', 'components/data-table/DataCell.vue: rounded'];
         expect(donde(/(?<![\w-])(shadow-(xs|sm|md|lg|xl|2xl)|rounded(-(sm|md|lg|xl|2xl|3xl))?|duration-\d+|focus(-visible)?:(ring|outline)[\w-]*)(?=[\s'"`])/g).filter((c) => !permitidos.includes(c))).toEqual([]);
     });
 

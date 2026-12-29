@@ -1,4 +1,13 @@
 <!-- Con `paginator`, enlaces; con `total` y `v-model:page`, botones. -->
+<script lang="ts">
+/**
+ * `default`: flechas y números. `simple`: «Anterior» y «Siguiente», para cuando el número
+ * no dice nada. `compact`: «3 / 12» en un carril, que siempre ocupa lo mismo. `minimal`:
+ * los números sin cajas.
+ */
+export type KorePaginationVariant = 'default' | 'simple' | 'compact' | 'minimal';
+</script>
+
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { computed, nextTick, onMounted, useTemplateRef, watch, type Component } from 'vue';
@@ -13,6 +22,9 @@ const props = withDefaults(
         /** Sin `paginator`: cuántos resultados hay. */
         total?: number;
         perPage?: number;
+        /** Sin `paginator` ni `total`: si hay una página después. */
+        more?: boolean;
+        variant?: KorePaginationVariant;
         /** Páginas a cada lado de la actual. */
         siblings?: number;
         /** «Mostrando 1 a 15 de 45 resultados». */
@@ -24,7 +36,7 @@ const props = withDefaults(
         label?: string;
         disabled?: boolean;
     }>(),
-    { perPage: 15, siblings: 2 },
+    { perPage: 15, siblings: 2, variant: 'default', more: undefined },
 );
 
 const model = defineModel<number>('page', { default: 1 });
@@ -35,6 +47,9 @@ const { link, form, messages } = useKoreConfig();
 
 const state = computed<PageInfo>(() => {
     if (props.paginator) return readPaginator(props.paginator);
+    if (props.more !== undefined && props.total === undefined) {
+        return { page: Math.max(1, model.value), pages: 0, total: null, previous: null, next: null, url: () => null, from: null, to: null };
+    }
     const total = props.total ?? 0;
     const pages = Math.max(1, Math.ceil(total / props.perPage));
     const page = Math.min(Math.max(1, model.value), pages);
@@ -45,8 +60,8 @@ const state = computed<PageInfo>(() => {
 });
 const linked = computed(() => Boolean(props.paginator));
 const hasPrevious = computed(() => (linked.value ? state.value.previous !== null : state.value.page > 1));
-const hasNext = computed(() => (linked.value ? state.value.next !== null : state.value.page < state.value.pages));
-const items = computed(() => pageSlots(state.value.page, state.value.pages, props.siblings));
+const hasNext = computed(() => (linked.value ? state.value.next !== null : (props.more ?? state.value.page < state.value.pages)));
+const items = computed(() => (props.variant === 'simple' || props.variant === 'compact' ? [] : pageSlots(state.value.page, state.value.pages, props.siblings)));
 
 // Al filtrar puede haber menos páginas. Quien tiene la página debe saberlo, o pediría una que no existe.
 onMounted(() => {
@@ -72,11 +87,18 @@ const count = computed(() => {
     return replaceText(messages.datatable.showing, { from: write.format(from ?? 0), to: write.format(to ?? 0), total: write.format(total) });
 });
 
-const BASE = 'inline-flex h-8 min-w-8 items-center justify-center rounded-kore-md px-2 text-[0.8125rem] tabular-nums kore-transition kore-focus pointer-coarse:h-9 pointer-coarse:min-w-9';
 const ONLY = { wide: 'max-sm:hidden', narrow: 'sm:hidden' };
-const NORMAL = `${BASE} text-kore-fg hover:bg-kore-muted`;
-const CURRENT = `${BASE} border border-kore-input bg-kore-field font-semibold text-kore-fg shadow-kore-xs`;
-const OFF = `${BASE} cursor-not-allowed text-kore-muted-fg/40`;
+const BOX = 'inline-flex h-8 min-w-8 items-center justify-center rounded-kore-md px-2 text-[0.8125rem] tabular-nums kore-transition kore-focus pointer-coarse:h-9 pointer-coarse:min-w-9';
+const BARE = 'relative inline-flex min-w-7 items-center justify-center rounded-kore-sm px-1 py-1 text-sm tabular-nums kore-transition kore-focus pointer-coarse:min-h-9 pointer-coarse:min-w-9';
+const RAIL = 'inline-flex size-7 items-center justify-center rounded-kore-sm kore-transition kore-focus pointer-coarse:size-9';
+const LOOK = {
+    default: { base: BOX, on: 'text-kore-fg hover:bg-kore-muted', current: 'border border-kore-input bg-kore-field font-semibold text-kore-fg shadow-kore-xs' },
+    simple: { base: 'kore-tool', on: '', current: '' },
+    compact: { base: RAIL, on: 'text-kore-fg hover:bg-kore-muted', current: '' },
+    minimal: { base: BARE, on: 'text-kore-muted-fg hover:text-kore-fg', current: 'font-semibold text-kore-primary-text after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:rounded-full after:bg-kore-primary' },
+};
+const look = computed(() => LOOK[props.variant]);
+const arrow = (isOn: boolean): string[] => [look.value.base, isOn ? look.value.on : props.variant === 'simple' ? 'cursor-not-allowed opacity-50' : 'cursor-not-allowed text-kore-muted-fg/40'];
 
 /**
  * Un enlace o un botón. En botones, el que se queda sin sitio adonde ir sigue siendo el
@@ -94,25 +116,30 @@ function attrsOf(page: number, url: string | null, off: boolean, rel?: 'prev' | 
 
 <template>
     <div v-if="hasPrevious || hasNext || info" class="flex flex-col items-center justify-between gap-3 sm:flex-row" :inert="disabled || undefined">
-        <div v-if="info" class="text-[0.8125rem] tabular-nums text-kore-muted-fg"><slot name="info" :from="state.from" :to="state.to" :total="state.total">{{ count }}</slot></div>
-        <nav v-if="hasPrevious || hasNext" ref="nav" class="flex flex-wrap items-center gap-0.5 sm:gap-1" :class="info && 'sm:ms-auto'" :aria-label="label ?? messages.datatable.pagination">
+        <div v-if="info" class="text-[0.8125rem] tabular-nums text-kore-muted-fg" :aria-live="linked ? undefined : 'polite'"><slot name="info" :from="state.from" :to="state.to" :total="state.total">{{ count }}</slot></div>
+        <nav v-if="hasPrevious || hasNext" ref="nav" class="flex flex-wrap items-center gap-0.5 sm:gap-1" :class="[info && 'sm:ms-auto', variant === 'compact' && 'rounded-kore-md border border-kore-border bg-kore-surface p-0.5 sm:gap-0.5']" :aria-label="label ?? messages.datatable.pagination">
             <component
                 :is="tagOf(!hasPrevious)"
                 v-bind="attrsOf(state.page - 1, state.previous, !hasPrevious, 'prev')"
-                :class="hasPrevious ? NORMAL : OFF"
+                :class="arrow(hasPrevious)"
                 :aria-label="messages.datatable.previous"
             >
                 <ChevronLeft class="size-4 rtl:rotate-180" aria-hidden="true" />
+                <template v-if="variant === 'simple'">{{ messages.datatable.previous }}</template>
             </component>
 
+            <span v-if="variant === 'compact' && state.page > 0" class="px-2 text-sm text-kore-muted-fg tabular-nums select-none">
+                <span class="font-semibold text-kore-fg">{{ state.page }}</span><template v-if="state.pages"> / {{ state.pages }}</template>
+            </span>
+
             <template v-for="({ page: item, only }, i) in items" :key="item ?? `salto-${i}`">
-                <span v-if="item === null" :class="[BASE, 'text-kore-muted-fg/40', only && ONLY[only]]" aria-hidden="true">…</span>
+                <span v-if="item === null" :class="[look.base, 'text-kore-muted-fg/40', only && ONLY[only]]" aria-hidden="true">…</span>
                 <!-- La actual también es un enlace: al elegir un número, el elemento no cambia y conserva el foco. -->
                 <component
                     :is="tagOf(linked && !state.url(item))"
                     v-else
                     v-bind="attrsOf(item, state.url(item), linked && !state.url(item))"
-                    :class="[item === state.page ? CURRENT : NORMAL, only && ONLY[only]]"
+                    :class="[look.base, item === state.page ? look.current : look.on, only && ONLY[only]]"
                     :aria-current="item === state.page ? 'page' : undefined"
                     :aria-label="replaceText(messages.datatable.go_to_page, { page: item })"
                 >{{ item }}</component>
@@ -121,9 +148,10 @@ function attrsOf(page: number, url: string | null, off: boolean, rel?: 'prev' | 
             <component
                 :is="tagOf(!hasNext)"
                 v-bind="attrsOf(state.page + 1, state.next, !hasNext, 'next')"
-                :class="hasNext ? NORMAL : OFF"
+                :class="arrow(hasNext)"
                 :aria-label="messages.datatable.next"
             >
+                <template v-if="variant === 'simple'">{{ messages.datatable.next }}</template>
                 <ChevronRight class="size-4 rtl:rotate-180" aria-hidden="true" />
             </component>
         </nav>

@@ -1,0 +1,85 @@
+/** Cómo se escribe el valor de una celda, y el CSV. */
+import type { KoreConfig } from '../config';
+import { localeTag } from './text';
+import type { KoreColumn, KoreNumberFormat } from './table-types';
+
+export const valueAt = (row: unknown, key: string): any => key.split('.').reduce<any>((at, k) => at?.[k], row);
+
+export function formatNumber(value: unknown, format: KoreNumberFormat, locale: string): string {
+    const number = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+    if (typeof number !== 'number' || !Number.isFinite(number)) return value == null ? '' : String(value);
+    const digits = format.decimals === undefined ? {} : { minimumFractionDigits: format.decimals, maximumFractionDigits: format.decimals };
+    const text = new Intl.NumberFormat(localeTag(format.locale ?? locale), { ...digits, ...(format.currency ? { style: 'currency', currency: format.currency } : {}) }).format(number);
+    return `${format.prefix ?? ''}${text}${format.suffix ?? ''}`;
+}
+
+/** Con su zona es un instante; sin ella, un día y una hora de calendario que no se mueven. */
+function parseDate(value: unknown): { date: Date; isInstant: boolean } | null {
+    if (value instanceof Date || typeof value === 'number') {
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? null : { date, isInstant: true };
+    }
+    if (typeof value !== 'string') return null;
+    const text = value.trim().replace(' ', 'T');
+    if (!/^\d{4}-\d{2}-\d{2}/.test(text)) return null;
+    const isInstant = /T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(text);
+    const date = new Date(isInstant ? text : `${text.includes('T') ? text : `${text}T00:00`}Z`);
+    return Number.isNaN(date.getTime()) ? null : { date, isInstant };
+}
+
+export function formatDate(value: unknown, options: Intl.DateTimeFormatOptions, locale: string, timezone: string): string | null {
+    const parsed = parseDate(value);
+    return parsed && new Intl.DateTimeFormat(localeTag(locale), { ...options, timeZone: parsed.isInstant ? timezone : 'UTC' }).format(parsed.date);
+}
+
+const STEPS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31_536_000], ['month', 2_592_000], ['week', 604_800], ['day', 86_400], ['hour', 3600], ['minute', 60], ['second', 1]];
+
+export function formatRelative(value: unknown, locale: string, now: number): string | null {
+    const parsed = parseDate(value);
+    if (!parsed) return null;
+    // Una fecha de calendario se compara con el reloj de quien la lee.
+    const at = parsed.isInstant ? now : now - new Date(now).getTimezoneOffset() * 60_000;
+    let seconds = (parsed.date.getTime() - at) / 1000;
+    const isDay = typeof value === 'string' && value.trim().length === 10;
+    // Un día empieza a medianoche: hoy a las diez, hoy ya ha «pasado».
+    if (isDay) seconds = (Math.ceil(seconds / 86_400) || 0) * 86_400;
+    const [unit, size] = STEPS.find(([name, s]) => Math.abs(seconds) >= s || (isDay && name === 'day')) ?? STEPS.at(-1)!;
+    return new Intl.RelativeTimeFormat(localeTag(locale), { numeric: 'auto' }).format(Math.round(seconds / size), unit);
+}
+
+/** El texto de una celda, el mismo en la tabla, en el CSV y en lo que se copia. */
+export function cellText(column: KoreColumn, row: unknown, config: KoreConfig): string {
+    const value = valueAt(row, column.key);
+    if (column.format) return column.format(value, row) ?? '';
+    if (value === null || value === undefined || value === '') return column.empty ?? '';
+    const { locale } = config.form.number;
+    switch (column.type) {
+        case 'number':
+            return formatNumber(value, column, locale);
+        case 'date':
+            return formatDate(value, column.dateFormat ?? { dateStyle: 'short' }, column.locale ?? locale, column.timezone ?? config.chart.timezone) ?? String(value);
+        case 'badge':
+            return column.labels?.[String(value)] ?? String(value);
+        case 'boolean':
+            return value ? (column.trueLabel ?? config.messages.ui.yes) : (column.falseLabel ?? config.messages.ui.no);
+        default:
+            if (typeof value === 'boolean') return value ? config.messages.ui.yes : config.messages.ui.no;
+            return Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : String(value);
+    }
+}
+
+/**
+ * Excel ejecuta lo que empieza por `=`, `+`, `-` o `@`: un nombre puesto por un usuario
+ * no puede llegar como fórmula. Un número negativo sí es un número.
+ */
+function csvCell(text: string): string {
+    const safe = /^[=+\-@\t\r]/.test(text) && !/^[+-]?\d+(?:[.,]\d+)*$/.test(text) ? `'${text}` : text;
+    return /[",;\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
+export function toCsv(columns: readonly KoreColumn[], rows: readonly unknown[], config: KoreConfig): string {
+    const shown = columns.filter(({ type }) => type !== 'actions');
+    const lines = [shown.map((c) => c.label ?? c.key), ...rows.map((row) => shown.map((c) => cellText(c, row, config)))];
+    // La marca del principio es para que Excel lea bien los acentos.
+    return `\uFEFF${lines.map((line) => line.map(csvCell).join(',')).join('\r\n')}`;
+}

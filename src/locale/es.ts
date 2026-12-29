@@ -305,7 +305,17 @@ export const es = {
         "chart_others": "Otros",
         "zoom_in": "Ampliar",
         "zoom_out": "Reducir",
-        "zoom_reset": "Ver todo"
+        "zoom_reset": "Ver todo",
+        "table_other_pages": "(incluye otras páginas)",
+        "table_select_matching": "Seleccionar los :total",
+        "table_clear_selection": "Quitar la selección",
+        "table_edit": "Editar :column",
+        "table_sort": "Ordenar",
+        "table_page_of": ":page de :pages",
+        "filter_any": "Cualquiera",
+        "filter_min": "mínimo",
+        "filter_max": "máximo",
+        "table_rows": "Tabla"
     }
 };
 

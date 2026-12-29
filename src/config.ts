@@ -1,9 +1,10 @@
-import { ChartLine, ChevronRight } from '@lucide/vue';
+import { ChartLine, ChevronRight, Inbox } from '@lucide/vue';
 import { inject, type Component, type InjectionKey } from 'vue';
 import { en } from './locale/en';
 import { es, type KoreMessages } from './locale/es';
 import type { KoreCarouselVisible } from './components/KoreCarousel.vue';
 import type { KoreEditorTool } from './components/KoreEditor.vue';
+import type { KorePaginationVariant } from './components/KorePagination.vue';
 import type { KoreBreakpoint } from './composables/shell';
 import type { KoreThemeMode } from './composables/theme';
 import type { KoreBadgeVariant, KoreTone } from './utils/palette';
@@ -147,6 +148,27 @@ export interface KoreConfig {
         swipeToDismiss: boolean;
     };
     confirm: { size: KoreSize; closeOnEscape: boolean; closeOnClickAway: boolean };
+    /** `KoreDataTable`. */
+    datatable: {
+        perPage: number;
+        perPageOptions: readonly number[];
+        density: 'compact' | 'normal' | 'relaxed';
+        /** `fixed` hace exactos los `width` de las columnas. */
+        layout: 'auto' | 'fixed';
+        paginator: KorePaginationVariant;
+        /** Milisegundos sin escribir antes de buscar. */
+        searchDebounce: number;
+        filterLayout: 'popover' | 'slide-down' | 'inline' | 'drawer';
+        columnSelect: boolean;
+        columnMenu: boolean;
+        savedViews: boolean;
+        responsive: 'scroll' | 'collapse' | 'card';
+        /** El ancho de la tabla, no el de la ventana, en píxeles. */
+        breakpoint: number;
+        /** Filas como mucho en el CSV que se hace en el navegador. */
+        exportMaxRows: number;
+        emptyIcon: KoreIconSource;
+    };
     chart: {
         /** Una medida CSS. */
         height: string;
@@ -307,6 +329,23 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             ...options.toast,
         },
         confirm: { size: 'md', closeOnEscape: true, closeOnClickAway: false, ...options.confirm },
+        datatable: {
+            perPage: 25,
+            perPageOptions: [10, 25, 50, 100],
+            density: 'normal',
+            layout: 'auto',
+            paginator: 'default',
+            searchDebounce: 300,
+            filterLayout: 'popover',
+            columnSelect: true,
+            columnMenu: true,
+            savedViews: false,
+            responsive: 'scroll',
+            breakpoint: 768,
+            exportMaxRows: 10_000,
+            emptyIcon: Inbox,
+            ...options.datatable,
+        },
         chart: {
             height: '16rem',
             ticks: 5,

@@ -2,6 +2,8 @@ import { router, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, toRaw } from 'vue';
 import { useToast, type InternalToastStore, type KoreToastOptions, type KoreToastType } from '../composables/toast';
 
+export { useTableVisit, type KoreTableVisit, type KoreTableVisitOptions } from './table-visit';
+
 const TYPES: readonly KoreToastType[] = ['default', 'success', 'error', 'warning', 'info', 'question', 'loading'];
 
 /** El dato viene del servidor: solo pasa lo que tiene la forma acordada. */

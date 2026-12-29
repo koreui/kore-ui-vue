@@ -1,6 +1,6 @@
 # KoreTable y KorePagination
 
-Pinta los datos que le des. Ordenar, filtrar y paginar es cosa del servidor.
+Pinta los datos que le des. Ordenar, filtrar y paginar es cosa del servidor. Si quieres que lo haga la tabla, con buscador y filtros, usa [KoreDataTable](../data/datatable.md).
 
 ```vue
 <KoreTable
