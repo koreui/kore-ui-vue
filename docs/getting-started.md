@@ -101,7 +101,7 @@ const borrar = () => visitAsync((callbacks) => router.delete(`/clientes/${id}`, 
 await confirmar({ title: '¿Borrar el cliente?', type: 'destructive', onConfirm: borrar });
 ```
 
-Si el servidor devuelve errores de validación, falla con el primero, y el diálogo lo muestra. También falla, sin mensaje, si la visita se cancela o un `before` la impide. La visita tiene que empezar dentro de la función.
+Si el servidor devuelve errores de validación, falla con el primero, y el diálogo lo muestra; todos van en `error.errors`, por campo. También falla, sin mensaje, si la visita se cancela o un `before` la impide. La visita tiene que empezar dentro de la función.
 
 ## Tema oscuro
 

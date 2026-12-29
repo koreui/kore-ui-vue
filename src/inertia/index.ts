@@ -119,7 +119,7 @@ export interface VisitAsyncCallbacks {
  *
  *   visitAsync((callbacks) => router.delete(`/clientes/${id}`, { preserveScroll: true, ...callbacks }))
  *
- * Falla con el primer error de validación, o sin mensaje si la visita se cancela,
+ * Falla con el primer error de validación (y todos en `errors`, por campo), o sin mensaje si la visita se cancela,
  * no llega a empezar (un `before` la impide) o el servidor no responde bien.
  *
  * La visita tiene que empezar dentro de la función, o antes de que acabe la
@@ -141,7 +141,7 @@ export function visitAsync(start: (callbacks: VisitAsyncCallbacks) => unknown): 
         const result = start({
             onStart: () => void (started = true),
             onSuccess: () => resolve(),
-            onError: (errors) => reject(new Error([Object.values(errors)[0]].flat()[0] ?? '')),
+            onError: (errors) => reject(Object.assign(new Error([Object.values(errors)[0]].flat()[0] ?? ''), { errors })),
             // Llega siempre y la última: solo cuenta si no hubo ni éxito ni errores.
             onFinish: () => reject(new Error('')),
         });

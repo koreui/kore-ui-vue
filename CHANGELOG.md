@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- `visitAsync()`: el error lleva en `errors` todos los de validación, por campo.
 - `useLinkTag()`: la etiqueta con la que otro paquete pinta sus enlaces, la misma que usan los componentes.
 - `KoreDataTable`: búsqueda, filtros, orden, páginas, selección, acciones, edición, vistas y exportación, con las filas en el navegador o con el servidor mediante `useTableVisit()`. `KorePagination` gana `variant` y `more`.
 - Gráficos: `KoreChart` con línea, área, barras, puntos, cascada, donut, embudo, medidor y mapa de calor, y sus piezas de ejes, leyenda, tooltip, zoom, referencias y datos en directo. Los pinta el servidor, sin librerías.

@@ -8,6 +8,7 @@ describe('visitAsync', () => {
 
     it('falla con el primer error de validación, sea texto o lista', async () => {
         await expect(visitAsync((c) => c.onError({ correo: 'Ya existe.' }))).rejects.toThrow('Ya existe.');
+        await expect(visitAsync((c) => c.onError({ correo: 'Ya existe.' }))).rejects.toMatchObject({ errors: { correo: 'Ya existe.' } });
         await expect(visitAsync((c) => c.onError({ correo: ['No es válido.', 'Otro'] }))).rejects.toThrow('No es válido.');
     });
 
