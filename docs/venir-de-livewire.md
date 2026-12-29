@@ -79,3 +79,93 @@ El motor es el crate `kore-calendar-core` en lugar de PHP, y no hay una clase qu
 | `date-param`, `view-param` | `useCalendarVisit({ dateParam, viewParam })` |
 
 El cronograma pinta solo las filas que se ven sin pedir nada al servidor, así que no hay `window`.
+
+## KoreCheckbox y KoreCheckboxGroup
+
+Documento: [KoreCheckbox](form/checkbox.md).
+
+- El grupo, `readonly`, `true-value` y `false-value`, las listas en el `v-model` y las etiquetas con contenido propio son nuevos. Con error, la descripción se sigue leyendo.
+- La etiqueta queda centrada con la casilla y las filas miden unos 4 px menos.
+- Pulsar la descripción también la marca, menos en sus enlaces.
+
+## KoreColorPicker
+
+Documento: [KoreColorPicker](form/color-picker.md).
+
+- Los colores pueden tener nombre, y hay selector del sistema con cuentagotas. Su color se aplica al cerrarlo, sin pulsar «Aplicar».
+- Las flechas recorren la paleta, e `inline` se puede limpiar.
+
+## KoreDatepicker
+
+Documento: [KoreDatepicker](form/datepicker.md).
+
+- Nuevo: `unit` para meses y años, `min-days` y `max-days`, `disabled-dates` como función, límites con hora, `initial-date`, `format`, los slots `day` y `footer`, y `helpers` con una lista propia.
+- En un rango con hora hay una hora para cada extremo.
+- Al escribir se sigue el orden de fecha del idioma, no solo día/mes/año. `5/3/26` es 2026.
+- El panel no se sale de la pantalla: si no cabe encima ni debajo, tapa el campo.
+- Con dos meses no se pintan los días de relleno, y los de otros meses van en gris pleno.
+- El `locale` es fijo y no el del navegador: el servidor no lo conoce y el SSR pintaría otro texto. «Hoy» se marca al montar.
+- La fecha con hora se escribe como la da `Intl`: «15 de diciembre de 2026, 13:01».
+- Un rango o varias fechas se envían como `nombre[]`, no separadas por comas.
+
+## KoreEditor
+
+Documento: [KoreEditor](form/editor.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `markdown` | `format="markdown"` |
+| `upload-property` y `upload-method` | La función `upload` |
+| `upload-mimes`, `upload-max-size` en KB | `accept`, `max-size` en MB |
+| Evento `kore-editor-input` | El `v-model` |
+| `debounce` de 400 ms | `0` de fábrica |
+| `HtmlSanitizer` y el cast `SanitizedHtml` | Sanea tu servidor, o publica con `KoreProse` |
+
+- Además: `formats`, código en línea, listas con niveles, texto justificado, botones propios y `v-model:uploading`.
+- `ejemplo.com` y `ana@ejemplo.com` se completan solos al enlazar. Las listas de Word se pegan como listas.
+- Los bloques, el pegado y deshacer no usan los comandos del navegador.
+
+## KoreFloatLabel
+
+Documento: [KoreFloatLabel](form/float-label.md).
+
+- No hace falta `placeholder=" "`.
+- La etiqueta sube también cuando el valor cambia desde fuera, se coloca a la derecha del icono y no se descentra con una ayuda o un error debajo.
+
+## KoreInputOtp
+
+Documento: [KoreInputOtp](form/input-otp.md).
+
+- Es un solo `<input>` con las casillas dibujadas, no uno por casilla: el código que propone el móvil entra entero y un lector de pantalla anuncia un campo.
+- Además: `uppercase`, varios separadores, el evento `complete` y `clear()`.
+
+## KoreKeyValue
+
+Documento: [KoreKeyValue](form/key-value.md).
+
+- Además: `format="list"`, pegar varios pares, `suggestions` y reordenar con el teclado.
+- Avisa al salir de una fila si la clave está repetida o falta, en lugar de quedarse con la última sin decirlo.
+
+## KoreMaskable
+
+Documento: [KoreMaskable](form/maskable.md).
+
+- Además: `tokens`, literales con `\` y el evento `complete`.
+- Escribir o borrar en medio no manda el cursor al final.
+- Si la máscara solo admite cifras, el móvil saca el teclado numérico.
+
+## KoreNumber
+
+Documento: [KoreNumber](form/number.md).
+
+- El campo es siempre de texto con `role="spinbutton"`, no `type="number"`: ese no deja escribir la coma en todos los navegadores y cambia con la rueda.
+- `prefix`, `suffix`, `locale` y `grouping` funcionan también sin moneda. Además, `block`.
+- Los decimales salen de la moneda, y al salir se corrige al límite también fuera del modo moneda.
+
+## KorePassword
+
+Documento: [KorePassword](form/password.md).
+
+- Además: reglas propias, `level` y `valid` desde una `ref`, y aviso de Bloq Mayús.
+- `autocomplete` es `new-password` con medidor.
+- «ñ» y «Á» cuentan como letras, no como símbolos. El tercer nivel es azul y no amarillo.

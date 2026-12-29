@@ -11,6 +11,16 @@ import { resolveConfig, type KoreConfig } from '../src/config';
 /** Los componentes de cada documento. Con más de uno, cada tabla va bajo su `### KoreNombre`. */
 const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: keyof KoreConfig }> = {
     'form/input.md': { componentes: ['KoreInput'] },
+    'form/checkbox.md': { componentes: ['KoreCheckbox', 'KoreCheckboxGroup'] },
+    'form/color-picker.md': { componentes: ['KoreColorPicker'] },
+    'form/datepicker.md': { componentes: ['KoreDatepicker'] },
+    'form/editor.md': { componentes: ['KoreEditor'] },
+    'form/float-label.md': { componentes: ['KoreFloatLabel'] },
+    'form/input-otp.md': { componentes: ['KoreInputOtp'] },
+    'form/key-value.md': { componentes: ['KoreKeyValue'] },
+    'form/maskable.md': { componentes: ['KoreMaskable'] },
+    'form/number.md': { componentes: ['KoreNumber'] },
+    'form/password.md': { componentes: ['KorePassword'] },
     'data/datatable.md': { componentes: ['KoreDataTable'], config: 'datatable' },
 };
 
