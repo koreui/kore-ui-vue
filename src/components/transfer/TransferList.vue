@@ -73,7 +73,7 @@ function onKeydown(event: KeyboardEvent): void {
         if (event.shiftKey && reached && !isChecked(reached)) toggle(reached);
     } else if (key === 'Home') focusAt(0);
     else if (key === 'End') focusAt(shown.value.length - 1);
-    else if (key === ' ') toggle(option);
+    else if (key === ' ' && !search.isActive()) toggle(option);
     else if (key === 'Enter') void send(some.value ? free.value.filter(isChecked).map((o) => o.key) : option.disabled ? [] : [option.key], at);
     else if (key.length === 1) {
         const found = search(key, shown.value.map((o) => o.label), at);

@@ -74,7 +74,7 @@ const layer = useLayer((event) => {
     if (!props.persistent && !(props.closeOnEscape ?? config.overlay.closeOnEscape)) return;
     event.preventDefault();
     void dismiss('escape');
-});
+}, 'modal');
 
 function acquire(): void {
     if (!root.value || !panel.value || trap) return;
@@ -275,6 +275,7 @@ defineExpose({ close });
             :data-kore-motion="motionOff ? 'off' : undefined"
             class="fixed inset-0 z-50"
             :class="!open && 'pointer-events-none'"
+            :style="{ zIndex: layer.z.value }"
         >
             <!-- `--kore-backdrop` y no `--kore-fg`: el color de texto se invierte con
                  el tema y en oscuro el velo aclaraba la página. -->

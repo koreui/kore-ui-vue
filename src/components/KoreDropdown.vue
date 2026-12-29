@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { InjectionKey } from 'vue';
 
-export const KORE_MENU: InjectionKey<{ close: () => void }> = Symbol('kore-menu');
+export const KORE_MENU: InjectionKey<{ close: () => void; focus: () => void }> = Symbol('kore-menu');
 </script>
 
 <script setup lang="ts">
@@ -11,6 +11,7 @@ import { usePopover } from '../composables/popover';
 import { panelWidth, useOpenModel, useTrigger } from '../composables/trigger';
 import { useKoreConfig } from '../config';
 import type { KorePlacement } from '../utils/floating';
+import { isEditable } from '../utils/focus-trap';
 import { createTypeahead } from '../utils/typeahead';
 import KoreButton from './KoreButton.vue';
 
@@ -44,7 +45,9 @@ const panel = useTemplateRef('panel');
 /** A qué va el foco al abrir. Con el ratón, al menú sin elegir nada: las flechas ya responden. */
 let entry: 'first' | 'last' | 'menu' = 'menu';
 
-const items = (): HTMLElement[] => [...(panel.value?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([disabled], [aria-disabled="true"])') ?? [])];
+/** Las que se pueden elegir y se ven: una oculta con CSS no admite foco. */
+const items = (): HTMLElement[] =>
+    [...(panel.value?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([disabled], [aria-disabled="true"])') ?? [])].filter((item) => item.offsetParent !== null);
 
 const trigger = useTrigger(wrapper, 'menu', panelId);
 const popover = usePopover({
@@ -65,12 +68,12 @@ const popover = usePopover({
         return { placement: props.position ?? ui.dropdown.position, fixedWidth, minWidth: !fixedWidth };
     },
 });
-const { open, mounted } = popover;
+const { open, mounted, z } = popover;
 trigger.follow(open);
 useOpenModel(model, popover);
 
 const close = (): void => popover.hide(true);
-provide(KORE_MENU, { close });
+provide(KORE_MENU, { close, focus: () => open.value && panel.value?.focus({ preventScroll: true }) });
 
 function openAt(where: typeof entry): void {
     if (props.disabled || trigger.isDisabled()) return;
@@ -96,7 +99,10 @@ const search = createTypeahead();
 
 function onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Tab') return popover.onTab(event);
-    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    const isVertical = event.key === 'ArrowDown' || event.key === 'ArrowUp';
+    // Desde un buscador puesto en el menú, las flechas pasan a las opciones.
+    if (isEditable(event.target as Element) && !(isVertical && (event.target as Element).matches('input:not([type]), input[type="text"], input[type="search"]'))) return;
     const list = items();
     const at = list.indexOf(document.activeElement as HTMLElement);
     let next: HTMLElement | undefined;
@@ -105,11 +111,11 @@ function onKeydown(event: KeyboardEvent): void {
     else if (event.key === 'ArrowUp') next = list.at(at <= 0 ? -1 : at - 1);
     else if (event.key === 'Home') next = list[0];
     else if (event.key === 'End') next = list.at(-1);
-    else if (event.key === ' ' && at !== -1) {
+    else if (event.key === ' ' && at !== -1 && !search.isActive()) {
         // Un enlace solo responde a Intro.
         event.preventDefault();
         return list[at]!.click();
-    } else if (event.key.length === 1 && event.key !== ' ') next = list[search(event.key, list.map((item) => item.textContent ?? ''), at)];
+    } else if (event.key.length === 1 && (event.key !== ' ' || search.isActive())) next = list[search(event.key, list.map((item) => item.textContent ?? ''), at)];
     else return;
 
     event.preventDefault();
@@ -118,9 +124,10 @@ function onKeydown(event: KeyboardEvent): void {
 
 /** Que el ratón y las flechas señalen lo mismo. */
 function onPointermove(event: PointerEvent): void {
-    if (event.pointerType !== 'mouse') return;
+    const active = document.activeElement;
+    if (event.pointerType !== 'mouse' || (isEditable(active) && panel.value?.contains(active))) return;
     const item = items().find((el) => el.contains(event.target as Node));
-    if ((item ?? panel.value) !== document.activeElement) (item ?? panel.value)?.focus({ preventScroll: true });
+    if ((item ?? panel.value) !== active) (item ?? panel.value)?.focus({ preventScroll: true });
 }
 
 defineExpose({ show: () => openAt('first'), hide: () => popover.hide() });
@@ -152,8 +159,7 @@ defineExpose({ show: () => openAt('first'), hide: () => popover.hide() });
                 :aria-label="ariaLabel ?? label ?? messages.ui.menu"
                 tabindex="-1"
                 class="kore-pop fixed z-[9999] kore-panel w-max max-w-[calc(100vw-1rem)] overflow-y-auto p-1 outline-none"
-                :class="!maxHeight && 'max-h-72'"
-                :style="maxHeight ? { maxHeight } : undefined"
+                :style="{ zIndex: z, maxHeight: `min(${maxHeight ?? '18rem'}, calc(100dvh - 1rem))` }"
                 @keydown="onKeydown"
                 @pointermove="onPointermove"
             >

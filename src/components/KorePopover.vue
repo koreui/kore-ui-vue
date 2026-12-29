@@ -45,7 +45,7 @@ const popover = usePopover({
     enter: () => ((panel.value && focusableWithin(panel.value)[0]) ?? panel.value)?.focus({ preventScroll: true }),
     floating: () => ({ placement: props.position, fixedWidth: panelWidth(props.width) }),
 });
-const { open, mounted, onTab } = popover;
+const { open, mounted, onTab, z } = popover;
 trigger.follow(open);
 useOpenModel(model, popover);
 
@@ -92,6 +92,7 @@ defineExpose({ show: popover.show, hide: () => popover.hide() });
                 tabindex="-1"
                 class="kore-pop fixed z-[9999] kore-panel w-max max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-auto text-sm outline-none"
                 :class="padding && 'p-4'"
+                :style="{ zIndex: z }"
                 @keydown.tab="onTab"
             >
                 <p v-if="title" :id="`${id}-title`" class="mb-2 font-medium text-kore-fg">{{ title }}</p>

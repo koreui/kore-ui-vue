@@ -1,7 +1,7 @@
 <!-- Un panel. Su pestaña la pinta `KoreTab`, que lee estas props del slot. -->
 <script setup lang="ts">
 import { computed, inject } from 'vue';
-import { domId, useLazyPanel, type KoreLazy } from '../composables/lazy-panel';
+import { domId, useInvalidReveal, useLazyPanel, type KoreLazy } from '../composables/lazy-panel';
 import type { KoreIconSource } from '../config';
 import { KORE_TAB, type KoreTabId } from './KoreTab.vue';
 
@@ -25,10 +25,11 @@ if (process.env.NODE_ENV !== 'production' && (!tab || props.id === undefined)) {
 
 const isActive = computed(() => !tab || tab.current.value === key.value);
 const isRendered = useLazyPanel(() => props.lazy, () => isActive.value);
+const onInvalid = useInvalidReveal(() => isActive.value, () => tab?.reveal(key.value));
 </script>
 
 <template>
-    <div v-show="isActive" :id="tab ? domId(tab.base, 'panel', key) : undefined" role="tabpanel" :aria-labelledby="tab ? domId(tab.base, 'tab', key) : undefined">
+    <div v-show="isActive" :id="tab ? domId(tab.base, 'panel', key) : undefined" role="tabpanel" :aria-labelledby="tab ? domId(tab.base, 'tab', key) : undefined" @invalid.capture="onInvalid">
         <slot v-if="isRendered" />
     </div>
 </template>

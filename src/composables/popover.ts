@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, ref, type Ref } from 'vue';
 import { useLayer } from './layers';
 import { startFloating, type FloatingHandle, type FloatingOptions } from '../utils/floating';
 import { continueTab, focusableWithin } from '../utils/focus-trap';
+import { onPressOutside } from '../utils/press-outside';
 
 type ElementRef = { readonly value: HTMLElement | null };
 
@@ -11,7 +12,9 @@ export interface Popover {
     /** El panel no se monta hasta que se abre por primera vez. */
     mounted: Ref<boolean>;
     show: () => Promise<void>;
+    /** Sin decir nada, el foco vuelve solo si estaba dentro del panel. */
     hide: (returnFocus?: boolean) => void;
+    z: Readonly<Ref<number | undefined>>;
     /** Para el `keydown` del panel. */
     onTab: (event: KeyboardEvent) => void;
 }
@@ -45,20 +48,21 @@ export function usePopover(settings: {
         if (!settings.onEscape?.()) hide(true);
     });
 
-    function onMousedown(event: MouseEvent): void {
+    let stopWatching = (): void => {};
+
+    function onOutside(): void {
         // Un select o un modal abiertos desde el panel: lo pulsado es cosa suya.
         if (settings.persistent?.() || !layer.isTop() || layer.wasCoveredOnPress()) return;
-        const target = event.target as Node;
-        if (settings.root.value?.contains(target) || settings.panel.value?.contains(target)) return;
-        hide();
+        hide(false);
     }
 
-    /**
-     * Safari en iOS no emite eventos de ratón al tocar donde no hay nada pulsable. Al
-     * levantar el dedo y no al ponerlo: desplazarse por la página no lo cierra.
-     */
-    function onPointerup(event: PointerEvent): void {
-        if (event.pointerType === 'touch') onMousedown(event);
+    /** La tecla con la que se abrió, si se mantiene pulsada, elegiría lo primero del panel. */
+    function onHeldKey(event: KeyboardEvent): void {
+        if (!event.repeat) document.removeEventListener('keydown', onHeldKey, true);
+        else if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
     }
 
     async function show(): Promise<void> {
@@ -69,9 +73,8 @@ export function usePopover(settings: {
         mounted.value = true;
         open.value = true;
         layer.open();
-        // En captura: quien pare la propagación no deja el panel abierto.
-        document.addEventListener('mousedown', onMousedown, true);
-        document.addEventListener('pointerup', onPointerup, true);
+        stopWatching = onPressOutside(() => [settings.root.value, settings.panel.value], onOutside);
+        document.addEventListener('keydown', onHeldKey, true);
         await nextTick();
         if (stale()) return;
         settings.onShown?.();
@@ -96,14 +99,14 @@ export function usePopover(settings: {
         if (attempts > 0 && waiting) requestAnimationFrame(() => enter(attempts - 1));
     }
 
-    function hide(returnFocus = false): void {
+    function hide(returnFocus = settings.panel.value?.contains(document.activeElement) ?? false): void {
         if (!open.value) return;
         open.value = false;
         layer.close();
         floating?.stop();
         floating = null;
-        document.removeEventListener('mousedown', onMousedown, true);
-        document.removeEventListener('pointerup', onPointerup, true);
+        stopWatching();
+        document.removeEventListener('keydown', onHeldKey, true);
         if (returnFocus) settings.trigger.value?.focus();
         settings.onHidden?.();
     }
@@ -118,7 +121,7 @@ export function usePopover(settings: {
         else continueTab(event, settings.trigger.value);
     }
 
-    onBeforeUnmount(() => hide());
+    onBeforeUnmount(() => hide(false));
 
-    return { open, mounted, show, hide, onTab };
+    return { open, mounted, show, hide, onTab, z: layer.z };
 }

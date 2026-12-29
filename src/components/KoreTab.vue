@@ -3,7 +3,7 @@ import type { InjectionKey, ShallowRef } from 'vue';
 
 export type KoreTabId = string | number;
 
-export const KORE_TAB: InjectionKey<{ base: string; current: Readonly<ShallowRef<string | null>> }> = Symbol('kore-tab');
+export const KORE_TAB: InjectionKey<{ base: string; current: Readonly<ShallowRef<string | null>>; reveal: (key: string) => void }> = Symbol('kore-tab');
 </script>
 
 <script setup lang="ts">
@@ -24,7 +24,7 @@ const props = withDefaults(
         /** `manual`: las flechas solo mueven el foco, y se elige con Intro. */
         activation?: 'auto' | 'manual';
         /** Se llama antes de cerrar una pestaña. Si devuelve `false`, sigue abierta. */
-        beforeClose?: (id: KoreTabId) => unknown;
+        beforeClose?(id: KoreTabId): unknown;
         /** El nombre de la lista de pestañas. */
         ariaLabel?: string;
         animated?: boolean;
@@ -49,20 +49,27 @@ const isVertical = computed(() => props.orientation === 'vertical');
 /** Las cerradas aquí: quien las puso en el slot puede tardar en quitarlas, o no hacerlo. */
 const closed = reactive(new Set<string>());
 const current = shallowRef<string | null>(null);
-provide(KORE_TAB, { base, current });
+provide(KORE_TAB, { base, current, reveal: (key) => tabs.filter((tab) => tab.key === key).forEach(select) });
 
 let tabs: SlotItem[] = [];
 let present = new Set<string>();
 const isEnabled = (tab: SlotItem): boolean => !isOn(tab.props.disabled);
 
+/** La que se abre sin que nadie la elija. Se recuerda: que otra se habilite no la cambia. */
+let initial: string | null = null;
+
 /** Se llama al pintar: ahí es donde el slot dice qué pestañas hay. */
-function collect(): { tabs: SlotItem[]; nodes: VNode[] } {
+function collect(): { tabs: SlotItem[]; nodes: VNode[]; stop: string | null } {
     const found = slotItems(slots.default?.() as VNode[] | undefined, KoreTabItem);
     present = new Set(found.items.map((tab) => tab.key));
     tabs = found.items.filter((tab) => !closed.has(tab.key));
-    const chosen = tabs.find((tab) => tab.key === String(model.value ?? '')) ?? tabs.find(isEnabled);
+    const picked = tabs.find((tab) => tab.key === String(model.value ?? ''));
+    const chosen = picked ?? tabs.find((tab) => tab.key === initial) ?? tabs.find(isEnabled);
     current.value = chosen?.key ?? null;
-    return { tabs, nodes: found.nodes.filter((node) => node.type !== KoreTabItem || !closed.has(String(node.key))) };
+    initial = picked ? null : current.value;
+    // Si la elegida se deshabilita, el tabulador entra por la primera que se pueda pulsar.
+    const stop = (chosen && isEnabled(chosen) ? chosen : tabs.find(isEnabled))?.key ?? null;
+    return { tabs, stop, nodes: found.nodes.filter((node) => node.type !== KoreTabItem || !closed.has(String(node.key))) };
 }
 
 const buttonOf = (key: string | null): HTMLElement | null => (key === null ? null : document.getElementById(domId(base, 'tab', key)));
@@ -92,15 +99,15 @@ async function close(tab: SlotItem): Promise<void> {
     if (hadFocus) buttonOf(current.value)?.focus();
 }
 
-function onKeydown(event: KeyboardEvent): void {
+function onKeydown(event: KeyboardEvent): Promise<void> | undefined {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const enabled = tabs.filter(isEnabled);
     const focused = tabs.find((tab) => buttonOf(tab.key) === document.activeElement);
     if (!focused || enabled.length === 0) return;
     if (event.key === 'Delete' && isOn(focused.props.closeable)) {
         event.preventDefault();
-        void close(focused);
-        return;
+        // Se devuelve: si `beforeClose` falla, lo recoge el `errorHandler` de la aplicación.
+        return close(focused);
     }
 
     const isRtl = getComputedStyle(list.value!).direction === 'rtl';
@@ -147,14 +154,24 @@ function reveal(box: HTMLElement): void {
 }
 
 let observer: ResizeObserver | undefined;
+let observed = new WeakSet<Element>();
+/** También cada pestaña: su slot, o una fuente que llega tarde, la ensanchan sin repintar esto. */
+function observe(): void {
+    for (const el of [list.value!, ...list.value!.children]) {
+        if (observed.has(el)) continue;
+        observed.add(el);
+        observer?.observe(el);
+    }
+}
 onMounted(() => {
     place();
     if (typeof ResizeObserver === 'undefined') return;
     observer = new ResizeObserver(place);
-    observer.observe(list.value!);
+    observe();
 });
 onUpdated(() => {
     place();
+    observe();
     // Ya no está en el slot: si vuelve, se enseña.
     for (const key of closed) if (!present.has(key)) closed.delete(key);
 });
@@ -167,9 +184,10 @@ watch(model, (id) => closed.delete(String(id)), { flush: 'sync' });
     <div class="flex" :class="isVertical ? 'flex-row' : 'flex-col'" :data-kore-motion="animated ? undefined : 'off'">
         <template v-for="found in [collect()]" :key="0">
             <div
-                class="flex shrink-0"
+                class="shrink-0"
                 :class="[
-                    isVertical ? 'flex-col' : 'items-center',
+                    // Con `minmax(0, 1fr)` la lista se desplaza en vez de ensanchar a su contenedor, y sigue midiendo lo suyo en una fila flex.
+                    isVertical ? 'flex flex-col' : 'grid grid-cols-[minmax(0,1fr)_auto] items-center',
                     variant === 'line' ? (isVertical ? 'border-l border-kore-border' : 'border-b border-kore-border') : 'bg-kore-muted p-1',
                     variant === 'pill' && 'rounded-kore-lg',
                     variant === 'enclosed' && (isVertical ? 'rounded-l-kore-lg' : 'rounded-t-kore-lg'),
@@ -181,7 +199,7 @@ watch(model, (id) => closed.delete(String(id)), { flush: 'sync' });
                     :aria-orientation="orientation"
                     :aria-label
                     class="relative flex min-w-0"
-                    :class="[isVertical ? 'flex-col' : 'flex-1 overflow-x-auto [scrollbar-width:none] max-sm:contain-inline-size', variant !== 'line' && 'gap-1']"
+                    :class="[isVertical ? 'flex-col' : 'overflow-x-auto [scrollbar-width:none]', variant !== 'line' && 'gap-1']"
                     @keydown="onKeydown"
                 >
                     <span
@@ -201,7 +219,7 @@ watch(model, (id) => closed.delete(String(id)), { flush: 'sync' });
                             :aria-controls="domId(base, 'panel', tab.key)"
                             :aria-keyshortcuts="isOn(tab.props.closeable) ? 'Delete' : undefined"
                             :disabled="!isEnabled(tab)"
-                            :tabindex="tab.key === current ? 0 : -1"
+                            :tabindex="tab.key === found.stop ? 0 : -1"
                             class="flex flex-1 items-center gap-2 text-sm font-medium whitespace-nowrap kore-transition disabled:cursor-not-allowed disabled:opacity-50"
                             :class="[
                                 tab.key === current ? (variant === 'line' ? 'text-kore-primary-text' : 'text-kore-fg') : 'text-kore-muted-fg enabled:hover:text-kore-fg',

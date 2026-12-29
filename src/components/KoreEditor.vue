@@ -449,7 +449,7 @@ let trap: FocusTrap | null = null;
 const fullLayer = useLayer((event) => {
     event.preventDefault();
     leaveFullscreen();
-});
+}, 'screen');
 
 function toggleFullscreen(): void {
     if (fullscreen.value) return leaveFullscreen();
@@ -565,7 +565,8 @@ defineExpose({
         <div
             ref="frame"
             class="kore-control flex flex-col"
-            :class="[hasError && 'kore-invalid', fullscreen && 'fixed inset-0 z-[9990] rounded-none border-0']"
+            :class="[hasError && 'kore-invalid', fullscreen && 'fixed inset-0 rounded-none border-0']"
+            :style="fullscreen ? { zIndex: fullLayer.z.value } : undefined"
             :data-disabled="disabled ? '' : undefined"
             :data-fullscreen="fullscreen ? '' : undefined"
             :role="fullscreen ? 'dialog' : undefined"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue';
-import { computed, inject, ref, useId } from 'vue';
-import { useLazyPanel, type KoreLazy } from '../composables/lazy-panel';
+import { computed, inject, nextTick, ref, useId, useTemplateRef, watch } from 'vue';
+import { useInvalidReveal, useLazyPanel, type KoreLazy } from '../composables/lazy-panel';
 import type { KoreIconSource } from '../config';
 import { KORE_ACCORDION, type KoreAccordionId } from './KoreAccordion.vue';
 import KoreIcon from './KoreIcon.vue';
@@ -28,6 +28,21 @@ if (props.open) accordion?.seed(id.value);
 
 const isOpen = computed(() => accordion?.isOpen(id.value) ?? own.value);
 const isRendered = useLazyPanel(() => props.lazy, () => isOpen.value);
+
+/** Con `lazy="unmount"`, el contenido no se quita hasta que el panel termina de cerrarse. */
+const panel = useTemplateRef('panel');
+const isLeaving = ref(false);
+let turn = 0;
+watch(isOpen, async (now) => {
+    const mine = ++turn;
+    isLeaving.value = !now && props.lazy === 'unmount';
+    if (!isLeaving.value) return;
+    await nextTick();
+    await Promise.allSettled(panel.value?.getAnimations?.().map((animation) => animation.finished) ?? []);
+    if (mine === turn) isLeaving.value = false;
+});
+
+const onInvalid = useInvalidReveal(() => isOpen.value, toggle);
 
 function toggle(): void {
     if (accordion) accordion.toggle(id.value);
@@ -58,14 +73,16 @@ function toggle(): void {
         <!-- `inert`: con cero de alto sigue ahí, y el tabulador entraría en lo que no se ve. -->
         <div
             :id="`${base}-panel`"
+            ref="panel"
             role="region"
             :aria-labelledby="`${base}-header`"
             class="grid transition-[grid-template-rows] kore-duration-slow"
             :class="isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
             :inert="!isOpen || undefined"
+            @invalid.capture="onInvalid"
         >
             <div class="overflow-hidden">
-                <div v-if="isRendered" class="px-4 pt-1 pb-3 text-sm text-kore-muted-fg"><slot /></div>
+                <div v-if="isRendered || isLeaving" class="px-4 pt-1 pb-3 text-sm text-kore-muted-fg"><slot /></div>
             </div>
         </div>
     </div>

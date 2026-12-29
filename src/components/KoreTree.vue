@@ -262,7 +262,7 @@ function onKeydown(event: KeyboardEvent): void {
     } else if (key === 'ArrowLeft') {
         if (row.isOpen) setOpen(row, false);
         else focus(row.parent);
-    } else if (key === 'Enter' || key === ' ') onClick(row);
+    } else if (key === 'Enter' || (key === ' ' && !search.isActive())) onClick(row);
     else if (key.length === 1) focus(list[search(key, list.map((r) => r.label), at)]);
     else return;
     event.preventDefault();

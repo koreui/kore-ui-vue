@@ -19,6 +19,8 @@
 
 `id`, `title` (o su slot, que recibe `open`), `icon`, `disabled`, `lazy` (como en [KoreTab](tab.md)) y `open`, que lo abre al empezar si el `v-model` está sin definir. Fuera de un `KoreAccordion` se abre y se cierra por su cuenta.
 
+Dentro de otro `KoreAccordionItem`, envuelve los elementos en su propio `KoreAccordion`: si no, se apuntan al de fuera.
+
 ## Novedades frente a kore-ui
 
 Los títulos son encabezados, el contenido puede ser `lazy`, y lo cerrado queda fuera del tabulador: antes se llegaba a enlaces que no se veían.

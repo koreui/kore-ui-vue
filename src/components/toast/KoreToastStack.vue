@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Los toasts de una posición. */
+import { RAISED_TOAST_Z, useRaised } from '../../composables/layers';
 import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, watch } from 'vue';
 import { useKoreConfig, type KoreToastPosition } from '../../config';
 import { useToast, type InternalToastStore, type KoreToastItem } from '../../composables/toast';
@@ -99,6 +100,9 @@ function onClick(event: MouseEvent): void {
     if (!(event.target as Element).closest('button, a')) tapped.value = true;
 }
 
+/** Sobre un modal que tapa a los paneles, los avisos también tienen que verse. */
+const isRaised = useRaised();
+
 onBeforeUnmount(() => {
     clearTimeout(delay);
     document.removeEventListener('pointerdown', onOutside);
@@ -140,7 +144,7 @@ const covered = (index: number) => props.stacked && !expanded.value && index > 0
         class="fixed flex gap-3 pointer-events-none"
         :class="[POSITIONS[position], showAll && 'max-h-[calc(100dvh-2rem)] overflow-y-auto pointer-events-auto']"
         :data-position="position"
-        style="z-index: 60"
+        :style="{ zIndex: isRaised() ? RAISED_TOAST_Z : 60 }"
     >
         <!-- Sin pila, los envoltorios son `contents`: no existen para el diseño. -->
         <div

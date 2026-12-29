@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import {
     createKoreUi, KoreAccordion, KoreAccordionItem, KoreAvatar, KoreButton, KoreDropdown, KoreDropdownHeader, KoreDropdownItem,
-    KoreDropdownSeparator, KoreModal, KorePopover, KoreSelect, KoreStepper, KoreStepperItem, KoreTab, KoreTabItem, KoreTooltip,
+    KoreDropdownSeparator, KoreModal, KorePopover, KoreSelect, KoreStepper, KoreStepperItem, KoreTab, KoreTabItem, KoreToaster, KoreTooltip,
 } from '../src';
 import { hidratar, montar } from './helpers';
 
 const globales = {
     KoreAccordion, KoreAccordionItem, KoreAvatar, KoreButton, KoreDropdown, KoreDropdownHeader, KoreDropdownItem, KoreDropdownSeparator,
-    KoreModal, KorePopover, KoreSelect, KoreStepper, KoreStepperItem, KoreTab, KoreTabItem, KoreTooltip,
+    KoreModal, KorePopover, KoreSelect, KoreStepper, KoreStepperItem, KoreTab, KoreTabItem, KoreToaster, KoreTooltip,
 };
 
 const montados: VueWrapper[] = [];
@@ -555,4 +555,235 @@ it('una pestaña dentro de otro componente avisa en desarrollo', () => {
     const Envuelta = defineComponent({ render: () => h(KoreTabItem, { label: 'X' }) });
     montar(KoreTab, { slots: { default: () => h(Envuelta) } });
     expect(aviso.mock.calls.flat().join(' ')).toContain('directamente en el slot');
+});
+
+describe('revisión: capas y foco', () => {
+    const zDe = (s: string) => Number(q(s).style.zIndex);
+
+    it('un modal abierto desde un popover sale por encima, y los avisos por encima de él', async () => {
+        const modal = ref(false);
+        plantilla(
+            `<KoreToaster /><KorePopover label="P"><button id="abrir" @click="modal = true">x</button><KoreSelect label="País" :options="['A']" /></KorePopover><KoreModal v-model:open="modal" title="M"><KoreSelect id="dentro" label="B" :options="['A']" /></KoreModal>`,
+            () => ({ modal }),
+        );
+        pulsar(q('button'));
+        await pausa(20);
+        q('#abrir').click();
+        await pausa(40);
+        const base = zDe('[role=dialog].kore-pop');
+        expect(zDe('[data-kore-layer=modal]')).toBeGreaterThan(base);
+        pulsar(q('#dentro'));
+        await pausa(20);
+        expect(zDe('[data-kore-layer]:has([role=listbox])')).toBeGreaterThan(zDe('[data-kore-layer=modal]'));
+    });
+
+    it('un modal sin nada debajo se queda en su sitio de siempre', async () => {
+        plantilla(`<KoreModal open title="M">x</KoreModal>`);
+        await pausa(40);
+        expect(q('[data-kore-layer=modal]').style.zIndex).toBe('');
+    });
+
+    it('cerrar con el v-model desde dentro devuelve el foco; pulsar fuera no se lo queda', async () => {
+        const abierto = ref(false);
+        plantilla(`<KorePopover v-model:open="abierto" label="P"><input id="i"></KorePopover><p id="fuera" />`, () => ({ abierto }));
+        abierto.value = true;
+        await pausa(20);
+        expect(document.activeElement).toBe(q('#i'));
+        abierto.value = false;
+        await pausa();
+        expect(document.activeElement).toBe(q('button'));
+    });
+
+    it('si el padre no acepta abrirlo o cerrarlo, manda el padre', async () => {
+        const avisos = vi.fn();
+        plantilla(`<KorePopover :open="false" label="P" @update:open="avisos">x</KorePopover><KoreDropdown :open="true" label="M" @update:open="avisos"><KoreDropdownItem label="A" /></KoreDropdown>`, () => ({ avisos }));
+        await pausa(20);
+        pulsar(q('button'));
+        await pausa(20);
+        expect(avisos).toHaveBeenCalledWith(true);
+        expect(seVe(q('[role=dialog]'))).toBe(false);
+        expect(q('button').getAttribute('aria-expanded')).toBe('false');
+        tecla('Escape', document.body);
+        await pausa(20);
+        expect(avisos).toHaveBeenCalledWith(false);
+        expect(seVe(q('[role=menu]'))).toBe(true);
+    });
+
+    it('se cierra aunque quien se pulsa cancele el evento, y al entrar en un iframe', async () => {
+        plantilla(`<KorePopover label="P">x</KorePopover><p id="fuera" /><iframe id="marco" />`);
+        for (const irse of [
+            () => q('#fuera').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })),
+            () => (q('#marco').focus(), window.dispatchEvent(new Event('blur'))),
+        ]) {
+            q('button').click();
+            await pausa(20);
+            expect(seVe(q('[role=dialog]'))).toBe(true);
+            irse();
+            await pausa(5);
+            expect(seVe(q('[role=dialog]'))).toBe(false);
+        }
+    });
+});
+
+describe('revisión: menú', () => {
+    it('el espacio es una letra más mientras se busca', async () => {
+        const hecho = vi.fn();
+        plantilla(`<KoreDropdown label="M" open><KoreDropdownItem label="Ver pedido" @click="hecho(1)" /><KoreDropdownItem label="Ver factura" @click="hecho(2)" /></KoreDropdown>`, () => ({ hecho }));
+        await pausa(20);
+        for (const letra of 'ver f') tecla(letra);
+        expect(hecho).not.toHaveBeenCalled();
+        expect(document.activeElement?.textContent?.trim()).toBe('Ver factura');
+        await pausa(650);
+        tecla(' ');
+        expect(hecho).toHaveBeenCalledWith(2);
+    });
+
+    it('mantener la tecla que lo abrió no elige la primera', async () => {
+        plantilla(`<KoreDropdown label="M"><KoreDropdownItem label="A" /></KoreDropdown>`);
+        q('button').focus();
+        tecla('ArrowDown');
+        await pausa(20);
+        expect(tecla('Enter', undefined, { repeat: true }).defaultPrevented).toBe(true);
+        expect(tecla('Enter').defaultPrevented).toBe(false);
+        expect(tecla('Enter', undefined, { repeat: true }).defaultPrevented).toBe(false);
+    });
+
+    it('un buscador dentro recibe lo que se escribe, y las flechas pasan a las opciones', async () => {
+        plantilla(`<KoreDropdown label="M" open><input id="b"><KoreDropdownItem label="uno" /></KoreDropdown>`);
+        await pausa(20);
+        const campo = q('#b');
+        campo.focus();
+        for (const letra of ['u', ' ', 'Home']) expect(tecla(letra).defaultPrevented).toBe(false);
+        q('[role=menuitem]').dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
+        expect(document.activeElement).toBe(campo);
+        tecla('ArrowDown');
+        expect(document.activeElement).toBe(q('[role=menuitem]'));
+    });
+
+    it('si la enfocada se deshabilita o se quita, las flechas siguen', async () => {
+        const [apagada, hay] = [ref(false), ref(true)];
+        plantilla(`<KoreDropdown label="M" open><KoreDropdownItem label="A" keep-open :disabled="apagada" @click="apagada = true" /><KoreDropdownItem v-if="hay" label="B" /><KoreDropdownItem label="C" /></KoreDropdown>`, () => ({ apagada, hay }));
+        await pausa(20);
+        tecla('ArrowDown');
+        (document.activeElement as HTMLElement).click();
+        await nextTick();
+        expect(document.activeElement).toBe(q('[role=menu]'));
+        tecla('ArrowDown');
+        expect(document.activeElement?.textContent?.trim()).toBe('B');
+        hay.value = false;
+        await nextTick();
+        expect(document.activeElement).toBe(q('[role=menu]'));
+    });
+
+    it('v-model:checked sobre algo sin definir también se marca', async () => {
+        const marca = ref<boolean>();
+        plantilla(`<KoreDropdown label="M" open><KoreDropdownItem v-model:checked="marca" label="A" /></KoreDropdown>`, () => ({ marca }));
+        await pausa(20);
+        expect(q('[role=menuitemcheckbox]').getAttribute('aria-checked')).toBe('false');
+        q('[role=menuitemcheckbox]').click();
+        expect(marca.value).toBe(true);
+    });
+});
+
+describe('revisión: tooltip', () => {
+    it('conserva su descripción cuando el campo reescribe la suya, y se va si su control desaparece', async () => {
+        const hay = ref(true);
+        plantilla(`<KoreTooltip text="Ayuda" :delay="0"><button v-if="hay" id="c">x</button></KoreTooltip>`, () => ({ hay }));
+        const id = q('#c').getAttribute('aria-describedby')!;
+        q('#c').setAttribute('aria-describedby', 'error');
+        await pausa();
+        expect(q('#c').getAttribute('aria-describedby')).toBe(`error ${id}`);
+        q('#c').parentElement!.parentElement!.dispatchEvent(new MouseEvent('mouseenter'));
+        await pausa(20);
+        expect(seVe(q('body > .kore-fade'))).toBe(true);
+        hay.value = false;
+        await pausa();
+        expect(seVe(q('body > .kore-fade'))).toBe(false);
+    });
+});
+
+describe('revisión: pestañas y pasos', () => {
+    const elegidas = () => todos('[role=tab][aria-selected=true]').map((t) => t.textContent!.trim());
+
+    it('sin id, un v-if no repite ids ni cambia la elegida', async () => {
+        const hay = ref(true);
+        plantilla(`<KoreTab><KoreTabItem label="Uno" /><KoreTabItem v-if="hay" label="Dos" /><KoreTabItem label="Tres" /></KoreTab>`, () => ({ hay }));
+        expect(elegidas()).toEqual(['Uno']);
+        expect(new Set(todos('[role=tab]').map((t) => t.id)).size).toBe(3);
+        todos('[role=tab]')[2]!.click();
+        await nextTick();
+        hay.value = false;
+        await nextTick();
+        expect(elegidas()).toEqual(['Tres']);
+    });
+
+    it('la key de un v-for sigue valiendo de id, aunque coincida con un sitio', async () => {
+        const elegida = ref<number>(1);
+        plantilla(`<KoreTab v-model="elegida"><KoreTabItem label="Fija" /><KoreTabItem v-for="n in [0, 1]" :key="n" :label="'N' + n" /></KoreTab>`, () => ({ elegida }));
+        expect(elegidas()).toEqual(['N1']);
+        expect(new Set(todos('[role=tab]').map((t) => t.id)).size).toBe(3);
+    });
+
+    it('sin v-model no cambia sola, y si la elegida se deshabilita se sigue entrando con el tabulador', async () => {
+        const [a, b] = [ref(true), ref(false)];
+        plantilla(`<KoreTab><KoreTabItem id="a" label="A" :disabled="a" /><KoreTabItem id="b" label="B" :disabled="b" /></KoreTab>`, () => ({ a, b }));
+        a.value = false;
+        await nextTick();
+        expect(elegidas()).toEqual(['B']);
+        b.value = true;
+        await nextTick();
+        expect(todos('[role=tab]').map((t) => t.tabIndex)).toEqual([0, -1]);
+    });
+
+    it('un fallo de beforeClose con Suprimir llega al errorHandler', async () => {
+        const recogido = vi.fn();
+        const Pagina = defineComponent({ components: globales, template: `<KoreTab :before-close="falla"><KoreTabItem id="a" label="A" closeable /></KoreTab>`, setup: () => ({ falla: async () => { throw new Error('red'); } }) });
+        montados.push(mount(Pagina, { attachTo: document.body, global: { plugins: [createKoreUi()], config: { errorHandler: recogido } } }));
+        q('[role=tab]').focus();
+        tecla('Delete');
+        await pausa(5);
+        expect(recogido).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['una pestaña', `<KoreTab v-model="abierto"><KoreTabItem id="a" label="A"><input id="falta" required></KoreTabItem><KoreTabItem id="b" label="B" /></KoreTab>`],
+        ['un acordeón', `<KoreAccordion v-model="abierto"><KoreAccordionItem id="a" title="A"><input id="falta" required></KoreAccordionItem></KoreAccordion>`],
+        ['un paso', `<KoreStepper v-model="abierto"><KoreStepperItem id="a" label="A"><input id="falta" required></KoreStepperItem><KoreStepperItem id="b" label="B" /></KoreStepper>`],
+    ])('un campo sin rellenar en %s cerrado lo abre', async (_, html) => {
+        const abierto = ref<string>('b');
+        plantilla(`<form id="f"><input id="otro">${html}</form>`, () => ({ abierto }));
+        const formulario = document.querySelector<HTMLFormElement>('#f')!;
+        // Si falla antes otro que ya se ve, no se cambia de panel.
+        document.querySelector<HTMLInputElement>('#otro')!.required = true;
+        formulario.checkValidity();
+        expect(abierto.value).toBe('b');
+        document.querySelector<HTMLInputElement>('#otro')!.required = false;
+        formulario.checkValidity();
+        await vi.waitFor(() => expect(document.activeElement).toBe(q('#falta')));
+        expect(abierto.value).toBe('a');
+    });
+
+    it('beforeChange puede quitar el paso siguiente, y next() dice si de verdad se ha cambiado', async () => {
+        const [paso, hay, acepta] = [ref('a'), ref(true), ref(true)];
+        const w = plantilla(
+            `<KoreStepper ref="s" :model-value="paso" :before-change="() => { hay = false }" @update:model-value="(v) => acepta && (paso = v)"><KoreStepperItem id="a" label="A" /><KoreStepperItem v-if="hay" id="b" label="B" /><KoreStepperItem id="c" label="C" status="pending" /><KoreStepperItem id="d" label="D" /></KoreStepper>`,
+            () => ({ paso, hay, acepta }),
+        );
+        const s = w.vm.$refs.s as { next: () => Promise<boolean> };
+        expect(await s.next()).toBe(true);
+        expect(paso.value).toBe('c');
+        acepta.value = false;
+        expect(await s.next()).toBe(false);
+        paso.value = 'd';
+        await nextTick();
+        expect(todos('ol button')[1]!.getAttribute('aria-label')).toBe('C');
+    });
+
+    it('al llegar al último paso, el foco del botón que se apaga pasa al contenido', async () => {
+        plantilla(`<KoreStepper><KoreStepperItem label="A">a</KoreStepperItem><KoreStepperItem label="B">b</KoreStepperItem><template #navigation="{ next, isLast }"><button id="n" :disabled="isLast" @click="next">x</button></template></KoreStepper>`);
+        q('#n').focus();
+        q('#n').click();
+        await pausa(5);
+        expect(document.activeElement?.textContent).toBe('b');
+    });
 });

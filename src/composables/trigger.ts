@@ -1,5 +1,5 @@
 /** El control que abre un panel. Lo pone quien usa el componente, dentro de un slot. */
-import { onMounted, onUpdated, ref, watch, type Ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch, type Ref } from 'vue';
 
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
@@ -43,8 +43,19 @@ export function useTrigger(wrapper: Readonly<Ref<HTMLElement | null>>, popup: 'm
 
 /** `v-model:open` sobre un panel que también se abre y se cierra solo. */
 export function useOpenModel(model: Ref<boolean>, popover: { open: Ref<boolean>; show: () => unknown; hide: () => void }): void {
-    watch(popover.open, (now) => (model.value = now), { flush: 'sync' });
-    watch(model, (now) => void (now ? popover.show() : popover.hide()));
+    let isAlive = true;
+    onBeforeUnmount(() => (isAlive = false));
+    const follow = (): void => void (isAlive && (model.value ? popover.show() : popover.hide()));
+    watch(
+        popover.open,
+        (now) => {
+            model.value = now;
+            // Quien lo usa puede no aceptarlo: manda lo que diga su `open`.
+            void nextTick(follow);
+        },
+        { flush: 'sync' },
+    );
+    watch(model, follow);
     onMounted(() => model.value && popover.show());
 }
 

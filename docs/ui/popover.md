@@ -21,6 +21,8 @@ Un panel con cualquier contenido, junto a un botón. No existe en kore-ui.
 | `padding` | `boolean` | `true` | |
 | `persistent`, `disabled`, `ariaLabel`, `animated` | | | Como en `KoreDropdown` |
 
-El foco entra en el panel y vuelve al botón al cerrar con Escape o con `close`. Un select o un calendario dentro no lo cierran. Expone `show()` y `hide()`.
+El foco entra en el panel y vuelve al botón al cerrar con Escape o con `close`. Un select o un calendario dentro no lo cierran, y un modal o una confirmación abiertos desde él salen por encima. Expone `show()` y `hide()`.
+
+Para abrirlo y cerrarlo con un botón de fuera, ponle `persistent`: si no, al pulsar ese botón se cierra y se vuelve a abrir.
 
 Para una lista de acciones usa `KoreDropdown`; si hay que atenderlo antes de seguir, `KoreModal`.

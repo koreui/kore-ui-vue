@@ -25,11 +25,12 @@ export interface KoreStepperNavigation {
     busy: boolean;
 }
 
-export const KORE_STEPPER: InjectionKey<Readonly<ShallowRef<string | null>>> = Symbol('kore-stepper');
+export const KORE_STEPPER: InjectionKey<{ base: string; current: Readonly<ShallowRef<string | null>>; reveal: (key: string) => void }> = Symbol('kore-stepper');
 </script>
 
 <script setup lang="ts">
-import { computed, provide, shallowRef, useSlots, type VNode } from 'vue';
+import { computed, nextTick, provide, shallowRef, useId, useSlots, useTemplateRef, type VNode } from 'vue';
+import { domId } from '../composables/lazy-panel';
 import { useKoreConfig, type KoreIconSource } from '../config';
 import { isOn, NodeOutlet, slotItems, type SlotItem } from '../utils/slot-items';
 import KoreSkeletonStepper from './KoreSkeletonStepper.vue';
@@ -45,7 +46,7 @@ const props = withDefaults(
          * Se llama antes de cambiar de paso, y puede esperar al servidor. Si devuelve
          * `false`, o falla, no se cambia.
          */
-        beforeChange?: (change: KoreStepChange) => unknown;
+        beforeChange?(change: KoreStepChange): unknown;
         /** La silueta mientras no se sabe qué pasos hay. Un número, cuántos. */
         skeleton?: boolean | number;
         animated?: boolean;
@@ -62,17 +63,29 @@ const slots = useSlots();
 const variant = computed(() => props.variant ?? ui.stepper.variant);
 const current = shallowRef<string | null>(null);
 const busy = shallowRef(false);
-provide(KORE_STEPPER, current);
+const base = useId();
+const root = useTemplateRef('root');
 
 let steps: SlotItem[] = [];
+provide(KORE_STEPPER, {
+    base,
+    current,
+    // Un campo sin rellenar manda más que el orden: sin verlo no se puede enviar.
+    reveal: (key) => steps.filter((step) => step.key === key && isEnabled(step)).forEach((step) => (model.value = step.id)),
+});
 const isEnabled = (step: SlotItem | undefined): step is SlotItem => step !== undefined && !isOn(step.props.disabled);
 const currentIndex = (): number => steps.findIndex((step) => step.key === current.value);
+
+/** El que se enseña sin que nadie lo elija. Se recuerda: que otro se habilite no lo cambia. */
+let initial: string | null = null;
 
 function collect(): { steps: SlotItem[]; nodes: VNode[]; at: number; navigation: KoreStepperNavigation } {
     const found = slotItems(slots.default?.() as VNode[] | undefined, KoreStepperItem);
     steps = found.items;
-    const chosen = steps.find((step) => step.key === String(model.value ?? '')) ?? steps.find(isEnabled) ?? steps[0];
+    const picked = steps.find((step) => step.key === String(model.value ?? ''));
+    const chosen = picked ?? steps.find((step) => step.key === initial) ?? steps.find(isEnabled) ?? steps[0];
     current.value = chosen?.key ?? null;
+    initial = picked ? null : current.value;
     const at = currentIndex();
     return {
         steps,
@@ -95,31 +108,62 @@ function collect(): { steps: SlotItem[]; nodes: VNode[]; at: number; navigation:
 function statusOf(step: SlotItem, i: number, at: number): StepStatus {
     if (step.props.status === 'error') return 'error';
     if (i === at) return 'active';
-    return i < at || step.props.status === 'complete' ? 'complete' : 'pending';
+    return (step.props.status as StepStatus | undefined) ?? (i < at ? 'complete' : 'pending');
 }
 
 /** En orden, solo se llega hasta el primer paso disponible después del actual. */
 const isBlocked = (i: number, at: number): boolean => (props.linear ?? ui.stepper.linear) && i > at && steps.slice(at + 1, i).some(isEnabled);
 
-async function go(i: number): Promise<boolean> {
-    const step = steps[i];
-    const at = currentIndex();
-    if (!isEnabled(step) || i === at || busy.value || isBlocked(i, at)) return false;
-    if (props.beforeChange && steps[at]) {
+/** Se busca dos veces: mientras `beforeChange` decide, los pasos pueden cambiar. */
+async function change(find: () => number): Promise<boolean> {
+    const target = (): SlotItem | undefined => {
+        const i = find();
+        const at = currentIndex();
+        return i === at || isBlocked(i, at) || !isEnabled(steps[i]) ? undefined : steps[i];
+    };
+    let step = target();
+    if (!step || busy.value) return false;
+
+    const from = steps[currentIndex()];
+    if (props.beforeChange && from) {
+        const before = model.value;
         busy.value = true;
         try {
-            if ((await props.beforeChange({ to: step.id, from: steps[at].id, forward: i > at })) === false) return false;
+            if ((await props.beforeChange({ to: step.id, from: from.id, forward: steps.indexOf(step) > steps.indexOf(from) })) === false) return false;
+            await nextTick();
         } finally {
             busy.value = false;
         }
+        // Entretanto ha elegido otro quien lo usa.
+        if (model.value !== before || current.value !== from.key) return false;
+        step = target();
+        if (!step) return false;
     }
     model.value = step.id;
-    return true;
+    await nextTick();
+    return current.value === step.key;
 }
 
-const next = (): Promise<boolean> => go(steps.findIndex((step, i) => i > currentIndex() && isEnabled(step)));
-const previous = (): Promise<boolean> => go(steps.findLastIndex((step, i) => i < currentIndex() && isEnabled(step)));
-const select = (id: KoreStepId): Promise<boolean> => go(steps.findIndex((step) => step.key === String(id)));
+/** El botón pulsado puede deshabilitarse al esperar o al llegar al último paso, y el foco se perdería. */
+async function go(find: () => number): Promise<boolean> {
+    const pressed = document.activeElement as HTMLElement | null;
+    const isOurs = pressed !== null && root.value?.contains(pressed);
+    try {
+        return await change(find);
+    } finally {
+        if (isOurs) {
+            await nextTick();
+            const isGone = !pressed.isConnected || pressed.matches(':disabled');
+            if (document.activeElement === document.body || (isGone && document.activeElement === pressed)) {
+                (isGone ? document.getElementById(domId(base, 'step', current.value ?? '')) : pressed)?.focus({ preventScroll: true });
+            }
+        }
+    }
+}
+
+const next = (): Promise<boolean> => go(() => steps.findIndex((step, i) => i > currentIndex() && isEnabled(step)));
+const previous = (): Promise<boolean> => go(() => steps.findLastIndex((step, i) => i < currentIndex() && isEnabled(step)));
+const select = (id: KoreStepId): Promise<boolean> => go(() => steps.findIndex((step) => step.key === String(id)));
 
 const LABEL = { active: 'text-kore-primary-text', complete: 'text-kore-fg', error: 'text-kore-destructive-text', pending: 'text-kore-muted-fg' };
 
@@ -128,7 +172,7 @@ defineExpose({ next, previous, select });
 
 <template>
     <KoreSkeletonStepper v-if="skeleton" :steps="typeof skeleton === 'number' ? skeleton : 3" :variant />
-    <div v-else class="w-full" :data-kore-motion="animated ? undefined : 'off'">
+    <div v-else ref="root" class="w-full" :data-kore-motion="animated ? undefined : 'off'">
         <template v-for="found in [collect()]" :key="0">
             <!-- Con `role="list"`: Safari deja de anunciar como lista una sin viñetas. -->
             <ol role="list" class="m-0 list-none p-0" :class="variant === 'vertical' ? 'mb-4' : ['flex', variant === 'compact' ? 'mb-4' : 'mb-6']">
@@ -143,7 +187,7 @@ defineExpose({ next, previous, select });
                                 :current="i === found.at"
                                 :disabled="!isEnabled(step)"
                                 :blocked="isBlocked(i, found.at)"
-                                @select="go(i)"
+                                @select="select(step.id)"
                             />
                             <div v-if="i < found.steps.length - 1" class="my-1 min-h-6 w-0.5 flex-1 rounded-full kore-transition-base" :class="i < found.at || found.steps[i + 1]!.props.status === 'complete' ? 'bg-kore-success' : 'bg-kore-border'" />
                         </div>
@@ -164,7 +208,7 @@ defineExpose({ next, previous, select });
                                 :current="i === found.at"
                                 :disabled="!isEnabled(step)"
                                 :blocked="isBlocked(i, found.at)"
-                                @select="go(i)"
+                                @select="select(step.id)"
                             />
                             <div class="h-0.5 flex-1 rounded-full kore-transition-base" :class="i === found.steps.length - 1 ? 'bg-transparent' : i < found.at || found.steps[i + 1]!.props.status === 'complete' ? 'bg-kore-success' : 'bg-kore-border'" />
                         </div>

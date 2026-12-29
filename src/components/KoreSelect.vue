@@ -26,6 +26,7 @@ import { useSelectWindow, type SelectWindowRow } from '../composables/select-win
 import { useKoreConfig } from '../config';
 import { startFloating, type FloatingHandle } from '../utils/floating';
 import { continueTab, focusableWithin } from '../utils/focus-trap';
+import { onPressOutside } from '../utils/press-outside';
 import { replaceText } from '../utils/text';
 import HiddenValues from './form/HiddenValues.vue';
 import KoreField from './KoreField.vue';
@@ -370,13 +371,14 @@ const layer = useLayer((event) => {
     close(true);
 });
 
+let stopWatching = (): void => {};
+
 async function openPanel(at?: 'first' | 'last'): Promise<void> {
     if (open.value || locked.value || props.native) return;
     mounted.value = true;
     open.value = true;
     layer.open();
-    // En captura: quien pare la propagación no deja el panel abierto.
-    document.addEventListener('mousedown', onMousedown, true);
+    stopWatching = onPressOutside(() => [root.value, panel.value], () => close());
     if (props.async) remote.search('', 0);
 
     if (at) active.value = at === 'first' ? nextEnabled(-1, 1) : nextEnabled(count.value, -1);
@@ -409,19 +411,13 @@ function close(returnFocus = false): void {
     layer.close();
     floating?.stop();
     floating = null;
-    document.removeEventListener('mousedown', onMousedown, true);
+    stopWatching();
     if (returnFocus) trigger.value?.focus();
 }
 
 function toggle(): void {
     if (open.value) close();
     else void openPanel();
-}
-
-function onMousedown(event: MouseEvent): void {
-    const target = event.target as Node;
-    if (root.value?.contains(target) || panel.value?.contains(target)) return;
-    close();
 }
 
 onBeforeUnmount(() => {
@@ -544,10 +540,12 @@ function onKeydown(event: KeyboardEvent): void {
         case ' ':
             if (typing) return;
             event.preventDefault();
-            chooseActive();
+            if (!event.repeat) chooseActive();
             break;
         case 'Enter':
             event.preventDefault();
+            // Mantener la tecla con la que se abrió no elige nada.
+            if (event.repeat) return;
             if (failed.value && active.value < 0) retry();
             else chooseActive();
             break;
@@ -810,6 +808,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                     ref="panel"
                     data-kore-layer
                     class="kore-pop fixed z-[9999] kore-panel overflow-hidden"
+                    :style="{ zIndex: layer.z.value }"
                     @mousedown.stop
                     @keydown="onKeydown"
                 >

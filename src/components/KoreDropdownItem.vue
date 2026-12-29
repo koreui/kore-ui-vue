@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check } from '@lucide/vue';
-import { computed, inject } from 'vue';
+import { computed, getCurrentInstance, inject, onBeforeUnmount, useTemplateRef, watch } from 'vue';
 import { useLinkTag } from '../composables/link';
 import type { KoreColor, KoreIconSource } from '../config';
 import { KORE_MENU } from './KoreDropdown.vue';
@@ -34,6 +34,10 @@ const COLORS = {
     info: 'text-kore-info-text',
 };
 
+const instance = getCurrentInstance();
+/** Con `v-model:checked` sobre algo sin definir también se marca. */
+const isCheckable = (): boolean => checked.value !== undefined || 'onUpdate:checked' in (instance?.vnode.props ?? {});
+
 const menu = inject(KORE_MENU, null);
 const linkTag = useLinkTag();
 const tag = computed(() => (props.href ? (props.disabled ? 'a' : linkTag(props.href, props.target)) : 'button'));
@@ -44,17 +48,27 @@ function onClick(event: MouseEvent): void {
         event.stopImmediatePropagation();
         return;
     }
-    const isCheckable = checked.value !== undefined;
-    if (isCheckable) checked.value = !checked.value;
-    if (!(props.keepOpen ?? isCheckable)) menu?.close();
+    const marks = isCheckable();
+    if (marks) checked.value = !checked.value;
+    if (!(props.keepOpen ?? marks)) menu?.close();
 }
+
+/** Si la enfocada se deshabilita o se quita, el foco se perdería y las flechas dejarían de responder. */
+const root = useTemplateRef<HTMLElement | { $el: HTMLElement }>('root');
+function keepFocus(): void {
+    const el = root.value && '$el' in root.value ? root.value.$el : root.value;
+    if (el && el === document.activeElement) menu?.focus();
+}
+watch(() => props.disabled, (now) => now && keepFocus());
+onBeforeUnmount(keepFocus);
 </script>
 
 <template>
     <component
         :is="tag"
-        :role="checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
-        :aria-checked="checked"
+        ref="root"
+        :role="isCheckable() ? 'menuitemcheckbox' : 'menuitem'"
+        :aria-checked="isCheckable() ? Boolean(checked) : undefined"
         :href="disabled ? undefined : href"
         :target
         :type="tag === 'button' ? 'button' : undefined"
@@ -65,7 +79,7 @@ function onClick(event: MouseEvent): void {
         :class="disabled ? 'cursor-not-allowed text-kore-muted-fg opacity-50' : [color ? COLORS[color] : 'text-kore-fg', 'hover:bg-kore-accent focus:bg-kore-accent']"
         @click="onClick"
     >
-        <span v-if="checked !== undefined" class="size-4 shrink-0"><Check v-if="checked" class="size-4" aria-hidden="true" /></span>
+        <span v-if="isCheckable()" class="size-4 shrink-0"><Check v-if="checked" class="size-4" aria-hidden="true" /></span>
         <KoreIcon v-if="icon" :name="icon" size="md" class="shrink-0" :class="!color && 'text-kore-muted-fg'" />
         <span class="min-w-0 flex-1">
             <span v-if="label" class="block">{{ label }}</span>

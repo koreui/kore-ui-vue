@@ -7,7 +7,7 @@
 </KoreTab>
 ```
 
-Sin `v-model`, o con un `id` que no existe, se abre la primera que se pueda elegir.
+Sin `v-model`, o con un `id` que no existe, se abre la primera que se pueda elegir. Sin `id`, cada pestaña toma la `key` de su `v-for` o el sitio que ocupa en el slot; con `v-model`, ponlo siempre.
 
 | Prop | Tipo | De fábrica | Descripción |
 |---|---|---|---|
@@ -36,6 +36,10 @@ Tiene que ir **directamente** en el slot de `KoreTab` (`v-for` y `v-if` valen). 
 ```
 
 Con el botón, con Suprimir o con el botón central del ratón. Se elige sola la de al lado. Si no la quitas de tus datos sigue cerrada, y vuelve si la eliges desde el `v-model`.
+
+## Un formulario repartido
+
+Si al enviar falta un campo obligatorio de una pestaña cerrada, se abre y el campo recibe el foco. Vale también en `KoreAccordion` y `KoreStepper`. Con `lazy`, lo que no se ha pintado no se valida.
 
 ## Novedades frente a kore-ui
 

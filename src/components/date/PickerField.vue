@@ -77,7 +77,7 @@ const canClear = computed(() => Boolean(props.clearable) && !locked.value && has
 /** Al escribir, el foco se queda en el texto y el calendario solo acompaña. */
 let focusInside = true;
 
-const { open, mounted, show, hide: hidePanel, onTab } = usePopover({
+const { open, mounted, show, hide: hidePanel, onTab, z } = usePopover({
     anchor: control,
     root,
     panel,
@@ -89,7 +89,7 @@ const { open, mounted, show, hide: hidePanel, onTab } = usePopover({
 });
 
 /** Tras elegir con el dedo, enfocar un campo de texto abriría el teclado. */
-function hide(returnFocus = false): void {
+function hide(returnFocus = panel.value?.contains(document.activeElement) ?? false): void {
     const keyboard = props.typed && window.matchMedia?.('(pointer: coarse)').matches;
     hidePanel(returnFocus && !keyboard);
 }
@@ -331,6 +331,7 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                         role="dialog"
                         :aria-label="panelLabel"
                         class="kore-pop fixed z-[9999] kore-panel p-3 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-auto"
+                        :style="{ zIndex: z }"
                         @mousedown.stop
                         @keydown.tab="onTab"
                     >

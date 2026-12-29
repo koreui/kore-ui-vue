@@ -27,7 +27,7 @@ El menú se abre con lo primero enfocable del slot. Si no hay nada, como en un a
 | `label` | `string` | «Menú» | El texto del botón, y el nombre del menú |
 | `position` | `bottom-start`, `top-end`… | `ui.dropdown.position` | Si no cabe, sale por el otro lado |
 | `width` | `auto \| sm \| md \| lg \| number` | `ui.dropdown.width` | `auto`: el de su contenido, y como poco el del disparador |
-| `maxHeight` | `string` | `18rem` | Con scroll |
+| `maxHeight` | `string` | `18rem` | Con scroll. Nunca más que la ventana |
 | `persistent` | `boolean` | `false` | No se cierra al pulsar fuera |
 | `disabled`, `ariaLabel`, `animated` | | | |
 
@@ -47,7 +47,9 @@ El slot recibe `close`. Expone `show()` y `hide()`.
 
 ## Teclado
 
-Flechas, Inicio y Fin; escribir lleva a la opción que empieza así; Intro o espacio eligen; Escape cierra y devuelve el foco; Tab cierra y sigue desde el botón.
+Flechas, Inicio y Fin; escribir lleva a la opción que empieza así, también con espacios; Intro o espacio eligen; Escape cierra y devuelve el foco; Tab cierra y sigue desde el botón.
+
+Un campo de búsqueda dentro del menú recibe lo que se escribe, y con las flechas se pasa a las opciones.
 
 ## Novedades frente a kore-ui
 

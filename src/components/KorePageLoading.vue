@@ -30,7 +30,7 @@ const visible = computed(() => props.open || Boolean(store?.requests.length));
 const text = computed(() => store?.requests.at(-1)?.text ?? props.text ?? ui.pageLoading.text);
 
 // Tapa la página: Escape no debe cerrar el modal que haya debajo.
-const layer = useLayer((event) => event.preventDefault());
+const layer = useLayer((event) => event.preventDefault(), 'modal');
 
 function cover(): void {
     previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -66,6 +66,7 @@ onBeforeUnmount(() => {
                 v-show="visible"
                 class="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-kore-surface/80 kore-fade"
                 :class="(blur ?? ui.pageLoading.blur) && 'backdrop-blur-sm'"
+                :style="{ zIndex: layer.z.value }"
                 data-kore-page-loading
             >
                 <KoreLoading :type="type ?? ui.pageLoading.type" size="lg" :announce="false" />

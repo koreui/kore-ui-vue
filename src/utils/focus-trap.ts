@@ -142,6 +142,10 @@ export function createFocusTrap(root: HTMLElement): FocusTrap {
     };
 }
 
+/** Donde se escribe: ahí las letras, el espacio y las flechas son suyas. */
+export const isEditable = (el: Element | null): boolean =>
+    el?.matches('input:not([type="button"], [type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="file"], [type="image"]), textarea, select, [contenteditable]:not([contenteditable="false"])') ?? false;
+
 /**
  * Un panel suelto se cierra con el tabulador y el foco vuelve a su disparador, desde
  * donde sigue el navegador. Si el disparador es lo último de un modal, saldría de él:

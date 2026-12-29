@@ -6,7 +6,7 @@
     <KoreStepperItem id="envio" label="Envío" lazy>…</KoreStepperItem>
     <template #navigation="{ next, previous, isFirst, isLast, busy }">
         <KoreButton label="Atrás" :disabled="isFirst" @click="previous" />
-        <KoreButton label="Siguiente" :loading="busy" :disabled="isLast" @click="next" />
+        <KoreButton :label="isLast ? 'Terminar' : 'Siguiente'" :loading="busy" @click="isLast ? terminar() : next()" />
     </template>
 </KoreStepper>
 ```
@@ -20,7 +20,9 @@
 | `skeleton` | `boolean \| number` | — | La silueta; un número, cuántos pasos |
 | `animated` | `boolean` | `true` | |
 
-El slot `navigation` recibe `next`, `previous`, `select(id)`, `isFirst`, `isLast`, `current`, `index` (desde cero), `total` y `busy`. Las tres funciones prometen `true` si se ha cambiado de paso, y también las expone el componente.
+El slot `navigation` recibe `next`, `previous`, `select(id)`, `isFirst`, `isLast`, `current`, `index` (desde cero), `total` y `busy`. Las tres funciones prometen `true` si se ha cambiado de paso, y también las expone el componente. Si el botón pulsado se deshabilita, el foco pasa al contenido del paso.
+
+`beforeChange` puede añadir o quitar pasos: `next` va al que quede detrás. Si mientras decide cambias tú el `v-model`, manda el tuyo.
 
 ## Validar cada paso en Rust
 
@@ -37,7 +39,7 @@ async function validar({ from, forward }: KoreStepChange) {
 
 ## KoreStepperItem
 
-`id`, `label`, `description`, `icon`, `disabled`, `lazy` (como en [KoreTab](tab.md)) y `status`: `error` lo marca en rojo y `complete` lo da por hecho aunque esté delante. Sin `status`, lo que queda atrás está completo. Tiene que ir directamente en el slot de `KoreStepper`.
+`id`, `label`, `description`, `icon`, `disabled`, `lazy` (como en [KoreTab](tab.md)) y `status`: `error` lo marca en rojo, `complete` lo da por hecho aunque esté delante y `pending` lo deja pendiente aunque quede atrás. Sin `status`, lo que queda atrás está completo. Tiene que ir directamente en el slot de `KoreStepper`.
 
 ## Novedades frente a kore-ui
 

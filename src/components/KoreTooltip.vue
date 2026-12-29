@@ -48,6 +48,7 @@ function describe(): void {
 
 function open(): void {
     clearTimeout(timer);
+    describe();
     if (show.value || !props.text) return;
     timer = setTimeout(async () => {
         mounted.value = true;
@@ -83,11 +84,24 @@ function onKeydown(event: KeyboardEvent): void {
     close();
 }
 
-onMounted(describe);
-onUpdated(describe);
+/** El control de dentro puede cambiar sin que esto se repinte: un campo reescribe su `aria-describedby`, o un botón desaparece. */
+function check(): void {
+    // Lo que se quita no avisa de que el ratón o el foco se han ido.
+    if (described && !described.isConnected) close();
+    describe();
+}
+
+let observer: MutationObserver | undefined;
+onMounted(() => {
+    describe();
+    observer = new MutationObserver(check);
+    observer.observe(wrapper.value!, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby'] });
+});
+onUpdated(check);
 watch(() => props.text, (text) => (text ? describe() : (close(), undescribe())), { flush: 'post' });
 onDeactivated(close);
 onBeforeUnmount(() => {
+    observer?.disconnect();
     close();
     undescribe();
 });
@@ -109,7 +123,7 @@ onBeforeUnmount(() => {
 
         <Teleport v-if="mounted" to="body">
             <!-- Decorativo: el texto ya lo lee el de arriba. -->
-            <div v-show="show" ref="panel" aria-hidden="true" class="kore-fade pointer-events-none fixed z-[10000] w-max max-w-xs">
+            <div v-show="show" ref="panel" aria-hidden="true" class="kore-fade pointer-events-none fixed z-[10050] w-max max-w-xs">
                 <div class="rounded-kore-md bg-kore-fg px-2.5 py-1.5 text-xs font-medium break-words text-kore-bg shadow-kore-md">{{ text }}</div>
             </div>
         </Teleport>
