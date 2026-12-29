@@ -411,6 +411,6 @@ defineExpose({ expandAll, collapseAll, reload });
                 </div>
             </template>
         </div>
-        <p v-if="rows.length === 0" role="status" class="px-2 py-4 text-center text-sm text-kore-muted-fg"><slot name="empty">{{ messages.ui.transfer_empty }}</slot></p>
+        <p v-if="rows.length === 0" role="status" class="px-2 py-4 text-center text-sm text-kore-muted-fg"><slot name="empty">{{ query ? messages.form.no_options : messages.ui.transfer_empty }}</slot></p>
     </div>
 </template>

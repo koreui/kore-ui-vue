@@ -87,6 +87,8 @@ function createGhost(row: HTMLElement): HTMLElement {
     ghost.setAttribute('data-kore-ghost', '');
     const own = getComputedStyle(row);
     for (const name of INHERITED) ghost.style[name] = own[name];
+    // En píxeles lo heredarían los textos más pequeños de dentro, y la fila crecería al levantarla.
+    if (own.lineHeight !== 'normal') ghost.style.lineHeight = String(parseFloat(own.lineHeight) / parseFloat(own.fontSize));
     Object.assign(ghost.style, {
         position: 'fixed', top: `${box.top}px`, left: `${box.left}px`, width: `${box.width / scale}px`, height: `${box.height / scale}px`,
         margin: '0', zIndex: '9999', pointerEvents: 'none', boxShadow: 'var(--kore-shadow-lg)', rotate: '1deg',

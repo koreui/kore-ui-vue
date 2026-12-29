@@ -3,7 +3,7 @@ import { computed, useAttrs, useTemplateRef } from 'vue';
 import { CONTROL_SIZE, useField, type KoreFieldProps } from '../composables/field';
 import { useTextValue } from '../composables/text-value';
 import { useKoreConfig } from '../config';
-import { replaceText } from '../utils/text';
+import CharCounter from './form/CharCounter.vue';
 import KoreField from './KoreField.vue';
 
 const props = withDefaults(
@@ -50,9 +50,6 @@ const limit = computed(() => props.maxLength ?? (Number(attrs.maxlength) || null
 const hasCounter = computed(() => props.counter || props.maxLength !== undefined);
 // Con límite se cuenta como `maxlength`, donde un emoji son dos.
 const count = computed(() => (limit.value ? text.value.length : [...text.value].length));
-const counterText = computed(() =>
-    limit.value ? replaceText(config.messages.vue.characters, { count: count.value, max: limit.value }) : String(count.value),
-);
 
 defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.value?.select(), flush, textarea });
 </script>
@@ -95,13 +92,13 @@ defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.valu
                 class="col-start-1 row-start-1 invisible min-w-0 overflow-hidden whitespace-pre-wrap wrap-break-word border border-transparent"
                 :class="[CONTROL_SIZE[size], $attrs.class]"
                 :style="maxHeight && { maxHeight }"
-            >{{ text }}&#8203;</div>
+            >{{ text || $attrs.placeholder }}&#8203;</div>
         </div>
 
-        <div v-if="hasCounter" class="mt-1 flex items-start justify-between gap-3">
+        <div v-if="hasCounter" class="mt-1 flex items-baseline justify-between gap-3">
             <p v-if="hint && !hasError" :id="`${fieldId}-hint`" class="text-sm text-kore-muted-fg">{{ hint }}</p>
             <span v-else />
-            <span data-kore-counter class="shrink-0 text-xs text-kore-muted-fg tabular-nums">{{ counterText }}</span>
+            <CharCounter class="shrink-0" :count :max="limit" />
         </div>
     </KoreField>
 </template>

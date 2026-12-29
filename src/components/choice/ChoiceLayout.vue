@@ -2,8 +2,13 @@
 import type { KoreChoiceVariant } from '../../composables/choice';
 import type { KoreSize } from '../../config';
 
+/** Pulsar la descripción es pulsar el control, menos en sus enlaces. No es otra `<label>`: entraría en el nombre. */
+function press(event: MouseEvent): void {
+    if (!(event.target as Element).closest('a, button')) document.getElementById(props.fieldId)?.click();
+}
+
 /** El control con su etiqueta, su descripción y su error. La raíz lleva `kore-checkbox`, `kore-radio` o `kore-toggle`: por ahí apaga el tema el movimiento. */
-defineProps<{
+const props = defineProps<{
     fieldId: string;
     label?: string;
     description?: string;
@@ -57,7 +62,8 @@ const LABEL_SIZE = { sm: 'text-xs', md: 'text-sm', lg: 'text-base' };
                     v-if="description || $slots.description"
                     :id="`${fieldId}-description`"
                     class="text-xs text-kore-muted-fg mt-0.5"
-                    :class="disabled && 'opacity-50'"
+                    :class="disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'"
+                    @click="press"
                 ><slot name="description">{{ description }}</slot></p>
             </div>
         </div>

@@ -17,6 +17,7 @@ Las comunes a todos los campos están en [input](input.md).
 | `min`, `max` | `number` | — | Límites. Se aplican al salir del campo o al pulsar Intro |
 | `step` | `number` | `1` | Cuánto suman los botones y las flechas |
 | `controls` | `boolean` | `true` | Botones «−» y «+». Mantenidos, repiten |
+| `block` | `boolean` | `false` | Con botones, el campo ocupa lo justo; así, todo el ancho |
 | `mode` | `decimal \| currency` | `decimal` | |
 | `currency` | `string` | `USD` | Código ISO 4217. Sale de `form.number.currency` |
 | `locale` | `string` | `es` o `en` | Cómo se escribe el número: `es-MX`, `de-DE`. Sale de `form.number.locale` |
@@ -44,6 +45,7 @@ Slots: `prefix` y `suffix`. Desde una ref: `focus()`, `select()` e `input`.
 
 ## Novedades frente a kore-ui
 
+- `block`.
 - `prefix`, `suffix`, `locale` y `grouping` funcionan también sin moneda.
 - Flechas, página arriba y abajo, y botones que se deshabilitan al llegar al límite.
 - Los decimales salen de la moneda.

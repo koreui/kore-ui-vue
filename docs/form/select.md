@@ -221,6 +221,8 @@ Con más de 100 solo se pinta el tramo visible, así que 10.000 abren y filtran 
 
 ## Novedades frente a kore-ui
 
+- Sin buscador, escribir el principio de una opción lleva hasta ella; con el panel cerrado, la elige.
+- Con `max`, el límite se ve al pie de la lista.
 - Tipos: el `v-model`, los slots y `filter` se deducen de las opciones.
 - Slots `option`, `selected`, `empty`, `header` y `footer`.
 - Grupos en el personalizado, con búsqueda y teclado. En Blade solo existen en nativo.
@@ -237,6 +239,7 @@ Con más de 100 solo se pinta el tramo visible, así que 10.000 abren y filtran 
 
 **Por ser Vue**
 
+- Con `native`, sin `placeholder` y sin valor, sale vacío. El navegador enseñaría la primera opción, que el `v-model` no tiene: pon un `placeholder`.
 - El valor conserva su tipo. En Blade siempre vuelve como cadena; aquí un `number` sigue siendo `number`. Para encontrar la opción se compara como cadena: `'7'` encuentra a `7`.
 - Una lista de valores usa el propio valor. En PHP `['rojo', 'verde']` da `0` y `1`.
 - `async` activa la búsqueda por sí solo.

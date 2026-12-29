@@ -22,6 +22,10 @@ const panel = useTemplateRef('panel');
 const show = ref(false);
 const mounted = ref(false);
 let timer: ReturnType<typeof setTimeout> | undefined;
+let holdTimer: ReturnType<typeof setTimeout> | undefined;
+/** El dedo ha hecho salir el texto: al levantarlo no se pulsa lo de dentro. */
+let isHeld = false;
+let pressedAt: { x: number; y: number } | null = null;
 let floating: FloatingHandle | null = null;
 let described: Element | null = null;
 
@@ -46,7 +50,7 @@ function describe(): void {
     if (control.getAttribute('aria-describedby') !== value) control.setAttribute('aria-describedby', value);
 }
 
-function open(): void {
+function open(_event?: Event, delay = props.delay ?? ui.tooltip.delay): void {
     clearTimeout(timer);
     describe();
     if (show.value || !props.text) return;
@@ -57,7 +61,7 @@ function open(): void {
         await nextTick();
         if (!show.value || !wrapper.value || !panel.value) return;
         floating = startFloating(wrapper.value, panel.value, { placement: props.position ?? ui.tooltip.position, offset: 8, onClose: close });
-    }, props.delay ?? ui.tooltip.delay);
+    }, delay);
 }
 
 /** Un clic también da el foco, y ahí el tooltip ya no aporta nada. */
@@ -67,11 +71,47 @@ function onFocusin(event: FocusEvent): void {
 
 function close(): void {
     clearTimeout(timer);
+    clearTimeout(holdTimer);
     if (!show.value) return;
     show.value = false;
     document.removeEventListener('keydown', onKeydown, true);
     floating?.stop();
     floating = null;
+}
+
+/** Con el dedo no hay «pasar por encima»: sale al mantenerlo, y se queda un momento al soltar. */
+function onPointerdown(event: PointerEvent): void {
+    close();
+    isHeld = false;
+    pressedAt = null;
+    if (event.pointerType !== 'touch' || !props.text) return;
+    pressedAt = { x: event.clientX, y: event.clientY };
+    holdTimer = setTimeout(() => {
+        isHeld = true;
+        open(undefined, 0);
+    }, 500);
+}
+
+function onPointermove(event: PointerEvent): void {
+    if (pressedAt && !isHeld && Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y) > 10) release();
+}
+
+function release(): void {
+    pressedAt = null;
+    clearTimeout(holdTimer);
+    if (isHeld) holdTimer = setTimeout(close, 1500);
+}
+
+function onClick(event: MouseEvent): void {
+    if (!isHeld) return close();
+    isHeld = false;
+    event.preventDefault();
+    event.stopPropagation();
+}
+
+/** El menú del navegador taparía el texto. En un enlace es suyo. */
+function onContextmenu(event: Event): void {
+    if ((pressedAt || isHeld) && !(event.target as Element).closest('a')) event.preventDefault();
 }
 
 /**
@@ -109,14 +149,18 @@ onBeforeUnmount(() => {
 
 <template>
     <div
-        class="relative inline-flex"
+        class="relative inline-flex pointer-coarse:select-none"
         :data-kore-motion="animated ? undefined : 'off'"
         @mouseenter="open"
         @mouseleave="close"
         @focusin="onFocusin"
         @focusout="close"
-        @pointerdown="close"
-        @click="close"
+        @pointerdown="onPointerdown"
+        @pointermove="onPointermove"
+        @pointerup="release"
+        @pointercancel="release"
+        @contextmenu="onContextmenu"
+        @click.capture="onClick"
     >
         <div ref="wrapper" class="inline-flex"><slot /></div>
         <span v-if="text" :id class="sr-only">{{ text }}</span>

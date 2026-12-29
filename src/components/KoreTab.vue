@@ -242,7 +242,8 @@ watch(model, (id) => closed.delete(String(id)), { flush: 'sync' });
                             type="button"
                             tabindex="-1"
                             :aria-label="`${messages.ui.close_tab}: ${tab.props.label ?? tab.id}`"
-                            class="-ml-1.5 mr-1.5 rounded-kore-sm p-0.5 text-kore-muted-fg kore-transition kore-focus hover:bg-kore-muted hover:text-kore-fg pointer-coarse:p-1.5"
+                            class="-ml-1.5 mr-1.5 rounded-kore-sm p-0.5 kore-transition kore-focus hover:bg-kore-muted hover:text-kore-fg pointer-coarse:p-1.5"
+                            :class="tab.key === current && variant === 'line' ? 'text-kore-primary-text' : 'text-kore-muted-fg'"
                             @click="close(tab)"
                         >
                             <X class="size-3" aria-hidden="true" />

@@ -110,7 +110,7 @@ defineExpose({ free, focus: () => focusAt(shown.value.findIndex((option) => opti
             :disabled
             :placeholder="messages.ui.transfer_search_placeholder"
             :aria-label="replaceText(messages.ui.transfer_search, { panel: title })"
-            class="w-full border-0 border-b border-kore-border bg-transparent px-3 py-2 text-sm text-kore-fg outline-none kore-transition placeholder:text-kore-muted-fg focus:border-kore-ring pointer-coarse:text-base"
+            class="w-full border-0 border-b border-kore-border bg-transparent px-3 [&::-webkit-search-cancel-button]:hidden py-2 text-sm text-kore-fg outline-none kore-transition placeholder:text-kore-muted-fg focus:border-kore-ring pointer-coarse:text-base"
             @keydown.enter.prevent
             @keydown.down.prevent="focusAt(0)"
         />
@@ -143,6 +143,6 @@ defineExpose({ free, focus: () => focusAt(shown.value.findIndex((option) => opti
                 <span class="min-w-0 flex-1"><slot name="item" :option /></span>
             </li>
         </ul>
-        <p v-if="shown.length === 0" role="status" class="px-3 py-4 text-center text-xs text-kore-muted-fg">{{ messages.ui.transfer_empty }}</p>
+        <p v-if="shown.length === 0" role="status" class="px-3 py-4 text-center text-xs text-kore-muted-fg">{{ query.trim() ? messages.form.no_options : messages.ui.transfer_empty }}</p>
     </div>
 </template>

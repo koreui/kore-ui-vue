@@ -25,7 +25,7 @@ Una ficha de datos: etiqueta y valor.
 | `columns` | `1 \| 2 \| 3` | `ui.descriptions.columns` | En el móvil, siempre una |
 | `layout` | `horizontal \| vertical` | `ui.descriptions.layout` | |
 | `bordered` | `boolean` | [aspecto](look.md) | |
-| `size` | `sm \| md \| lg` | `ui.size` | |
+| `size` | `sm \| md \| lg` | `ui.descriptions.size` (`md`) | |
 | `emptyText` | `string` | — | Lo que sale donde no hay valor |
 
 Slots: `default` e `item-<key>`.

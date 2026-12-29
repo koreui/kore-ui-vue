@@ -24,9 +24,9 @@ const props = withDefaults(
 defineSlots<{ default?(): unknown }>();
 
 const config = useKoreConfig();
-const SIZE: Record<KoreSize, string> = { sm: 'text-xs', md: 'text-sm', lg: 'text-base' };
+const SIZE: Record<KoreSize, string> = { sm: 'text-sm', md: 'text-base', lg: 'text-lg' };
 const content = computed(() => sanitizeHtml(props.markdown === undefined || props.markdown === null ? props.html : markdownToHtml(props.markdown), { formats: props.formats }));
-const classes = computed(() => ['kore-prose wrap-anywhere text-kore-fg', SIZE[props.size ?? config.ui.size]]);
+const classes = computed(() => ['kore-prose wrap-anywhere text-kore-fg', SIZE[props.size ?? config.ui.prose.size]]);
 </script>
 
 <template>

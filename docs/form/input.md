@@ -30,6 +30,8 @@ Cualquier otro atributo (`placeholder`, `autocomplete`, `class`…) va al `<inpu
 
 ## Novedades frente a kore-ui
 
+- Pulsar el prefijo o el sufijo enfoca el campo.
+
 ```vue
 <KoreInput v-model="filtro" label="Buscar" :debounce="300" :loading="buscando" clearable />
 

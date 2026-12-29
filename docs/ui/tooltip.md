@@ -13,6 +13,6 @@
 | `delay` | `number` | `ui.tooltip.delay` (200) | Milisegundos |
 | `animated` | `boolean` | `true` | |
 
-Sale con el ratón y con el foco del teclado; se va al salir, al pulsar y con Escape. El texto se une al control con `aria-describedby`, junto a lo que ya tuviera.
+Sale con el ratón y con el foco del teclado; se va al salir, al pulsar y con Escape. En una pantalla táctil sale al mantener el dedo, y al soltar no se pulsa lo de dentro. El texto se une al control con `aria-describedby`, junto a lo que ya tuviera.
 
-**Pon algo enfocable dentro.** Con texto suelto solo lo ve quien usa ratón. Y no sustituye al nombre: un botón de solo icono necesita su `aria-label`.
+**Pon algo enfocable dentro.** Con texto suelto no lo ve quien usa el teclado. Y no sustituye al nombre: un botón de solo icono necesita su `aria-label`.

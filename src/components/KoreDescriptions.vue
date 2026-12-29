@@ -47,7 +47,7 @@ provide(KORE_DESCRIPTIONS, {
     columns,
     layout: computed(() => props.layout ?? ui.descriptions.layout),
     bordered,
-    size: computed(() => props.size ?? ui.size),
+    size: computed(() => props.size ?? ui.descriptions.size),
     empty: computed(() => props.emptyText),
 });
 </script>

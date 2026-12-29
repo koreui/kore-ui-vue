@@ -11,7 +11,7 @@ const { ui } = useKoreConfig();
 const list = inject(KORE_DESCRIPTIONS, null);
 const horizontal = computed(() => (list?.layout.value ?? ui.descriptions.layout) === 'horizontal');
 const bordered = computed(() => list?.bordered.value ?? false);
-const size = computed(() => list?.size.value ?? ui.size);
+const size = computed(() => list?.size.value ?? ui.descriptions.size);
 
 // Más ancho que la lista, la rejilla inventaría columnas.
 const width = computed(() => Math.min(props.span, list?.columns.value ?? props.span) as 1 | 2 | 3);

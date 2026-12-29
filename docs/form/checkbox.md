@@ -47,3 +47,8 @@ El grupo entero, `readonly`, `trueValue`/`falseValue`, listas en el `v-model` y 
 ## A tener en cuenta
 
 Con `<Form>` de Inertia y varias casillas sueltas sobre la misma lista, usa el grupo: al reiniciar, cada casilla suelta escribiría su propia versión de la lista.
+
+## Diferencias con el original
+
+- La etiqueta queda centrada con la casilla, y las filas miden unos 4 px menos.
+- Pulsar la descripción también la marca, menos en sus enlaces.

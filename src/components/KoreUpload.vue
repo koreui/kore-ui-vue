@@ -221,7 +221,7 @@ const isFull = (): boolean =>
 
 function retry(item: KoreUploadItem<T>): void {
     problems.length = 0;
-    if (isFull()) reject(item.file, limitText(props.maxFiles!));
+    if (isFull()) reject(item.file, tooMany());
     else queue.retry(item);
 }
 
@@ -246,7 +246,7 @@ function add(list: Iterable<File>): void {
         items.filter((item) => item.status === 'error' && isSame(item, file)).forEach(queue.drop);
         if (props.multiple && items.some((item) => isSame(item, file))) continue;
         if (isFull()) {
-            reject(file, limitText(props.maxFiles!));
+            reject(file, tooMany());
             continue;
         }
         // El ya subido se queda hasta que lo sustituya este: puede fallar.
@@ -351,6 +351,7 @@ const uploadPending = (): void => pending.value.forEach(queue.enqueue);
 
 // ── Textos ──────────────────────────────────────────────────────────────────
 
+const tooMany = (): string => replaceText(messages.vue.too_many_files, { max: props.maxFiles! });
 const limitText = (count: number): string =>
     count === 1 ? messages.form.upload_max_files_one : messages.form.upload_max_files_many.replace('{count}', String(count));
 
@@ -500,9 +501,11 @@ const ICON_BUTTON = 'shrink-0 rounded-kore-sm text-kore-muted-fg kore-transition
                                 {{ invitation[0] }}<span class="text-kore-primary-text underline underline-offset-2">{{ messages.form.upload_browse }}</span>{{ invitation[1] }}
                             </span>
                         </slot>
+                        <!-- Dentro para la vista; al control lo describe el de abajo, que no entra en su nombre. -->
+                        <span v-if="limitsText" class="mt-1 block text-xs text-kore-muted-fg" aria-hidden="true">{{ limitsText }}</span>
                     </span>
                 </label>
-                <p v-if="limitsText" :id="`${fieldId}-limits`" class="mt-1.5 text-xs text-kore-muted-fg" :class="variant === 'dropzone' && 'text-center'">{{ limitsText }}</p>
+                <p v-if="limitsText" :id="`${fieldId}-limits`" :class="variant === 'dropzone' ? 'sr-only' : 'mt-1.5 text-xs text-kore-muted-fg'">{{ limitsText }}</p>
             </template>
 
             <HiddenValues v-if="upload" :name :values="hiddenValues" :list="multiple" :disabled :form="(attrs.form as string | undefined)" />
@@ -520,6 +523,7 @@ const ICON_BUTTON = 'shrink-0 rounded-kore-sm text-kore-muted-fg kore-transition
                             <p v-if="file.size !== undefined" class="text-xs text-kore-muted-fg">{{ formatBytes(file.size) }}</p>
                         </slot>
                     </div>
+                    <CircleCheck class="size-5 shrink-0 text-kore-success-text" aria-hidden="true" />
                     <button
                         v-if="removeExisting && deletable && !locked"
                         type="button"

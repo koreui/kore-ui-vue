@@ -71,13 +71,13 @@ const choose = (mode: KoreThemeMode): void => theme.setMode(mode);
         :data-kore-motion="animated ? undefined : 'off'"
         @click="choose(theme.isDark ? 'light' : 'dark')"
     >
-        <span class="pointer-events-none relative inline-block rounded-full bg-white text-black/60 shadow-kore-sm kore-transition-base" :class="[THUMB[size], theme.isDark ? THUMB_ON[size] : 'translate-x-0']">
-            <Sun class="absolute inset-0 m-auto kore-transition-base" :class="[THUMB_ICON[size], theme.isDark ? 'opacity-0' : 'opacity-100']" aria-hidden="true" />
-            <Moon class="absolute inset-0 m-auto kore-transition-base" :class="[THUMB_ICON[size], theme.isDark ? 'opacity-100' : 'opacity-0']" aria-hidden="true" />
+        <span class="pointer-events-none relative inline-block rounded-full bg-white shadow-kore-sm kore-transition-base" :class="[THUMB[size], theme.isDark ? THUMB_ON[size] : 'translate-x-0']">
+            <Sun class="absolute inset-0 m-auto text-kore-warning kore-transition-base" :class="[THUMB_ICON[size], theme.isDark ? 'opacity-0' : 'opacity-100']" aria-hidden="true" />
+            <Moon class="absolute inset-0 m-auto text-black/60 kore-transition-base" :class="[THUMB_ICON[size], theme.isDark ? 'opacity-100' : 'opacity-0']" aria-hidden="true" />
         </span>
     </button>
 
-    <KoreDropdown v-else-if="variant === 'dropdown'" :aria-label="name" position="bottom-end" :animated>
+    <KoreDropdown v-else-if="variant === 'dropdown'" :aria-label="name" position="bottom-end" :width="160" :animated>
         <template #trigger>
             <button
                 type="button"
@@ -95,10 +95,11 @@ const choose = (mode: KoreThemeMode): void => theme.setMode(mode);
             role="menuitemradio"
             :checked="theme.mode === option.mode"
             :keep-open="false"
-            :icon="option.icon"
-            :label="option.label"
+            :class="theme.mode === option.mode && 'bg-kore-accent font-medium'"
             @click="choose(option.mode)"
-        />
+        >
+            <span class="flex items-center gap-2" :class="TEXT[size]"><component :is="option.icon" class="shrink-0" :class="ICON[size]" aria-hidden="true" />{{ option.label }}</span>
+        </KoreDropdownItem>
     </KoreDropdown>
 
     <div v-else ref="group" role="radiogroup" :aria-label="name" class="inline-flex items-center gap-1 rounded-kore-lg bg-kore-muted p-1" :data-kore-motion="animated ? undefined : 'off'" @keydown="onKeydown">

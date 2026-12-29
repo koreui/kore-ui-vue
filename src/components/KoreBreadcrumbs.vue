@@ -115,7 +115,7 @@ const schema = computed(() => {
                     <li class="flex items-center">
                         <button
                             type="button"
-                            class="flex items-center rounded-kore-sm px-1 text-kore-muted-fg kore-transition kore-focus hover:bg-kore-muted hover:text-kore-fg pointer-coarse:p-2"
+                            class="flex min-h-6 items-center rounded-kore-sm px-1 text-kore-muted-fg kore-transition kore-focus hover:bg-kore-muted hover:text-kore-fg pointer-coarse:p-2"
                             :aria-label="messages.ui.breadcrumb_expand"
                             @click="expand"
                         ><Ellipsis :class="look.icon" aria-hidden="true" /></button>

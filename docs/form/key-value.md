@@ -39,6 +39,8 @@ Las comunes a todos los campos están en [input](input.md).
 | `addLabel` | `string` | `Añadir` | |
 | `max` | `number` | — | |
 
+`addable`, `deletable`, `reorderable` y `max` se cambian para todos en `form.keyValue`.
+
 Desde una ref: `add(par?)`, `remove(i)`, `move(de, a)`, `focus(i?)` y `setDefaults()`, que hace falta con `<Form>` si llamas a `form.defaults()`: ver [repeater](repeater.md).
 
 ## Novedades frente a kore-ui

@@ -109,7 +109,7 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
         </div>
 
         <div class="min-w-0" :class="imagePosition === 'left' && 'flex-1'" :inert="loading || undefined">
-            <div v-if="title || $slots.header || $slots.action" class="flex items-start justify-between gap-4" :class="folds ? pad : padding ? 'px-6 pt-6' : 'px-4 pt-4'">
+            <div v-if="title || $slots.header || $slots.action" class="flex items-start justify-between gap-4" :class="folds ? ['relative', pad] : [padding ? 'px-6 pt-6' : 'px-4 pt-4', !$slots.default && (padding ? 'pb-6' : 'pb-4')]">
                 <div :id="headerId" class="min-w-0 flex-1">
                     <slot name="header">
                         <component :is="titleAs" v-if="title" class="text-base font-semibold text-kore-fg">
@@ -118,7 +118,7 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
                                 type="button"
                                 :aria-expanded="open"
                                 :aria-controls="bodyId"
-                                class="flex w-full items-center gap-2 rounded-kore-sm text-start kore-focus"
+                                class="flex w-full items-center gap-2 rounded-kore-sm text-start kore-focus after:absolute after:inset-0"
                                 @click="open = !open"
                             >
                                 <ChevronRight class="size-4 shrink-0 kore-transition-base" :class="open ? 'rotate-90' : 'rtl:rotate-180'" aria-hidden="true" />
@@ -137,7 +137,7 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
                         <p v-if="subtitle" class="mt-1 text-sm text-kore-muted-fg" :class="folds && 'ms-6'">{{ subtitle }}</p>
                     </slot>
                 </div>
-                <div v-if="$slots.action" class="relative z-10 shrink-0"><slot name="action" /></div>
+                <div v-if="$slots.action" class="relative z-10 flex shrink-0 items-center gap-2"><slot name="action" /></div>
             </div>
 
             <!-- Plegado mide cero pero sigue ahí: sin `inert`, el tabulador entraría. -->

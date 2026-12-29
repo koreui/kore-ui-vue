@@ -132,18 +132,23 @@ const activeIndex = computed(() => Math.max(rows.value.findIndex(({ key }) => ke
 const active = computed(() => rows.value[activeIndex.value]);
 const optionId = (row: Row): string => `${base}-${rows.value.indexOf(row)}`;
 
-const placeholder = computed(() => step.value?.placeholder ?? props.placeholder ?? messages.vue.spotlight_placeholder);
+const placeholder = computed(() => step.value?.placeholder ?? props.placeholder ?? defaults.placeholder ?? messages.vue.spotlight_placeholder);
 
 // --- Buscar ---
 
 function ask(): void {
     activeKey.value = null;
     inputError.value = '';
-    const source = step.value ? (step.value.type === 'search' ? step.value.search : undefined) : props.search;
+    const source = step.value ? (step.value.type === 'search' ? step.value.search : undefined) : (props.search ?? defaults.search);
     if (source && text.value) remote.request(source, text.value, props.debounce ?? defaults.debounce);
     else remote.cancel();
 }
 watch(query, ask);
+
+function clear(): void {
+    query.value = '';
+    input.value?.focus();
+}
 
 // --- Abrir y cerrar ---
 
@@ -337,7 +342,7 @@ const steps = computed(() => (pending.value ? [pending.value.name, ...picked.val
                     <div class="flex items-center gap-2 border-b border-kore-border px-4 py-3">
                         <Search class="size-4 shrink-0 text-kore-muted-fg" aria-hidden="true" />
                         <div v-if="steps.length > 0" class="flex max-w-[60%] flex-wrap items-center gap-1">
-                            <span v-for="(label, i) in steps" :key="i" class="inline-flex max-w-40 items-center gap-1 rounded-kore-sm border border-kore-primary/20 bg-kore-primary/10 px-2 py-0.5 text-xs font-medium text-kore-primary-text">
+                            <span v-for="(label, i) in steps" :key="i" class="inline-flex max-w-64 items-center gap-1 rounded-kore-sm border border-kore-primary/20 bg-kore-primary/10 px-2 py-0.5 text-xs font-medium text-kore-primary-text">
                                 <span class="truncate">{{ label }}</span>
                                 <button type="button" class="shrink-0 rounded-kore-sm kore-focus hover:text-kore-primary/70 pointer-coarse:p-1.5" :aria-label="messages.ui.spotlight_remove_step.replace(':paso', label)" @click="goBack(i)">
                                     <X class="size-3" aria-hidden="true" />
@@ -365,8 +370,11 @@ const steps = computed(() => (pending.value ? [pending.value.name, ...picked.val
                             class="min-w-0 flex-1 bg-transparent text-sm text-kore-fg outline-none placeholder:text-kore-muted-fg pointer-coarse:text-base"
                             @keydown="onKeydown"
                         />
+                        <button v-if="query" type="button" class="shrink-0 rounded-kore-sm text-kore-muted-fg kore-transition kore-focus hover:text-kore-fg pointer-coarse:p-1.5" :aria-label="messages.form.clear" @click="clear">
+                            <X class="size-4" aria-hidden="true" />
+                        </button>
                         <KoreSpinner v-if="remote.isLoading.value" class="size-4 shrink-0 text-kore-muted-fg" />
-                        <KoreKbd v-else-if="shortcut ?? defaults.shortcut" size="sm" :keys="`mod+${shortcut ?? defaults.shortcut}`" class="shrink-0 pointer-coarse:hidden" aria-hidden="true" />
+                        <KoreKbd v-else-if="shortcut ?? defaults.shortcut" variant="flat" size="md" :keys="`mod+${shortcut ?? defaults.shortcut}`" class="shrink-0 max-sm:hidden pointer-coarse:hidden" aria-hidden="true" />
                     </div>
 
                     <div ref="results" class="max-h-[min(25rem,60dvh)] overflow-y-auto overscroll-contain">
@@ -409,7 +417,7 @@ const steps = computed(() => (pending.value ? [pending.value.name, ...picked.val
                                             <span v-if="row.item.description" class="block truncate text-xs text-kore-muted-fg">{{ row.item.description }}</span>
                                         </span>
                                         <ChevronsRight v-if="row.item.steps?.length" class="size-3.5 shrink-0 text-kore-muted-fg" aria-hidden="true" />
-                                        <KoreKbd v-else-if="row.item.shortcut" size="sm" class="hidden shrink-0 sm:inline-flex">{{ row.item.shortcut }}</KoreKbd>
+                                        <KoreKbd v-else-if="row.item.shortcut" variant="flat" size="md" class="shrink-0 max-sm:hidden">{{ row.item.shortcut }}</KoreKbd>
                                     </slot>
                                 </component>
                             </div>
@@ -418,9 +426,9 @@ const steps = computed(() => (pending.value ? [pending.value.name, ...picked.val
 
                     <div class="flex items-center justify-between gap-3 border-t border-kore-border px-4 py-2 text-xs text-kore-muted-fg" :class="recentRows.length === 0 && 'pointer-coarse:hidden'">
                         <div class="flex items-center gap-3 pointer-coarse:hidden" aria-hidden="true">
-                            <span class="flex items-center gap-1"><KoreKbd size="sm">↑↓</KoreKbd>{{ messages.ui.spotlight_navigate }}</span>
-                            <span class="flex items-center gap-1"><KoreKbd size="sm">↵</KoreKbd>{{ messages.ui.spotlight_select }}</span>
-                            <span class="flex items-center gap-1"><KoreKbd size="sm" keys="escape" />{{ messages.ui.spotlight_close }}</span>
+                            <span class="flex items-center gap-1"><KoreKbd variant="flat" size="md">↑↓</KoreKbd>{{ messages.ui.spotlight_navigate }}</span>
+                            <span class="flex items-center gap-1"><KoreKbd variant="flat" size="md">↵</KoreKbd>{{ messages.ui.spotlight_select }}</span>
+                            <span class="flex items-center gap-1"><KoreKbd variant="flat" size="md" keys="escape" />{{ messages.ui.spotlight_close }}</span>
                         </div>
                         <button v-if="recentRows.length > 0" type="button" class="rounded-kore-sm kore-transition kore-focus hover:text-kore-fg pointer-coarse:py-2" @click="forget">{{ messages.ui.spotlight_clear_history }}</button>
                     </div>

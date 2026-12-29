@@ -168,7 +168,7 @@ const columns = computed(() => {
     return COLUMNS[(props.columns ?? (total > 4 ? 2 : Math.max(1, total))) - 1];
 });
 /** Baja el asa y los botones hasta la altura del primer campo cuando lleva la etiqueta encima. */
-const offset = computed(() => (props.fields?.some((f) => f.label && !isBox(f)) ? 'mt-7 pointer-coarse:mt-6.5' : 'mt-1.5 pointer-coarse:mt-1'));
+const offset = computed(() => (props.fields?.some((f) => f.label && !isBox(f)) ? 'mt-6 pointer-coarse:mt-5.5' : 'mt-1.5 pointer-coarse:mt-1'));
 
 const COMPONENTS: Record<string, Component> = {
     number: KoreNumber, textarea: KoreTextarea, select: KoreSelect, checkbox: KoreCheckbox, toggle: KoreToggle,
@@ -188,7 +188,7 @@ function propsOf(f: KoreRepeaterField, index: number): Record<string, unknown> {
         readonly: props.readonly,
         required: f.required,
         animated: props.animated,
-        ...(isBox(f) ? {} : { placeholder: f.placeholder }),
+        ...(isBox(f) ? {} : { placeholder: f.placeholder ?? (type === 'select' ? '—' : f.label) }),
         ...(f.component || type in COMPONENTS ? {} : { type }),
         ...(!f.component && type === 'select' ? { options: f.options } : {}),
         ...(!f.component && type === 'number' ? { controls: false } : {}),
@@ -248,6 +248,8 @@ defineExpose({
             :aria-labelledby="label ? `${fieldId}-label` : ($attrs['aria-labelledby'] as string | undefined)"
             :aria-describedby="describedBy"
         >
+            <!-- Lo primero: al final, `space-y` separaría del borde el botón de añadir. -->
+            <p class="sr-only" role="status">{{ announcement }}</p>
             <span ref="sentinel" hidden>
                 <input type="checkbox" hidden disabled data-kore-sentinel aria-hidden="true" :name :form="($attrs.form as string | undefined)" />
             </span>
@@ -278,7 +280,8 @@ defineExpose({
 
                     <div class="min-w-0 flex-1">
                         <slot name="row" v-bind="slotProps(item.data as Item, index)">
-                            <div class="grid grid-cols-1 gap-2" :class="columns">
+                            <!-- Las etiquetas de la fila, más discretas que la del campo entero. -->
+                            <div class="grid grid-cols-1 gap-2 [&_.kore-field>label]:text-xs [&_.kore-field>label]:text-kore-muted-fg" :class="columns">
                                 <div v-for="f in fields" :key="f.key" class="min-w-0" :class="[f.class, isBox(f) && 'self-center']">
                                     <component
                                         :is="componentOf(f)"
@@ -323,7 +326,6 @@ defineExpose({
                 <slot name="footer" :rows="rows.map((r) => r.data as Item)" :add="addRow" />
             </div>
 
-            <p class="sr-only" role="status">{{ announcement }}</p>
         </fieldset>
     </KoreField>
 </template>

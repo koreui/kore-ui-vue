@@ -43,3 +43,8 @@ Sin `name` se genera uno, porque sin él las flechas no pasan de una opción a o
 - El `v-model` va en el grupo, y las opciones pueden venir de una lista. Pasar de `KoreSelect` a `KoreRadioGroup` es cambiar el nombre.
 - Tarjetas, `readonly` y slots con la opción original.
 - Si quien recibe el `v-model` no acepta el cambio, vuelve a marcarse la opción anterior.
+
+## Diferencias con el original
+
+- La etiqueta queda centrada con el botón, y las filas miden unos 4 px menos.
+- Pulsar la descripción también lo elige, menos en sus enlaces.

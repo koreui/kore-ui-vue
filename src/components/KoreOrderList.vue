@@ -109,7 +109,7 @@ const BUTTON =
                 handle
                 tag="ul"
                 item-tag="li"
-                class="gap-1.5"
+                class="gap-1.5!"
                 :disabled="locked || !reorderable"
                 :animated
                 @update:model-value="write"

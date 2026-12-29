@@ -31,3 +31,7 @@ Sin valor, el asa se pinta en el mínimo y el `v-model` no cambia hasta que se m
 
 - `minDistance`, `marks`, `format` y `readonly`.
 - Con dos asas, pulsar la barra trae la más cercana.
+
+## Diferencias con el original
+
+- Sin valor, el asa empieza en el mínimo. En el original, a la mitad, sin que el campo tenga ese valor.

@@ -133,7 +133,7 @@ onBeforeUnmount(() => clearTimeout(timer));
                 <!-- Sin bajar la opacidad: el texto ya va justo de contraste sobre su tinte. -->
                 <p v-if="description" class="text-sm" :class="title && 'mt-1'">{{ description }}</p>
                 <div v-if="$slots.default" class="text-sm" :class="(title || description) && 'mt-1'"><slot /></div>
-                <div v-if="$slots.action" class="mt-3"><slot name="action" :close /></div>
+                <div v-if="$slots.action" class="mt-3 flex flex-wrap items-center gap-2"><slot name="action" :close /></div>
             </div>
             <button
                 v-if="closeable"

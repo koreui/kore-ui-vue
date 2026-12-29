@@ -4,7 +4,7 @@ import { computed, useAttrs, useTemplateRef } from 'vue';
 import { CONTROL_ICON_SIZE, CONTROL_SIZE, useField, type KoreFieldProps } from '../composables/field';
 import { useTextValue } from '../composables/text-value';
 import { useKoreConfig, type KoreIconSource } from '../config';
-import { replaceText } from '../utils/text';
+import CharCounter from './form/CharCounter.vue';
 import KoreField from './KoreField.vue';
 import KoreIcon from './KoreIcon.vue';
 import KoreSpinner from './KoreSpinner.vue';
@@ -62,11 +62,6 @@ const { text, onInput, onChange, write, flush, vDomValue } = useTextValue<HTMLIn
 const maxlength = computed(() => Number(attrs.maxlength) || null);
 // Con límite se cuenta como `maxlength`, donde un emoji son dos.
 const count = computed(() => (maxlength.value ? text.value.length : [...text.value].length));
-const counterText = computed(() =>
-    maxlength.value
-        ? replaceText(config.messages.vue.characters, { count: count.value, max: maxlength.value })
-        : String(count.value),
-);
 
 // Con prefijo o sufijo, el campo es el GRUPO: él lleva borde, sombra y halo de
 // foco, y el <input> de dentro va desnudo.
@@ -77,6 +72,13 @@ const rightItems = computed(
 const canClear = computed(
     () => props.clearable && !props.disabled && !props.readonly && text.value !== '',
 );
+
+/** Pulsar el prefijo o el sufijo escribe en el campo, salvo sobre lo que ya se pulsa. */
+function focusFrom(event: MouseEvent): void {
+    if ((event.target as Element).closest('button, a, input, select, textarea, label, [tabindex]')) return;
+    event.preventDefault();
+    input.value?.focus();
+}
 
 function clear(): void {
     write('');
@@ -93,7 +95,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
             :class="grouped && ['flex items-stretch overflow-hidden kore-control', hasError && 'kore-invalid']"
             :data-disabled="grouped && disabled ? '' : undefined"
         >
-            <span v-if="prefix || $slots.prefix" :class="ADDON[size]" class="flex items-center shrink-0 bg-kore-muted/60 text-kore-muted-fg border-r border-kore-input select-none whitespace-nowrap"><slot name="prefix">{{ prefix }}</slot></span>
+            <span v-if="prefix || $slots.prefix" @mousedown="focusFrom" :class="ADDON[size]" class="flex items-center shrink-0 bg-kore-muted/60 text-kore-muted-fg border-r border-kore-input select-none whitespace-nowrap"><slot name="prefix">{{ prefix }}</slot></span>
 
             <div class="relative" :class="grouped && 'flex-1 min-w-0'">
                 <div v-if="icon" class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
@@ -146,10 +148,10 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                 </div>
             </div>
 
-            <span v-if="suffix || $slots.suffix" :class="ADDON[size]" class="flex items-center shrink-0 bg-kore-muted/60 text-kore-muted-fg border-l border-kore-input select-none whitespace-nowrap"><slot name="suffix">{{ suffix }}</slot></span>
+            <span v-if="suffix || $slots.suffix" @mousedown="focusFrom" :class="ADDON[size]" class="flex items-center shrink-0 bg-kore-muted/60 text-kore-muted-fg border-l border-kore-input select-none whitespace-nowrap"><slot name="suffix">{{ suffix }}</slot></span>
         </div>
 
-        <p v-if="counter" data-kore-counter class="mt-1 text-right text-xs text-kore-muted-fg tabular-nums">{{ counterText }}</p>
+        <p v-if="counter" class="mt-1 text-right leading-none"><CharCounter :count :max="maxlength" /></p>
         <slot name="below" />
     </KoreField>
 </template>

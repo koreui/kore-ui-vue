@@ -39,7 +39,7 @@ const props = withDefaults(
             suggestions?: readonly string[];
         }
     >(),
-    { addable: true, deletable: true, showError: true, animated: true },
+    { addable: undefined, deletable: undefined, reorderable: undefined, showError: true, animated: true },
 );
 
 defineOptions({ inheritAttrs: false });
@@ -50,6 +50,10 @@ const model = defineModel({ type: null as unknown as PropType<Model | null>, def
 const config = useKoreConfig();
 const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props, undefined, true);
 const errorOf = useKoreErrors();
+const can = computed(() => {
+    const { addable, deletable, reorderable, max } = config.form.keyValue;
+    return { addable: props.addable ?? addable, deletable: props.deletable ?? deletable, reorderable: props.reorderable ?? reorderable, max: props.max ?? max };
+});
 const listId = useId();
 const root = useTemplateRef<HTMLElement>('root');
 const list = useTemplateRef<HTMLElement>('list');
@@ -80,7 +84,7 @@ const { rows, count, ids, epoch, setDefaults, canAdd, announcement, add, insert,
     write,
     synced: (pairs) => same(pairs, read()),
     min: () => 0,
-    max: () => props.max,
+    max: () => can.value.max ?? undefined,
 });
 const reorder = useReorder({ list, count: () => count.value, version: () => `${epoch.value}:${ids.value}`, enabled: () => !locked.value, move });
 
@@ -153,7 +157,7 @@ function onPaste(event: ClipboardEvent, index: number, at: Problem['at']): void 
     if (locked.value || row.data.key || row.data.value) return;
     const pairs = parsePairs(event.clipboardData?.getData('text') ?? '');
     // Un solo par en el campo del valor es el valor: `dGVzdA==`, `a=b`.
-    if (!pairs || (pairs.length > 1 ? !props.addable : at === 'value')) return;
+    if (!pairs || (pairs.length > 1 ? !can.value.addable : at === 'value')) return;
     event.preventDefault();
     row.data = pairs[0]!;
     void insert(index + 1, pairs.slice(1), false).then(() => focusRow(Math.min(index + pairs.length, rows.length) - 1));
@@ -178,6 +182,8 @@ defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remo
             <template v-if="name">
                 <input v-for="s in sent" :key="s.name" type="hidden" :name="s.name" :value="s.value" :form="($attrs.form as string | undefined)" />
             </template>
+            <!-- Lo primero: al final, `space-y` separaría del borde el botón de añadir. -->
+            <p class="sr-only" role="status">{{ announcement }}</p>
             <span ref="sentinel" hidden>
                 <input type="checkbox" hidden disabled data-kore-sentinel aria-hidden="true" :name :form="($attrs.form as string | undefined)" />
             </span>
@@ -195,7 +201,7 @@ defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remo
                 >
                     <div class="flex items-center gap-2">
                         <button
-                            v-if="reorderable && !locked"
+                            v-if="can.reorderable && !locked"
                             type="button"
                             data-kore-grip
                             class="kore-grip touch-none pointer-coarse:size-9"
@@ -237,7 +243,7 @@ defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remo
                             @paste="onPaste($event, index, 'value')"
                         />
                         <RowActions
-                            v-if="deletable && !locked"
+                            v-if="can.deletable && !locked"
                             :position="index + 1"
                             removable
                             can-add
@@ -249,7 +255,7 @@ defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remo
                         v-if="problems[index]"
                         :id="`${listId}-${id}`"
                         class="mt-1 text-xs text-kore-destructive-text"
-                        :class="reorderable && !locked && 'ps-7 pointer-coarse:ps-10'"
+                        :class="can.reorderable && !locked && 'ps-7 pointer-coarse:ps-10'"
                     >
                         {{ problems[index].text }}
                     </p>
@@ -257,7 +263,7 @@ defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remo
             </div>
 
             <KoreButton
-                v-if="addable && !locked && canAdd"
+                v-if="can.addable && !locked && canAdd"
                 data-kore-add
                 :label="addLabel ?? config.messages.ui.add"
                 :icon="Plus"
@@ -266,7 +272,6 @@ defineExpose({ add: (pair?: Partial<KorePair>): Promise<void> => add(pair), remo
                 :animated
                 @click="add()"
             />
-            <p class="sr-only" role="status">{{ announcement }}</p>
         </fieldset>
     </KoreField>
 </template>

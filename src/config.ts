@@ -5,7 +5,9 @@ import { es, type KoreMessages } from './locale/es';
 import type { KoreCarouselVisible } from './components/KoreCarousel.vue';
 import type { KoreEditorTool } from './components/KoreEditor.vue';
 import type { KorePaginationVariant } from './components/KorePagination.vue';
+import type { KoreResultStatus } from './components/KoreResult.vue';
 import type { KoreBreakpoint } from './composables/shell';
+import type { KoreSpotlightSearch } from './composables/spotlight';
 import type { KoreThemeMode } from './composables/theme';
 import type { KoreBadgeVariant, KoreTone } from './utils/palette';
 import type { KorePlacement } from './utils/floating';
@@ -62,8 +64,10 @@ export interface KoreConfig {
         };
         chip: { variant: KoreBadgeVariant };
         clipboard: { variant: 'input' | 'inline' | 'icon' };
-        descriptions: { columns: 1 | 2 | 3; layout: 'horizontal' | 'vertical'; bordered: boolean | null };
+        descriptions: { size: KoreSize; columns: 1 | 2 | 3; layout: 'horizontal' | 'vertical'; bordered: boolean | null };
         divider: { type: 'solid' | 'dashed' | 'dotted' };
+        /** `null`, el de `ui.size`. */
+        icon: { size: KoreSize | null };
         /** `width`: el de `KoreDropdown`. */
         dropdown: { position: KorePlacement; width: 'auto' | 'sm' | 'md' | 'lg' | number };
         loading: { type: 'spinner' | 'dots' | 'pulse' };
@@ -81,6 +85,9 @@ export interface KoreConfig {
         timeline: { variant: 'left' | 'right' | 'alternate' };
         toolbar: { variant: 'default' | 'bordered' };
         speedDial: { icon: KoreIconSource | null; direction: 'up' | 'down' | 'left' | 'right'; size: KoreSize };
+        kbd: { size: KoreSize; variant: 'raised' | 'flat' };
+        prose: { size: KoreSize };
+        result: { status: KoreResultStatus };
         /** `delay`, en milisegundos. */
         tooltip: { position: KorePlacement; delay: number };
     };
@@ -122,6 +129,9 @@ export interface KoreConfig {
             /** Milisegundos. */
             debounce: number;
         };
+        rating: { stars: number; clearable: boolean };
+        /** `max: null`, sin máximo. */
+        keyValue: { addable: boolean; deletable: boolean; reorderable: boolean; max: number | null };
         /** Filas mínimas y máximas; `null`, sin máximo. */
         repeater: { min: number; max: number | null };
         upload: {
@@ -209,6 +219,7 @@ export interface KoreConfig {
             rail: boolean;
             expandOnHover: boolean;
             badgeMax: number;
+            placement: 'left' | 'right';
         };
         navbar: { sticky: boolean; bordered: boolean | null };
     };
@@ -216,6 +227,10 @@ export interface KoreConfig {
     spotlight: {
         /** La tecla que la abre, con Ctrl o ⌘. `false`, ninguna. */
         shortcut: string | false;
+        /** Sin él, el texto del idioma. */
+        placeholder: string | null;
+        /** Dónde buscar además en el servidor, si no lo dice el componente. */
+        search: KoreSpotlightSearch | undefined;
         showResultsWithoutInput: boolean;
         showRecent: boolean;
         recentCount: number;
@@ -269,9 +284,10 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             carousel: { autoplay: false, interval: 5000, loop: true, pauseOnHover: true, showIndicators: true, showNavigation: true, numVisible: 1, gap: 16, ...options.ui?.carousel },
             chip: { variant: 'soft', ...options.ui?.chip },
             clipboard: { variant: 'input', ...options.ui?.clipboard },
-            descriptions: { columns: 1, layout: 'horizontal', bordered: null, ...options.ui?.descriptions },
+            descriptions: { size: 'md', columns: 1, layout: 'horizontal', bordered: null, ...options.ui?.descriptions },
             divider: { type: 'solid', ...options.ui?.divider },
             dropdown: { position: 'bottom-start', width: 'auto', ...options.ui?.dropdown },
+            icon: { size: null, ...options.ui?.icon },
             loading: { type: 'spinner', ...options.ui?.loading },
             pageLoading: { type: 'spinner', blur: true, text: null, ...options.ui?.pageLoading },
             progress: { size: 'md', color: 'primary', ...options.ui?.progress },
@@ -287,6 +303,9 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             timeline: { variant: 'left', ...options.ui?.timeline },
             toolbar: { variant: 'default', ...options.ui?.toolbar },
             speedDial: { icon: null, direction: 'up', size: 'sm', ...options.ui?.speedDial },
+            kbd: { size: 'md', variant: 'raised', ...options.ui?.kbd },
+            prose: { size: 'md', ...options.ui?.prose },
+            result: { status: 'info', ...options.ui?.result },
             tooltip: { position: 'top', delay: 200, ...options.ui?.tooltip },
         },
         form: {
@@ -314,6 +333,8 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
                 debounce: 0,
                 ...options.form?.editor,
             },
+            rating: { stars: 5, clearable: true, ...options.form?.rating },
+            keyValue: { addable: true, deletable: true, reorderable: false, max: null, ...options.form?.keyValue },
             repeater: { min: 0, max: null, ...options.form?.repeater },
             upload: { maxSize: null, autoUpload: true, parallel: 3, retryable: false, maxRetries: 3, retryDelay: 2000, ...options.form?.upload },
         },
@@ -374,6 +395,7 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
                 rail: false,
                 expandOnHover: false,
                 badgeMax: 99,
+                placement: 'left',
                 ...options.shell?.sidebar,
             },
             navbar: { sticky: true, bordered: null, ...options.shell?.navbar },
@@ -381,6 +403,8 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
         breadcrumbs: { separator: ChevronRight, size: 'md', jsonLd: false, ...options.breadcrumbs },
         spotlight: {
             shortcut: 'k',
+            placeholder: null,
+            search: undefined,
             showResultsWithoutInput: true,
             showRecent: true,
             recentCount: 5,

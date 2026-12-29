@@ -44,4 +44,6 @@ Es una casilla nativa con `role="switch"`. Necesita `label` o `aria-label`. Los 
 
 ## Diferencias con el original
 
+- Pulsar la descripción también lo cambia, menos en sus enlaces.
+
 El botón queda centrado en la pista; en el original le faltan 2px por abajo y por la derecha.

@@ -265,7 +265,8 @@ defineExpose({ focus: () => input.value?.focus(), clear });
         >
             <HiddenValues :name :values="tags" list :disabled :form="(attrs.form as string | undefined)" />
 
-            <ul v-if="tags.length" role="list" class="contents">
+            <!-- Siempre: al aparecer junto al botón de limpiar, Vue movería el `<input>` y perdería el foco. -->
+            <ul role="list" class="contents">
                 <li
                     v-for="(tag, index) in tags"
                     :key="index"

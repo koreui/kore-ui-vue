@@ -32,6 +32,8 @@ const props = withDefaults(
             /** El campo guarda una lista: los inputs ocultos van como `nombre[]`. */
             list?: boolean;
             icon?: Component;
+            /** Una flecha: gira con el panel abierto. */
+            iconTurns?: boolean;
             panelLabel: string;
             inline?: boolean;
             /** Con él, el campo se puede escribir. */
@@ -230,6 +232,8 @@ const controlAttrs = computed(() => ({
 /** El hueco de los iconos, que van encima: un botón no puede ir dentro de otro. */
 const PADDING = { sm: 'pr-7', md: 'pr-9', lg: 'pr-10' };
 const PADDING_CLEAR = { sm: 'pr-12', md: 'pr-14', lg: 'pr-16' };
+/** Con el foco dentro del panel, el campo sigue marcado como activo. */
+const OPEN = 'border-kore-ring! shadow-[0_0_0_3px_var(--kore-ring-halo)]!';
 const ICONS = { sm: 'right-2.5', md: 'right-3', lg: 'right-3.5' };
 
 defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() });
@@ -249,8 +253,8 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                 :aria-label="label ? undefined : panelLabel"
                 :aria-describedby="describedBy"
                 v-bind="split.aria"
-                class="inline-block max-w-full kore-panel p-3"
-                :class="[hasError && 'kore-invalid', disabled && 'opacity-60']"
+                class="rounded-kore-lg border border-kore-border bg-kore-surface p-3 text-kore-fg"
+                :class="[hasError && 'border-kore-destructive!', disabled && 'opacity-60']"
             >
                 <slot name="panel" />
             </div>
@@ -267,7 +271,7 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                     :disabled
                     :readonly
                     class="block w-full kore-control"
-                    :class="[CONTROL_SIZE[size], canClear ? PADDING_CLEAR[size] : PADDING[size]]"
+                    :class="[CONTROL_SIZE[size], canClear ? PADDING_CLEAR[size] : PADDING[size], open && !hasError && OPEN]"
                     @focus="onFocus"
                     @blur="onBlur"
                     @mouseup="selection.onMouseup"
@@ -287,6 +291,7 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                     :class="[
                         CONTROL_SIZE[size],
                         canClear ? PADDING_CLEAR[size] : PADDING[size],
+                        open && !hasError && OPEN,
                         disabled ? 'cursor-not-allowed' : readonly ? 'cursor-default' : 'cursor-pointer',
                     ]"
                     @click="toggle"
@@ -319,7 +324,7 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                     >
                         <component :is="icon" :class="CONTROL_ICON_SIZE[size]" aria-hidden="true" />
                     </button>
-                    <component :is="icon" v-else :class="CONTROL_ICON_SIZE[size]" aria-hidden="true" />
+                    <component :is="icon" v-else :class="[CONTROL_ICON_SIZE[size], iconTurns && ['kore-transition', open && 'rotate-180']]" aria-hidden="true" />
                 </div>
 
                 <Teleport v-if="mounted" to="body">

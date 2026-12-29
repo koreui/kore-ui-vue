@@ -16,7 +16,7 @@ import { Check } from '@lucide/vue';
 | Prop | Tipo | De fábrica |
 |---|---|---|
 | `name` | componente o `string` | obligatoria |
-| `size` | `xs \| sm \| md \| lg \| xl \| 2xl` | `md` |
+| `size` | `xs \| sm \| md \| lg \| xl \| 2xl` | `ui.icon.size`, o `ui.size` |
 | `color` | los seis colores o `muted` | hereda |
 | `animation` | `spin \| pulse \| bounce \| ping` | — |
 | `error` | `boolean` | `false` |
@@ -27,4 +27,4 @@ Es decorativo (`aria-hidden`) salvo que lleve `aria-label`.
 
 ## Diferencias con el original
 
-En Blade basta el nombre porque los iconos están en el servidor. Aquí un nombre suelto obligaría a enviar todo Lucide al navegador.
+En Blade basta el nombre porque los iconos están en el servidor. Aquí un nombre suelto obligaría a enviar todo Lucide al navegador. Por eso no hay `raw` ni `ui.icon.prefix`: para un icono de otra colección se pasa el componente.

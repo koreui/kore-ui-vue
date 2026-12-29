@@ -5,7 +5,7 @@ export type KoreResultStatus = 'success' | 'info' | 'warning' | 'error' | 403 | 
 <script setup lang="ts">
 import { CircleCheck, CircleX, Info, Lock, SearchX, ServerCrash, TriangleAlert } from '@lucide/vue';
 import { computed } from 'vue';
-import type { KoreIconSource } from '../config';
+import { useKoreConfig, type KoreIconSource } from '../config';
 import { TINT } from '../utils/palette';
 import KoreIcon from './KoreIcon.vue';
 
@@ -17,7 +17,7 @@ const props = withDefaults(
         icon?: KoreIconSource;
         titleAs?: string;
     }>(),
-    { status: 'info', titleAs: 'h3' },
+    { titleAs: 'h3' },
 );
 
 defineSlots<{ default?(): unknown; action?(): unknown }>();
@@ -26,7 +26,8 @@ const STATUS = {
     success: [CircleCheck, 'success'], info: [Info, 'info'], warning: [TriangleAlert, 'warning'], error: [CircleX, 'destructive'],
     404: [SearchX, 'muted'], 403: [Lock, 'warning'], 500: [ServerCrash, 'destructive'],
 } as const;
-const look = computed(() => STATUS[props.status] ?? STATUS.info);
+const { ui } = useKoreConfig();
+const look = computed(() => STATUS[props.status ?? ui.result.status] ?? STATUS.info);
 </script>
 
 <template>

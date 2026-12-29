@@ -33,3 +33,7 @@ await carga.during(() => visitAsync((v) => router.post('/informes', {}, v)), 'Ge
 ## Novedades frente a kore-ui
 
 `usePageLoading()` y `during`.
+
+## Diferencias con el original
+
+- Con `overlay`, el velo sigue las esquinas de su contenedor y hay 8 px más entre el giro y el texto.

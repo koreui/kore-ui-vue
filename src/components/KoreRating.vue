@@ -21,7 +21,7 @@ const props = withDefaults(
             labels?: readonly string[];
         }
     >(),
-    { stars: 5, clearable: true, showError: true, animated: true },
+    { clearable: undefined, showError: true, animated: true },
 );
 
 defineOptions({ inheritAttrs: false });
@@ -35,6 +35,8 @@ const { messages, form } = useKoreConfig();
 const attrs = useAttrs();
 const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props);
 const root = useTemplateRef('root');
+const total = computed(() => props.stars ?? form.rating.stars);
+const canClear = computed(() => props.clearable ?? form.rating.clearable);
 
 const STAR = { sm: 'size-4', md: 'size-5', lg: 'size-7' };
 const GAP = { sm: 'gap-0.5', md: 'gap-1', lg: 'gap-1.5' };
@@ -56,7 +58,7 @@ const number = computed(() => new Intl.NumberFormat(localeTag(form.number.locale
 const labelOf = (score: number): string => (score > 0 ? (props.labels?.[Math.ceil(score) - 1] ?? '') : '');
 
 function nameOf(score: number): string {
-    const name = replaceText(messages.form.rating_stars, { n: number.value.format(score), total: props.stars });
+    const name = replaceText(messages.form.rating_stars, { n: number.value.format(score), total: total.value });
     return [name, labelOf(score)].filter(Boolean).join(', ');
 }
 
@@ -64,12 +66,12 @@ function nameOf(score: number): string {
 const scoresIn = (star: number): number[] => (props.allowHalf ? [star - 0.5, star] : [star]);
 
 /** El botón al que se llega con el tabulador. */
-const current = computed(() => (value.value > 0 ? Math.min(props.stars, Math.ceil(value.value / step.value) * step.value) : step.value));
+const current = computed(() => (value.value > 0 ? Math.min(total.value, Math.ceil(value.value / step.value) * step.value) : step.value));
 
 function rate(score: number): void {
     if (locked.value) return;
     preview.value = null;
-    model.value = score === value.value ? (props.clearable ? empty : score) : score;
+    model.value = score === value.value ? (canClear.value ? empty : score) : score;
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -80,12 +82,12 @@ function onKeydown(event: KeyboardEvent): void {
     if (event.key === (isRtl ? 'ArrowLeft' : 'ArrowRight') || event.key === 'ArrowUp') score = value.value + step.value;
     else if (event.key === (isRtl ? 'ArrowRight' : 'ArrowLeft') || event.key === 'ArrowDown') score = value.value - step.value;
     else if (event.key === 'Home') score = step.value;
-    else if (event.key === 'End') score = props.stars;
-    else if (digit && digit <= props.stars) score = digit;
-    else if (['Backspace', 'Delete', '0'].includes(event.key) && props.clearable) score = 0;
+    else if (event.key === 'End') score = total.value;
+    else if (digit && digit <= total.value) score = digit;
+    else if (['Backspace', 'Delete', '0'].includes(event.key) && canClear.value) score = 0;
     else return;
     event.preventDefault();
-    if (score > 0) score = Math.min(props.stars, Math.max(step.value, Math.round(score / step.value) * step.value));
+    if (score > 0) score = Math.min(total.value, Math.max(step.value, Math.round(score / step.value) * step.value));
     // Con las flechas no se baja de la primera nota: quitarla es otra tecla.
     else if (event.key.startsWith('Arrow')) return;
     if (score !== value.value) model.value = score || empty;
@@ -127,7 +129,7 @@ defineExpose({ focus });
             >
                 <!-- La zona que se pulsa mide 24px como poco, sea como sea la estrella. -->
                 <span
-                    v-for="star in stars"
+                    v-for="star in total"
                     :key="star"
                     class="relative inline-flex min-h-6 min-w-6 items-center justify-center"
                     :class="!locked && 'pointer-coarse:min-h-9 pointer-coarse:min-w-9'"

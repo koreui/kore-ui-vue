@@ -17,6 +17,8 @@ const props = withDefaults(
             step?: number;
             /** Botones de sumar y restar. */
             controls?: boolean;
+            /** Con botones, todo el ancho disponible en lugar del justo. */
+            block?: boolean;
             mode?: 'decimal' | 'currency';
             /** Código ISO 4217, con `mode="currency"`. */
             currency?: string;
@@ -82,6 +84,13 @@ const format = computed(() =>
         precision: shownPrecision.value,
         grouping: props.grouping ?? isCurrency.value,
     }),
+);
+
+/** Con botones ocupa lo justo: con mínimo y máximo se sabe cuántas cifras caben. */
+const digits = computed(() =>
+    props.controls && !isCurrency.value && props.min !== undefined && props.max !== undefined
+        ? Math.max(3, format.value.display(props.min).length, format.value.display(props.max).length)
+        : undefined,
 );
 
 /** Lo que se está tecleando; `null` fuera del campo, donde se ve el número con su formato. */
@@ -234,7 +243,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
     <KoreField :label :hint :error-message :field-id :required :data-kore-motion="motion">
         <!-- El borde y el halo son del GRUPO: en el campo, el botón «+» los taparía por un lado. -->
         <div
-            :class="grouped && ['flex items-stretch overflow-hidden kore-control', hasError && 'kore-invalid']"
+            :class="grouped && [controls && !block ? 'inline-flex max-w-full' : 'flex', 'items-stretch overflow-hidden kore-control', hasError && 'kore-invalid']"
             :data-disabled="grouped && disabled ? '' : undefined"
         >
             <input v-dom-value type="hidden" :name :value="raw" :disabled :form="($attrs.form as string | undefined)" />
@@ -268,6 +277,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                 ref="input"
                 type="text"
                 role="spinbutton"
+                :size="digits"
                 :inputmode="(min ?? 0) < 0 ? 'text' : precision > 0 ? 'decimal' : 'numeric'"
                 :value="shown"
                 :disabled

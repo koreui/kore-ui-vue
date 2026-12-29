@@ -28,4 +28,6 @@ Cualquier otro atributo va al `<textarea>`. `v-model` admite `.trim`. Desde una 
 
 ## Diferencias con el original
 
+- El contador se ve igual, `12/280`, y un lector de pantalla oye «12 de 280 caracteres».
+
 Sin `autoResize`, solo se puede estirar a lo alto; a lo ancho se salía de la página.

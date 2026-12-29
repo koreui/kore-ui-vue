@@ -14,7 +14,8 @@ const props = withDefaults(
         collapsible?: boolean;
         /** Empieza plegado, salvo que dentro esté la página actual. */
         collapsed?: boolean;
-        separator?: 'line' | 'none';
+        /** `space` y `none` son lo mismo: solo el hueco. */
+        separator?: 'line' | 'space' | 'none';
         items?: readonly KoreSidebarLink[];
     }>(),
     { separator: 'line' },

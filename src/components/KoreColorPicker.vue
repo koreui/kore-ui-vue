@@ -133,6 +133,7 @@ defineExpose({
         :text="swatches[selected]?.label ?? model ?? ''"
         :values="[model ?? '']"
         :icon="locked ? undefined : ChevronDown"
+        icon-turns
         :panel-label="messages.form.pick_color"
         @clear="model = empty"
         @written="model = $event[0] || empty"
@@ -202,7 +203,7 @@ defineExpose({
                     :readonly
                     :aria-label="messages.form.custom_color"
                     :aria-invalid="rejected || undefined"
-                    class="w-0 min-w-0 flex-1 rounded-kore-sm px-2 py-1 text-sm kore-control pointer-coarse:text-base"
+                    class="w-0 min-w-24 flex-1 rounded-kore-sm px-2 py-1 text-sm kore-control pointer-coarse:text-base"
                     @input="onDraft"
                     @keydown.enter.prevent="applyDraft"
                 />

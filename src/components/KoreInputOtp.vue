@@ -164,7 +164,7 @@ defineExpose({
 
 <template>
     <KoreField :label :hint :error-message :field-id :required :data-kore-motion="motion">
-        <div ref="boxes" class="relative flex w-fit max-w-full items-center gap-2">
+        <div ref="boxes" class="group relative flex w-fit max-w-full items-center gap-2">
             <template v-for="i in length" :key="i">
                 <span
                     data-kore-digit
@@ -172,8 +172,11 @@ defineExpose({
                     class="flex min-w-0 items-center justify-center kore-control font-medium"
                     :class="[
                         BOX[size],
-                        hasError && 'kore-invalid',
-                        focused && active === i - 1 && 'outline-2 -outline-offset-1 outline-kore-ring',
+                        hasError ? 'kore-invalid' : !disabled && 'group-hover:border-kore-input-hover',
+                        // El contorno transparente es para el modo de contraste alto, que no pinta sombras.
+                        focused && active === i - 1 && ['outline-2 outline-transparent', hasError
+                            ? 'shadow-[0_0_0_3px_var(--kore-ring-halo-destructive)]!'
+                            : 'border-kore-ring! shadow-[0_0_0_3px_var(--kore-ring-halo)]!'],
                     ]"
                     :data-disabled="disabled ? '' : undefined"
                 >

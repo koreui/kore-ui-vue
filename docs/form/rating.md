@@ -11,9 +11,9 @@ Las comunes a todos los campos están en [input](input.md).
 
 | Prop | Tipo | De fábrica | Descripción |
 |---|---|---|---|
-| `stars` | `number` | `5` | |
+| `stars` | `number` | `form.rating.stars` (5) | |
 | `allowHalf` | `boolean` | `false` | Medias estrellas |
-| `clearable` | `boolean` | `true` | Pulsar la nota que ya hay la quita |
+| `clearable` | `boolean` | `form.rating.clearable` (`true`) | Pulsar la nota que ya hay la quita |
 | `icon` | nombre o componente | estrella | Ver [icon](../ui/icon.md) |
 | `labels` | `string[]` | — | Qué significa cada nota. Se ve al lado |
 

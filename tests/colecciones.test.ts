@@ -127,7 +127,7 @@ describe('KoreTree', () => {
         await clic(fila('Facturas').querySelector('button')!);
         expect(filas()).toEqual(['Documentos', 'Facturas']);
         await w.find('input[type=search]').setValue('zzz');
-        expect(q('[role=status]').textContent).toContain('Sin elementos');
+        expect(q('[role=status]').textContent).toContain('Sin resultados');
         await w.find('input[type=search]').setValue('');
         expect(filas()).toEqual(['Documentos', 'Imágenes', 'Música']);
     });

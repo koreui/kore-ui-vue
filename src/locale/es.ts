@@ -261,6 +261,7 @@ export const es = {
         "tag_duplicate": "«:tag» ya está",
         "tag_invalid": "«:tag» no es válida",
         "full_palette": "Más colores",
+        "too_many_files": "No caben más: el máximo es :max",
         "files": "Archivos",
         "file_invalid": "«:name» no es válido.",
         "upload_error": "No se pudo subir",

@@ -41,7 +41,7 @@ const props = withDefaults(
         animated?: boolean;
     }>(),
     {
-        id: 'main', placement: 'left', animated: true,
+        id: 'main', animated: true,
         collapsible: undefined, collapsed: undefined, persist: undefined, smart: undefined, overlay: undefined, rail: undefined, expandOnHover: undefined,
     },
 );
@@ -58,6 +58,7 @@ defineOptions({ inheritAttrs: false });
 
 const { messages, shell: { sidebar: defaults } } = useKoreConfig();
 const attrs = useAttrs();
+const side = computed(() => props.placement ?? defaults.placement);
 const shell = useShellStore('KoreSidebar');
 const nav = useTemplateRef('nav');
 const tip = useTemplateRef('tip');
@@ -80,7 +81,7 @@ const remembered = (): boolean | undefined => (persists.value && canCollapse.val
 const entry = shell.register(id, {
     options: () => ({
         ...sizes.value,
-        placement: props.placement,
+        placement: side.value,
         breakpoint: breakpoint.value,
         collapsible: canCollapse.value,
         persist: persists.value,
@@ -203,7 +204,7 @@ async function showTip(anchor: HTMLElement, text: string): Promise<void> {
     tipText.value = text;
     await nextTick();
     if (tipText.value !== text || !tip.value || !anchor.isConnected) return;
-    tipFloating = startFloating(anchor, tip.value, { placement: props.placement === 'right' ? 'left' : 'right', offset: 12, onClose: hideTip });
+    tipFloating = startFloating(anchor, tip.value, { placement: side.value === 'right' ? 'left' : 'right', offset: 12, onClose: hideTip });
 }
 
 function closeFlyouts(): void {
@@ -217,7 +218,7 @@ provide(KORE_SIDEBAR, {
     url,
     knowsOrigin,
     smart: () => props.smart ?? defaults.smart,
-    placement: () => props.placement,
+    placement: () => side.value,
     isIconOnly: () => isIconOnly.value,
     flyouts,
     showTip,
@@ -246,7 +247,7 @@ function onKeydown(event: KeyboardEvent): void {
     // Lo que haya en la cabecera o en el pie conserva sus flechas.
     if (at === -1) return;
 
-    const [forward, back] = props.placement === 'right' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+    const [forward, back] = side.value === 'right' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
     const expanded = current.getAttribute('aria-expanded');
     const parent = current.closest('.kore-sidebar-submenu')?.parentElement?.querySelector<HTMLElement>('[data-kore-nav]');
     let next: HTMLElement | null | undefined;
@@ -278,7 +279,7 @@ function onKeydown(event: KeyboardEvent): void {
             class="kore-sidebar"
             :data-kore-sidebar-id="id"
             :data-kore-sidebar="isCollapsed && !entry.isMobile ? 'collapsed' : 'expanded'"
-            :data-placement="placement"
+            :data-placement="side"
             :data-breakpoint="breakpoint"
             :data-open="entry.open"
             :data-hover-expand="hoverExpand || undefined"

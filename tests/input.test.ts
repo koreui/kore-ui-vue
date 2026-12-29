@@ -168,7 +168,7 @@ describe('KoreInput', () => {
     it('cuenta caracteres; con máximo, como los cuenta `maxlength`', async () => {
         const { wrapper } = montar(KoreInput, { props: { modelValue: 'a👍', counter: true, maxlength: 10 } });
 
-        expect(wrapper.get('[data-kore-counter]').text()).toBe('3 de 10 caracteres');
+        expect(wrapper.get('[data-kore-counter] .sr-only').text()).toBe('3 de 10 caracteres');
         expect(montar(KoreInput, { props: { modelValue: 'ab👍', counter: true } }).wrapper.get('[data-kore-counter]').text()).toBe('3');
     });
 

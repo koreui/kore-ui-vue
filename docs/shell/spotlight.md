@@ -24,9 +24,9 @@ const entradas: KoreSpotlightItem[] = [
 | Prop | Tipo | De fábrica | Descripción |
 |---|---|---|---|
 | `items` | `KoreSpotlightItem[]` | `[]` | |
-| `search` | `string \| (texto, signal) => Promise` | — | Buscar también en el servidor |
+| `search` | `string \| (texto, signal) => Promise` | `spotlight.search` | Buscar también en el servidor |
 | `shortcut` | `string \| false` | `k` | La tecla, con Ctrl o ⌘, en cualquier teclado |
-| `placeholder` | `string` | — | |
+| `placeholder` | `string` | `spotlight.placeholder` | |
 | `showResultsWithoutInput` | `boolean` | `true` | Enseñar las entradas antes de escribir |
 | `showRecent` | `boolean` | `true` | |
 | `recentCount` | `number` | `5` | Cuántas recientes se enseñan |

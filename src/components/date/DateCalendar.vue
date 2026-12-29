@@ -314,7 +314,7 @@ defineExpose({ focus, show, back, reset });
                 v-for="(panel, index) in panels"
                 :key="index"
                 class="min-w-[252px]"
-                :class="index > 0 && responsive && 'max-md:hidden'"
+                :class="[index > 0 && responsive && 'max-md:hidden', level !== 'date' && 'w-[252px] pointer-coarse:w-[280px]']"
             >
                 <div class="flex h-7 pointer-coarse:h-9 items-center justify-center mb-2">
                     <component

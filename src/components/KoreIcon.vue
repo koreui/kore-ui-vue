@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue';
+import { computed, normalizeClass, useAttrs } from 'vue';
 import { useKoreConfig, type KoreColor, type KoreIconSource } from '../config';
 
 const props = withDefaults(
@@ -44,13 +44,16 @@ const component = computed(() => {
     return registrado ?? null;
 });
 
+/** Una clase de tamaño manda sobre el de fábrica: con las dos ganaría la que vaya después en el CSS. */
+const size = computed(() => (props.size || !/(^|\s)(size|w|h)-/.test(normalizeClass(attrs.class)) ? SIZES[props.size ?? config.ui.icon.size ?? config.ui.size] : undefined));
+
 const svgAttrs = computed(() => ({
     // Decorativo salvo que el consumidor le ponga nombre.
     'aria-hidden': 'aria-label' in attrs ? undefined : ('true' as const),
     ...(props.strokeWidth ? { 'stroke-width': props.strokeWidth } : {}),
     ...attrs,
     class: [
-        SIZES[props.size ?? config.ui.size],
+        size.value,
         props.error ? COLORS.destructive : props.color && COLORS[props.color],
         props.animation && ANIMATIONS[props.animation],
         attrs.class,

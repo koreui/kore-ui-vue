@@ -28,6 +28,7 @@ import { startFloating, type FloatingHandle } from '../utils/floating';
 import { continueTab, focusableWithin } from '../utils/focus-trap';
 import { onPressOutside } from '../utils/press-outside';
 import { replaceText } from '../utils/text';
+import { createTypeahead } from '../utils/typeahead';
 import HiddenValues from './form/HiddenValues.vue';
 import KoreField from './KoreField.vue';
 import KoreSpinner from './KoreSpinner.vue';
@@ -502,10 +503,27 @@ function move(step: 1 | -1): void {
     moveTo(next);
 }
 
+const typeahead = createTypeahead();
+
+/** Sin buscador, escribir el principio lleva a la opción; cerrado, además la elige, como el `<select>` del navegador. */
+function jumpTo(event: KeyboardEvent): boolean {
+    if (!open.value && props.multiple) return false;
+    if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey || (event.key === ' ' && !typeahead.isActive())) return false;
+    event.preventDefault();
+    const enabled = filtered.value.filter((option) => !isBlocked(option));
+    const from = open.value ? filtered.value[active.value] : filtered.value.find(isSelected);
+    const found = enabled[typeahead(event.key, enabled.map((option) => option.label), from ? enabled.indexOf(from) : -1)];
+    if (!found) return true;
+    if (open.value) moveTo(filtered.value.indexOf(found));
+    else if (!isSelected(found)) choose(found);
+    return true;
+}
+
 function onKeydown(event: KeyboardEvent): void {
     if (locked.value || event.isComposing || event.keyCode === 229) return; // 229: Safari, al confirmar con un IME
 
     if (!open.value) {
+        if (!isSearchable.value && jumpTo(event)) return;
         if (!OPENERS.includes(event.key)) return;
         event.preventDefault();
         void openPanel(event.key === 'Home' ? 'first' : event.key === 'End' ? 'last' : undefined);
@@ -520,6 +538,8 @@ function onKeydown(event: KeyboardEvent): void {
     // Los botones y campos que haya en el panel usan sus propias teclas.
     const typing = event.target === searchInput.value;
     if (!typing && event.target !== trigger.value) return;
+
+    if (!typing && !isSearchable.value && jumpTo(event)) return;
 
     switch (event.key) {
         case 'ArrowDown':
@@ -856,7 +876,8 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                             <slot name="empty" :search>{{ config.messages.form.no_options }}</slot>
                         </div>
                         <p v-if="createFailed" class="px-3 pt-2 text-xs text-kore-destructive-text">{{ config.messages.vue.action_error }}</p>
-                        <p v-if="isFull" class="px-3 pt-2 text-xs">{{ replaceText(config.messages.vue.max_reached, { max: max! }) }}</p>
+                        <!-- Se dice al llegar; verse, se ve siempre debajo: si saliera aquí, la lista bajaría bajo el ratón. -->
+                        <p v-if="isFull" class="sr-only">{{ replaceText(config.messages.vue.max_reached, { max: max! }) }}</p>
                     </div>
 
                     <!-- `mousedown.prevent`: el foco se queda donde está el teclado. -->
@@ -962,6 +983,8 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                             </template>
                         </div>
                     </div>
+
+                    <p v-if="multiple && max" aria-hidden="true" class="border-t border-kore-border px-3 py-1.5 text-center text-xs text-kore-muted-fg">{{ replaceText(config.messages.vue.max_reached, { max }) }}</p>
 
                     <div v-if="$slots.footer" class="border-t border-kore-border">
                         <slot name="footer" :close="() => close(true)" :search />

@@ -108,5 +108,6 @@ El título del calendario sube a los meses y, de ahí, a los años.
 
 ## Diferencias con el original
 
+- Con dos meses no se pintan los días de relleno: saldrían dos veces.
 - El `locale` es fijo y no el del navegador: el servidor no lo conoce y el SSR pintaría otro texto.
 - «Hoy» se marca al montar, porque depende de la zona del usuario.

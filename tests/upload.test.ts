@@ -359,7 +359,7 @@ describe('el v-model y las subidas no se separan', () => {
         subidas[3]!.ok('C');
         await espera();
         await boton('Reintentar la subida: a').trigger('click');
-        expect([modelo.value, filas()[0], avisos()]).toEqual([['B', 'C'], 'a:error', [expect.stringContaining('2 archivos')]]);
+        expect([modelo.value, filas()[0], avisos()]).toEqual([['B', 'C'], 'a:error', [expect.stringContaining('el máximo es 2')]]);
     });
 
     it('uploading: false llega con el valor puesto, y también si se desmonta', async () => {

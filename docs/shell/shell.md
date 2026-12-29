@@ -70,7 +70,7 @@ En Laravel PHP, `$middleware->encryptCookies(except: ['kore_sidebar', 'kore_them
 | `items` | `KoreSidebarEntry[]` | — | El menú como datos, antes del slot |
 | `v-model:collapsed` | `boolean` | `shell.sidebar.collapsed` | Reducida a iconos en la primera visita. Después manda lo que eligió el usuario |
 | `collapsible` | `boolean` | `true` | Si se puede reducir |
-| `placement` | `left \| right` | `left` | |
+| `placement` | `left \| right` | `shell.sidebar.placement` (`left`) | |
 | `width`, `collapsedWidth` | `string` | `16rem`, `4rem` | |
 | `breakpoint` | `sm \| md \| lg \| xl` | `lg` | Por debajo es un cajón |
 | `persist` | `boolean` | `true` | Recordar si está reducida, en la cookie `kore_sidebar` |
@@ -95,7 +95,7 @@ Es la página actual si coincide la ruta de `href`; lo que lleve en la query tie
 
 ## KoreSidebarGroup
 
-`label`, `icon`, `collapsible`, `collapsed`, `separator` (`line` o `none`), `items` y el slot `header`.
+`label`, `icon`, `collapsible`, `collapsed`, `separator` (`line`, o `space`: solo el hueco), `items` y el slot `header`.
 
 ## KoreNavbar
 

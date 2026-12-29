@@ -37,6 +37,9 @@ const groups = computed(() => {
     return [...map].map(([label, options]) => ({ label, options }));
 });
 
+/** Se ve el marcador de posición, y se pinta como en los demás campos. */
+const isBlank = computed(() => Boolean(props.placeholder) && !props.multiple && (props.selectedKeys.size === 0 || props.selectedKeys.has('')));
+
 /** HTML no tiene `readonly` para un <select>, y uno deshabilitado no se envía: se bloquea la interacción. */
 function block(event: Event): void {
     if (props.readonly && !(event instanceof KeyboardEvent && event.key === 'Tab')) event.preventDefault();
@@ -65,8 +68,8 @@ defineExpose({ focus: () => select.value?.focus() });
             v-dom-value
             :multiple
             :aria-readonly="readonly ? 'true' : undefined"
-            class="w-full kore-control"
-            :class="[CONTROL_SIZE[size], HEIGHT[size], !multiple && 'appearance-none pr-9']"
+            class="peer w-full kore-control"
+            :class="[CONTROL_SIZE[size], HEIGHT[size], !multiple && 'appearance-none pr-9', isBlank && 'text-kore-muted-fg [&_:is(option,optgroup)]:text-kore-fg']"
             @mousedown="block"
             @keydown="block"
         >
@@ -83,7 +86,7 @@ defineExpose({ focus: () => select.value?.focus() });
         </select>
         <ChevronDown
             v-if="!multiple"
-            class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-kore-muted-fg"
+            class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-kore-muted-fg peer-disabled:opacity-50"
             :class="CONTROL_ICON_SIZE[size]"
             aria-hidden="true"
         />

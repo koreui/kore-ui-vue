@@ -29,3 +29,7 @@ En una tarjeta con `href`, pon los botones en `action` o `footer`: el contenido 
 ## Novedades frente a kore-ui
 
 `v-model:open`, `titleAs` y botones dentro de una tarjeta que es un enlace.
+
+## Diferencias con el original
+
+- `collapsed` pasa a ser `:open="false"`, o `v-model:open`.

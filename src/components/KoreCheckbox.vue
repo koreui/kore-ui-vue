@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="M = boolean">
-import { computed, onBeforeUnmount, onMounted, useTemplateRef, watchEffect, type PropType, type Ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch, type PropType, type Ref } from 'vue';
 import { CHECKBOX_GROUP, CHOICE_MARK, isOn, repaint, sameValue, toggleValue, useChoice, type KoreChoiceProps } from '../composables/choice';
 import { useDomValue } from '../composables/dom-value';
 import { toFormValue, type KoreSelectValue } from '../composables/select-options';
@@ -55,21 +55,35 @@ function write(on: boolean): void {
     else model.value = on ? (props.trueValue ?? true) : (props.falseValue ?? (props.trueValue === undefined ? false : null));
 }
 
+/** Pulsada, enseña lo que ha quedado aunque quien la usa deje `indeterminate` puesto. */
+let isAnswered = false;
+const isMixed = (): boolean => Boolean(props.indeterminate) && !isAnswered;
+
 function paint(): void {
     if (!input.value) return;
     input.value.checked = checked.value;
-    input.value.indeterminate = Boolean(props.indeterminate);
+    input.value.indeterminate = isMixed();
 }
 
 function onChange(event: Event): void {
+    const before = checked.value;
     write((event.target as HTMLInputElement).checked);
-    void repaint(paint, group);
+    void repaint(() => {
+        isAnswered ||= checked.value !== before;
+        paint();
+    }, group);
 }
 
 // `indeterminate` no es un atributo de HTML: solo existe en el DOM.
-watchEffect(() => input.value && (input.value.indeterminate = Boolean(props.indeterminate)), { flush: 'post' });
+watch(() => props.indeterminate, () => {
+    isAnswered = false;
+    paint();
+}, { flush: 'post' });
 
-onMounted(() => group?.paint.add(paint));
+onMounted(() => {
+    paint();
+    group?.paint.add(paint);
+});
 onBeforeUnmount(() => group?.paint.delete(paint));
 
 const vDomValue = useDomValue<HTMLInputElement>({
@@ -83,6 +97,7 @@ const vDomValue = useDomValue<HTMLInputElement>({
     restore() {
         if (group) group.reset();
         else model.value = initial;
+        isAnswered = false;
         void repaint(paint, group);
     },
 });

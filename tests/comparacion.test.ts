@@ -1,0 +1,277 @@
+/** Lo que salió al poner cada página de la demo original junto a la de Vue. */
+import { Star } from '@lucide/vue';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { h, nextTick } from 'vue';
+import {
+    KoreAlert, KoreCard, KoreCheckbox, KoreColorPicker, KoreDatepicker, KoreDescriptions, KoreIcon, KoreInput, KoreInputOtp, KoreKbd, KoreKeyValue, KoreNumber, KoreProse,
+    KoreRating, KoreRepeater, KoreResult, KoreSelect, KoreSidebar, KoreSpotlight, KoreTagInput, KoreTextarea, KoreThemeSwitch, KoreTooltip, KoreTransfer, KoreUpload, type KoreOptions,
+} from '../src';
+import { montar } from './helpers';
+
+afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
+const valor = (w: { props(): object }) => (w.props() as { modelValue: unknown }).modelValue;
+const q = (s: string) => document.body.querySelector<HTMLElement>(s)!;
+const m = (c: any, props: Record<string, unknown> = {}, slots: Record<string, any> = {}, kore: KoreOptions = {}) => montar(c, { props, slots, kore }).wrapper;
+
+describe('presentación', () => {
+    it('una clase de tamaño manda sobre el del icono, también si es menor', () => {
+        const clases = (props: Record<string, unknown>) => m(KoreIcon, { name: Star, ...props }).classes();
+        expect(clases({ class: 'size-3 shrink-0' })).not.toContain('size-4');
+        expect(clases({ class: ['h-3', 'w-3'] })).not.toContain('size-4');
+        expect(clases({ class: 'shrink-0' })).toContain('size-4');
+        expect(clases({ class: 'size-3', size: 'lg' })).toContain('size-5');
+    });
+
+    it('prose, kbd y result tienen su ajuste, aparte de ui.size', () => {
+        expect(m(KoreProse, { html: 'a' }).classes()).toContain('text-base');
+        const kore: KoreOptions = { ui: { size: 'lg', prose: { size: 'sm' }, kbd: { size: 'sm' }, result: { status: 'success' } } };
+        expect(m(KoreProse, { html: 'a' }, {}, kore).classes()).toContain('text-sm');
+        expect(m(KoreKbd, {}, { default: () => 'K' }, kore).classes()).toContain('text-[10px]');
+        expect(m(KoreResult, {}, {}, kore).html()).toContain('lucide-circle-check');
+        expect(m(KoreResult, { status: 404 }, {}, kore).html()).toContain('lucide-search-x');
+    });
+});
+
+describe('formularios', () => {
+    it('una casilla con `indeterminate` fijo enseña lo que se acaba de pulsar', async () => {
+        const w = m(KoreCheckbox, { indeterminate: true, label: 'Todo', modelValue: false, 'onUpdate:modelValue': (v: boolean) => w.setProps({ modelValue: v }) });
+        const el = w.get('input').element as HTMLInputElement;
+        expect(el.indeterminate).toBe(true);
+        el.click();
+        await nextTick(); await nextTick();
+        expect([el.checked, el.indeterminate]).toEqual([true, false]);
+        await w.setProps({ indeterminate: false });
+        await w.setProps({ indeterminate: true });
+        expect(el.indeterminate).toBe(true);
+    });
+
+    it('si quien la usa rechaza el cambio, el guion se queda', async () => {
+        const w = m(KoreCheckbox, { indeterminate: true, modelValue: false, 'onUpdate:modelValue': () => {} });
+        const el = w.get('input').element as HTMLInputElement;
+        el.click();
+        await nextTick(); await nextTick();
+        expect([el.checked, el.indeterminate]).toEqual([false, true]);
+    });
+
+    it('pulsar la descripción marca la casilla, menos en sus enlaces', async () => {
+        const w = m(KoreCheckbox, { label: 'Acepto' }, { description: () => [h('span', { class: 'txt' }, 'Lee '), h('a', { href: '#x' }, 'esto')] });
+        const el = w.get('input').element as HTMLInputElement;
+        await w.get('a').trigger('click');
+        expect(el.checked).toBe(false);
+        await w.get('.txt').trigger('click');
+        expect(el.checked).toBe(true);
+    });
+
+    it('pulsar el prefijo enfoca el campo', async () => {
+        const w = m(KoreInput, { prefix: 'https://' });
+        await w.findAll('span').find((s) => s.text() === 'https://')!.trigger('mousedown');
+        expect(document.activeElement).toBe(w.get('input').element);
+    });
+
+    it('el textarea que crece cuenta también con el marcador de posición', () => {
+        expect(m(KoreTextarea, { autoResize: true, placeholder: 'Un texto largo' }).get('[data-kore-mirror]').text()).toContain('Un texto largo');
+    });
+
+    it('el número con botones ocupa lo justo, salvo con `block`', () => {
+        const w = m(KoreNumber, { min: 0, max: 10000 });
+        expect(w.get('.kore-control').classes()).toContain('inline-flex');
+        expect(w.get('[role=spinbutton]').attributes('size')).toBe('5');
+        expect(m(KoreNumber, { block: true }).get('.kore-control').classes()).toContain('flex');
+        expect(m(KoreNumber, { min: 0 }).get('[role=spinbutton]').attributes('size')).toBeUndefined();
+    });
+
+    it('la casilla activa del código lleva el halo de su estado', async () => {
+        const de = async (props: Record<string, unknown>) => {
+            const w = m(KoreInputOtp, { length: 4, ...props });
+            await w.get('input').trigger('focus');
+            await nextTick();
+            return w.get('[data-kore-digit]').classes().join(' ');
+        };
+        expect(await de({})).toContain('--kore-ring-halo)');
+        expect(await de({ error: 'No vale' })).toContain('--kore-ring-halo-destructive)');
+    });
+
+    it('escribir varias etiquetas seguidas no pierde el foco ni lo tecleado', async () => {
+        const w = m(KoreTagInput, { clearable: true, modelValue: [], 'onUpdate:modelValue': (v: string[]) => w.setProps({ modelValue: v }) });
+        const input = w.get('input[type=text]');
+        const movido = vi.spyOn(w.get('[data-kore-box]').element, 'insertBefore');
+        (input.element as HTMLInputElement).focus();
+        await input.setValue('uno,');
+        expect(movido.mock.calls.some(([nodo]) => nodo === input.element)).toBe(false);
+        await input.setValue('dos,');
+        expect([valor(w), document.activeElement === input.element]).toEqual([['uno', 'dos'], true]);
+    });
+
+    it('en los meses, el calendario mide lo mismo que en los días', async () => {
+        const w = m(KoreDatepicker, { inline: true, modelValue: '2026-12-15' });
+        const panel = () => w.get('table').element.parentElement!.className;
+        expect(panel()).not.toContain('w-[252px] ');
+        await w.get('table').element.parentElement!.querySelector('button')!.click();
+        await nextTick();
+        expect(panel().split(' ')).toContain('w-[252px]');
+    });
+
+    it('la flecha del color gira y el campo sigue activo con el panel abierto', async () => {
+        const w = m(KoreColorPicker);
+        await w.get('[role=combobox]').trigger('click');
+        await nextTick();
+        expect(w.get('[role=combobox]').classes().join(' ')).toContain('--kore-ring-halo');
+        expect(w.html()).toContain('rotate-180');
+    });
+
+    it('la subida marca los guardados y dice los límites dentro de la zona sin repetirlos en voz alta', () => {
+        expect(m(KoreUpload, { static: true, existing: [{ name: 'a.pdf' }] }).html()).toContain('lucide-circle-check');
+        const w = m(KoreUpload, { maxSize: 5 });
+        expect(w.get('[data-kore-dropzone] [aria-hidden=true].text-xs').text()).toContain('5');
+        expect(w.get('[id$=-limits]').classes()).toEqual(['sr-only']);
+    });
+
+    it('los campos del repetidor llevan su etiqueta de marcador', () => {
+        const w = m(KoreRepeater, { modelValue: [{ a: '', b: null }], fields: [{ key: 'a', label: 'Nombre' }, { key: 'b', label: 'Rol', type: 'select', options: ['x'] }] });
+        expect(w.get('input[type=text]').attributes('placeholder')).toBe('Nombre');
+        expect(w.text()).toContain('—');
+    });
+
+    it('valoración y pares tienen su ajuste', () => {
+        const kore: KoreOptions = { form: { rating: { stars: 3 }, keyValue: { addable: false } } };
+        expect(m(KoreRating, {}, {}, kore).findAll('svg').length).toBeLessThan(m(KoreRating).findAll('svg').length);
+        expect(m(KoreKeyValue, {}, {}, kore).find('[data-kore-add]').exists()).toBe(false);
+        expect(m(KoreKeyValue, { addable: true }, {}, kore).find('[data-kore-add]').exists()).toBe(true);
+    });
+});
+
+describe('select', () => {
+    const options = ['Alpine', 'Árbol', 'Laravel', 'Livewire'];
+    const con = (props: Record<string, unknown>) => {
+        const w = m(KoreSelect, { options, modelValue: null, 'onUpdate:modelValue': (v: unknown) => w.setProps({ modelValue: v }), ...props } as never);
+        return w;
+    };
+
+    it('cerrado, escribir una letra elige; abierto, solo lleva hasta ella', async () => {
+        const w = con({});
+        const boton = w.get('[role=combobox]');
+        await boton.trigger('keydown', { key: 'l' });
+        expect(valor(w)).toBe('Laravel');
+        await boton.trigger('keydown', { key: 'l' });
+        expect(valor(w)).toBe('Livewire');
+        await boton.trigger('click');
+        await nextTick();
+        await boton.trigger('keydown', { key: 'l' });
+        await nextTick();
+        expect(valor(w)).toBe('Livewire');
+        expect(q('[role=option].bg-kore-accent').textContent).toContain('Laravel');
+    });
+
+    it('con el teclado bloqueado, con varios o con Ctrl, una letra no cambia nada', async () => {
+        for (const [props, tecla] of [[{ readonly: true }, {}], [{ multiple: true, modelValue: [] }, {}], [{}, { ctrlKey: true }]] as const) {
+            const w = con(props);
+            const antes = valor(w);
+            await w.get('[role=combobox]').trigger('keydown', { key: 'l', ...tecla });
+            expect(valor(w)).toEqual(antes);
+        }
+    });
+
+    it('el aviso del máximo está siempre debajo de la lista: llegar a él no la mueve', async () => {
+        const w = con({ multiple: true, max: 2, modelValue: ['Alpine'] });
+        await w.get('[role=combobox]').trigger('click');
+        await nextTick();
+        const visibles = () => [...document.querySelectorAll('p')].filter((p) => p.textContent === 'Máximo 2').map((p) => p.className.includes('sr-only'));
+        expect(visibles()).toEqual([false]);
+        await w.setProps({ modelValue: ['Alpine', 'Laravel'] });
+        expect(visibles()).toEqual([true, false]);
+        const [dicho, visto] = [...document.querySelectorAll('p')].filter((p) => p.textContent === 'Máximo 2');
+        const lista = q('[role=listbox]');
+        expect([lista.compareDocumentPosition(dicho!), lista.compareDocumentPosition(visto!)]).toEqual([Node.DOCUMENT_POSITION_PRECEDING, Node.DOCUMENT_POSITION_FOLLOWING]);
+    });
+});
+
+describe('contenedores y navegación', () => {
+    it('una tarjeta con solo título deja aire debajo, y plegable se pulsa en toda la cabecera', () => {
+        expect(m(KoreCard, { title: 'Factura', padding: true }).get('.items-start').classes()).toContain('pb-6');
+        expect(m(KoreCard, { title: 'Factura', padding: true }, { default: () => 'x' }).get('.items-start').classes()).not.toContain('pb-6');
+        const w = m(KoreCard, { title: 'Avanzado', collapsible: true }, { default: () => 'x' });
+        expect(w.get('button').classes()).toContain('after:absolute');
+        expect(w.get('.items-start').classes()).toContain('relative');
+    });
+
+    it('las acciones del aviso van separadas', () => {
+        expect(m(KoreAlert, { title: 'a' }, { action: () => [h('button', 'a'), h('button', 'b')] }).get('button').element.parentElement!.className).toContain('gap-2');
+    });
+
+    it('icono y ficha tienen su tamaño aparte de ui.size', () => {
+        expect(m(KoreIcon, { name: Star }, {}, { ui: { size: 'lg', icon: { size: 'sm' } } }).classes()).toContain('size-3.5');
+        const items = [{ label: 'a', value: 'b' }];
+        expect(m(KoreDescriptions, { items }, {}, { ui: { size: 'lg' } }).get('dd').classes()).toContain('text-sm');
+        expect(m(KoreDescriptions, { items }, {}, { ui: { descriptions: { size: 'lg' } } }).get('dd').classes()).toContain('text-base');
+    });
+
+    it('con el dedo, el tooltip sale al mantenerlo y no pulsa lo de dentro', async () => {
+        vi.useFakeTimers();
+        const pulsado = vi.fn();
+        const w = m(KoreTooltip, { text: 'Más' }, { default: () => h('button', { onClick: pulsado }, 'x') });
+        const b = w.get('button');
+        const dedo = (tipo: string, x = 0) => b.element.dispatchEvent(Object.assign(new MouseEvent(tipo, { bubbles: true, clientX: x }), { pointerType: 'touch' }));
+        const seVe = () => Boolean(q('.kore-fade') && q('.kore-fade').style.display !== 'none');
+
+        dedo('pointerdown'); dedo('pointerup');
+        await b.trigger('click');
+        await vi.advanceTimersByTimeAsync(600);
+        expect([pulsado.mock.calls.length, seVe()]).toEqual([1, false]);
+
+        dedo('pointerdown'); dedo('pointermove', 40);
+        await vi.advanceTimersByTimeAsync(600);
+        expect(seVe()).toBe(false);
+
+        dedo('pointerdown');
+        await vi.advanceTimersByTimeAsync(600);
+        expect(seVe()).toBe(true);
+        dedo('pointerup');
+        await b.trigger('click');
+        expect(pulsado).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(1600);
+        expect(seVe()).toBe(false);
+        w.unmount();
+    });
+
+    it('kbd plano pinta la combinación en una sola tecla', () => {
+        const w = m(KoreKbd, { keys: 'mod+k', variant: 'flat' });
+        expect(w.findAll('kbd')).toHaveLength(1);
+        expect(w.classes()).not.toContain('bg-kore-muted');
+    });
+
+    it('la búsqueda se vacía con su botón, y su marcador sale de la configuración', async () => {
+        const { wrapper, kore } = montar(KoreSpotlight, { props: { items: [{ name: 'Pedidos' }] }, kore: { spotlight: { placeholder: 'Busca aquí' } } });
+        await nextTick();
+        kore.spotlight.open();
+        await nextTick(); await nextTick();
+        const input = q('[role=dialog] input') as HTMLInputElement;
+        expect(input.placeholder).toBe('Busca aquí');
+        input.value = 'ped';
+        input.dispatchEvent(new Event('input'));
+        await nextTick();
+        q('[role=dialog] button[aria-label="Limpiar"]').click();
+        await nextTick();
+        expect([input.value, document.activeElement === input]).toEqual(['', true]);
+        wrapper.unmount();
+    });
+
+    it('el lado de la barra sale de la configuración', () => {
+        expect(m(KoreSidebar, {}, {}, { shell: { sidebar: { placement: 'right' } } }).html()).toContain('data-placement="right"');
+    });
+
+    it('el interruptor de tema pinta su sol y su luna, y el menú marca el elegido', async () => {
+        expect(m(KoreThemeSwitch, { variant: 'toggle' }).html()).toContain('text-kore-warning');
+        const w = m(KoreThemeSwitch, { variant: 'dropdown', size: 'sm' });
+        await w.get('button').trigger('click');
+        await nextTick();
+        const elegida = q('[role=menuitemradio][aria-checked=true]');
+        expect([elegida.className.includes('bg-kore-accent font-medium'), elegida.innerHTML.includes('text-xs')]).toEqual([true, true]);
+    });
+
+    it('sin coincidencias, el traspaso dice que no hay resultados', async () => {
+        const w = m(KoreTransfer, { items: ['a'], modelValue: [] } as never);
+        expect(w.text()).toContain('Sin elementos');
+        await w.get('input[type=search]').setValue('zzz');
+        expect(w.text()).toContain('Sin resultados');
+    });
+});

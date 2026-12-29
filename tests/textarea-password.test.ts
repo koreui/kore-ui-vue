@@ -24,7 +24,7 @@ describe('KoreTextarea', () => {
 
     it('con contador, la ayuda sigue describiendo el campo', async () => {
         const { wrapper } = montar(KoreTextarea, { props: { modelValue: 'añ👍', maxLength: 280, hint: 'Corto' } });
-        expect(wrapper.get('[data-kore-counter]').text()).toBe('4 de 280 caracteres');
+        expect(wrapper.get('[data-kore-counter]').text()).toBe('4/2804 de 280 caracteres');
         expect(wrapper.get('textarea').attributes('maxlength')).toBe('280');
         expect(wrapper.get(`#${wrapper.get('textarea').attributes('aria-describedby')}`).text()).toBe('Corto');
         expect(wrapper.findAll('p').filter((p) => p.text() === 'Corto')).toHaveLength(1);

@@ -14,7 +14,7 @@ Sanea antes de pintar, en el navegador y en SSR: solo pasan las etiquetas del ed
 | `html` | `string` | — | |
 | `markdown` | `string` | — | Manda sobre `html` |
 | `formats` | lista | todos | Lo que se pinta. De lo demás queda el texto |
-| `size` | `sm \| md \| lg` | `md` | Sale de `ui.size` |
+| `size` | `sm \| md \| lg` | `md` | Letra de 14, 16 y 18 px. Sale de `ui.prose.size` |
 | `as` | `string` | `div` | |
 
 El slot aplica solo los estilos y **no sanea**: es para contenido tuyo, no para `v-html`.

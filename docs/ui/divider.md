@@ -11,3 +11,7 @@
 | `align` | `left \| center \| right` | `center` | |
 | `orientation` | `horizontal \| vertical` | `horizontal` | |
 | `type` | `solid \| dashed \| dotted` | `ui.divider.type` | |
+
+## Diferencias con el original
+
+- `align="left"` deja el texto a la izquierda y `right` a la derecha. En el original salen al revés.

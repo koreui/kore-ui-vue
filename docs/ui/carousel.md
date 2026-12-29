@@ -27,3 +27,7 @@ Los valores de fábrica se cambian en `ui.carousel`. Slots `header` y `footer`. 
 ## Novedades frente a kore-ui
 
 `v-model`, `numVisible` por ancho de pantalla, la última página siempre completa, y arrastrar desde un control.
+
+## Diferencias con el original
+
+- La zona que se pulsa de cada punto es mayor que el punto; por eso quedan algo más separados.

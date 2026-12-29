@@ -263,6 +263,7 @@ export const en: KoreMessages = {
         "tag_duplicate": "«:tag» is already there",
         "tag_invalid": "«:tag» is not valid",
         "full_palette": "More colors",
+        "too_many_files": "No room for more: the maximum is :max",
         "files": "Files",
         "file_invalid": "«:name» is not valid.",
         "upload_error": "Could not upload",
