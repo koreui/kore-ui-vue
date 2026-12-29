@@ -2,6 +2,8 @@
 
 Requisitos: Vue 3.5.19, Tailwind CSS 4.1 y, si usas Inertia, la 3.3. Con Tailwind 4.0 faltan clases sin avisar.
 
+¿Vienes de kore-ui con Livewire? Lo que cambia está en [Venir de Livewire](venir-de-livewire.md).
+
 ```bash
 npm install https://github.com/koreui/kore-ui-vue/releases/download/v0.1.0/kore-ui-vue-0.1.0.tgz @lucide/vue
 ```
