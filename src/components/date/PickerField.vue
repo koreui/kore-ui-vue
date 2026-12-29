@@ -1,13 +1,15 @@
 <!-- El campo de una fecha, una hora o un color: etiqueta, disparador (o texto que se escribe), envío en formularios y panel. -->
 <script setup lang="ts">
 import { X } from '@lucide/vue';
-import { computed, nextTick, onBeforeUnmount, reactive, shallowRef, toRefs, useAttrs, useId, useTemplateRef, watch, type Component } from 'vue';
-import { CONTROL_ICON_SIZE, CONTROL_SIZE, READONLY, useField, type KoreFieldProps } from '../../composables/field';
+import { computed, nextTick, onBeforeUnmount, shallowRef, useAttrs, useId, useTemplateRef, watch, type Component } from 'vue';
+import { CONTROL_ICON_SIZE, CONTROL_SIZE, READONLY, useField, withError, type KoreFieldProps } from '../../composables/field';
 import { usePopover } from '../../composables/popover';
+import { useRequired } from '../../composables/required';
 import { useSelectOnFocus } from '../../composables/select-on-focus';
 import { useSelectForm } from '../../composables/select-form';
 import { useKoreConfig } from '../../config';
 import HiddenValues from '../form/HiddenValues.vue';
+import RequiredInput from '../form/RequiredInput.vue';
 import KoreField from '../KoreField.vue';
 
 export interface TypedValue {
@@ -67,8 +69,15 @@ const config = useKoreConfig();
 const attrs = useAttrs();
 /** Lo escrito no se entiende o no se admite: se queda a la vista, marcado, hasta que se corrija. */
 const rejected = shallowRef(false);
+/** `required`: el control no lo valida el navegador. */
+const guard = useRequired({
+    required: () => Boolean(props.required && !props.disabled && !props.readonly && !rejected.value),
+    empty: () => !props.values.some(Boolean),
+    shows: () => props.showError !== false,
+    focus: () => control.value?.focus(),
+});
 const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(
-    reactive({ ...toRefs(props), error: computed(() => (rejected.value ? config.messages.vue.typed_invalid : props.error)) }) as KoreFieldProps,
+    withError(props, () => (rejected.value ? config.messages.vue.typed_invalid : guard.missing.value)),
 );
 
 const root = useTemplateRef('root');
@@ -300,6 +309,7 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
     <KoreField :label :hint :error-message :field-id :required :labelable="!inline" :data-kore-motion="motion">
         <div v-bind="split.rest" ref="root" class="relative">
             <HiddenValues :name :values :list :disabled :form="(attrs.form as string | undefined)" />
+            <RequiredInput :guard :form="(attrs.form as string | undefined)" />
 
             <!-- Sin control al que apuntar: el grupo toma su nombre de la etiqueta. -->
             <div

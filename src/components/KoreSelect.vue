@@ -5,7 +5,8 @@
 >
 import { Check, ChevronDown, Plus, X } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch, type PropType, type Ref } from 'vue';
-import { CONTROL_ICON_SIZE, CONTROL_SIZE, READONLY, useField, type KoreFieldProps } from '../composables/field';
+import { CONTROL_ICON_SIZE, CONTROL_SIZE, READONLY, useField, withError, type KoreFieldProps } from '../composables/field';
+import { useRequired } from '../composables/required';
 import { useLayer } from '../composables/layers';
 import { useSelectForm } from '../composables/select-form';
 import {
@@ -30,6 +31,7 @@ import { onPressOutside } from '../utils/press-outside';
 import { replaceText } from '../utils/text';
 import { createTypeahead } from '../utils/typeahead';
 import HiddenValues from './form/HiddenValues.vue';
+import RequiredInput from './form/RequiredInput.vue';
 import KoreField from './KoreField.vue';
 import KoreSpinner from './KoreSpinner.vue';
 import SelectNative from './select/SelectNative.vue';
@@ -109,7 +111,14 @@ const typedModel = defineModel({
 const model = typedModel as unknown as Ref<Loose>;
 
 const config = useKoreConfig();
-const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props);
+/** `required`: el control no lo valida el navegador. */
+const guard = useRequired({
+    required: () => Boolean(props.required && !props.native && !locked.value),
+    empty: () => !hasValue.value,
+    shows: () => props.showError !== false,
+    focus: () => trigger.value?.focus(),
+});
+const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(withError(props, () => guard.missing.value));
 
 const root = useTemplateRef('root');
 const control = useTemplateRef('control');
@@ -731,6 +740,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
 
         <div v-else v-bind="splitAttrs($attrs).rest" ref="root" class="relative">
             <HiddenValues :name :values="formValues" :list="multiple" :disabled :form="($attrs.form as string | undefined)" />
+            <RequiredInput :guard :form="($attrs.form as string | undefined)" />
 
             <!-- Los botones de quitar no pueden ir dentro de otro botón: es HTML
                  inválido y el navegador lo deshace al leer el del servidor. El

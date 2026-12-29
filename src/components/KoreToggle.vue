@@ -128,7 +128,7 @@ defineExpose({ focus: () => input.value?.focus(), input });
     >
         <!-- `p-px` centra el botón: le sobran 2px a lo alto y a lo ancho de la pista. -->
         <label
-            class="forced-color-adjust-none group relative inline-flex shrink-0 rounded-full border-2 border-transparent p-px bg-kore-input hover:bg-kore-input-hover has-[:checked]:bg-kore-primary has-[:checked]:hover:bg-kore-primary/90 kore-transition-base kore-focus-within"
+            class="forced-color-adjust-none group relative inline-flex shrink-0 rounded-full border-2 border-transparent p-px bg-kore-input hover:bg-kore-input-hover has-[:checked]:bg-kore-primary has-[:checked]:hover:bg-kore-primary-hover kore-transition-base kore-focus-within"
             :class="[
                 TRACK[size],
                 invalid && 'ring-1 ring-kore-destructive',
@@ -159,7 +159,7 @@ defineExpose({ focus: () => input.value?.focus(), input });
 
             <!-- Ocultos: dentro de la <label> entrarían en el nombre del control, que cambiaría con el estado. -->
             <span v-if="onLabel" aria-hidden="true" class="absolute inset-0 hidden peer-checked:flex items-center font-medium text-kore-primary-fg" :class="ON_OFF[size]"><span class="ml-1.5">{{ onLabel }}</span></span>
-            <span v-if="offLabel" aria-hidden="true" class="absolute inset-0 flex peer-checked:hidden items-center justify-end font-medium text-kore-muted-fg" :class="ON_OFF[size]"><span class="mr-1">{{ offLabel }}</span></span>
+            <span v-if="offLabel" aria-hidden="true" class="absolute inset-0 flex peer-checked:hidden items-center justify-end font-medium text-kore-fg" :class="ON_OFF[size]"><span class="mr-1">{{ offLabel }}</span></span>
 
             <!-- Blanco en los dos temas, como el original: destaca sobre la pista encendida y apagada. -->
             <span aria-hidden="true" class="pointer-events-none relative inline-flex items-center justify-center rounded-full bg-white text-black/60 shadow-kore-sm translate-x-0 kore-transition-base" :class="[THUMB[size], THUMB_ON[size]]">

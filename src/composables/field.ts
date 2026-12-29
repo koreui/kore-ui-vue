@@ -1,4 +1,4 @@
-import { computed, useAttrs, useId, type ComputedRef } from 'vue';
+import { computed, reactive, toRefs, useAttrs, useId, type ComputedRef } from 'vue';
 import { useKoreConfig, type KoreSize } from '../config';
 import { firstError, useKoreErrors, type KoreError } from './errors';
 
@@ -24,6 +24,11 @@ export interface KoreFieldProps {
 export function fieldPropsOf(props: KoreFieldProps): KoreFieldProps {
     const { label, hint, name, id, error, size, disabled, readonly, required, showError, animated } = props;
     return { label, hint, name, id, error, size, disabled, readonly, required, showError, animated };
+}
+
+/** Las props con el aviso que el propio campo tenga que dar; sin él, el del consumidor. */
+export function withError<T extends KoreFieldProps>(props: T, own: () => string): KoreFieldProps {
+    return reactive({ ...toRefs(props as KoreFieldProps), error: computed(() => own() || props.error) }) as KoreFieldProps;
 }
 
 export interface KoreFieldState {

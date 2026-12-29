@@ -62,7 +62,7 @@ provideKoreErrors(() => form.errors);
 | `virtual` | `boolean \| 'auto'` | `'auto'` | Pintar solo las filas visibles. `'auto'`: con más de 100 |
 | `disabled` | `boolean` | `false` | Apagado: no se envía |
 | `readonly` | `boolean` | `false` | No se edita, pero se envía |
-| `required` | `boolean` | `false` | Marca de obligatorio. El navegador no frena el envío por él: lo comprueba el servidor |
+| `required` | `boolean` | `false` | Obligatorio: vacío, el formulario no se envía y el campo lo dice |
 | `showError` | `boolean` | `true` | Enseñar el error |
 | `animated` | `boolean` | `true` | `false` apaga las transiciones del campo y de su panel |
 

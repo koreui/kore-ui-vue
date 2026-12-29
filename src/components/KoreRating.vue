@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { Star } from '@lucide/vue';
 import { computed, nextTick, shallowRef, useAttrs, useTemplateRef } from 'vue';
-import { useField, type KoreFieldProps } from '../composables/field';
+import { useField, withError, type KoreFieldProps } from '../composables/field';
+import { useRequired } from '../composables/required';
 import { useSelectForm } from '../composables/select-form';
 import { useKoreConfig, type KoreIconSource } from '../config';
 import { localeTag, replaceText } from '../utils/text';
+import RequiredInput from './form/RequiredInput.vue';
 import KoreField from './KoreField.vue';
 import KoreIcon from './KoreIcon.vue';
 
@@ -33,7 +35,14 @@ const model = defineModel<number | string | null>();
 
 const { messages, form } = useKoreConfig();
 const attrs = useAttrs();
-const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props);
+/** `required`: el control no lo valida el navegador. */
+const guard = useRequired({
+    required: () => Boolean(props.required && !locked.value),
+    empty: () => !value.value,
+    shows: () => props.showError !== false,
+    focus: () => focus(),
+});
+const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(withError(props, () => guard.missing.value));
 const root = useTemplateRef('root');
 const total = computed(() => props.stars ?? form.rating.stars);
 const canClear = computed(() => props.clearable ?? form.rating.clearable);
@@ -111,9 +120,10 @@ defineExpose({ focus });
 
 <template>
     <KoreField :label :hint :error-message :field-id :required :labelable="false" :data-kore-motion="motion" @label-click="focus">
-        <div v-bind="$attrs" ref="root" class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div v-bind="$attrs" ref="root" class="relative flex flex-wrap items-center gap-x-2 gap-y-1">
             <input v-if="name" type="hidden" :name :value="value ? model : ''" :disabled :form="(attrs.form as string | undefined)" />
 
+            <RequiredInput :guard :form="(attrs.form as string | undefined)" />
             <div
                 :id="fieldId"
                 :role="readonly ? 'img' : 'radiogroup'"

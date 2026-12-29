@@ -79,12 +79,12 @@ async function onClick(event: MouseEvent): Promise<void> {
 // base está pensado para ser un fondo y sobre su propio tinte no llega a AA.
 const COLORS: Record<KoreButtonVariant, Record<KoreColor, string>> = {
     solid: {
-        primary: 'border-transparent bg-kore-primary text-kore-primary-fg shadow-kore-solid hover:bg-kore-primary/90',
+        primary: 'border-transparent bg-kore-primary text-kore-primary-fg shadow-kore-solid hover:bg-kore-primary-hover',
         secondary: 'border-kore-border bg-kore-secondary text-kore-secondary-fg hover:bg-kore-accent',
-        destructive: 'border-transparent bg-kore-destructive text-kore-destructive-fg shadow-kore-solid hover:bg-kore-destructive/90',
-        success: 'border-transparent bg-kore-success text-kore-success-fg shadow-kore-solid hover:bg-kore-success/90',
-        warning: 'border-transparent bg-kore-warning text-kore-warning-fg shadow-kore-solid hover:bg-kore-warning/90',
-        info: 'border-transparent bg-kore-info text-kore-info-fg shadow-kore-solid hover:bg-kore-info/90',
+        destructive: 'border-transparent bg-kore-destructive text-kore-destructive-fg shadow-kore-solid hover:bg-kore-destructive-hover',
+        success: 'border-transparent bg-kore-success text-kore-success-fg shadow-kore-solid hover:bg-kore-success-hover',
+        warning: 'border-transparent bg-kore-warning text-kore-warning-fg shadow-kore-solid hover:bg-kore-warning-hover',
+        info: 'border-transparent bg-kore-info text-kore-info-fg shadow-kore-solid hover:bg-kore-info-hover',
     },
     outline: {
         primary: 'border-kore-primary/45 text-kore-primary-text hover:bg-kore-primary/10 hover:border-kore-primary/70',

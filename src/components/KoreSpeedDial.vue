@@ -20,6 +20,7 @@ import { useLinkTag } from '../composables/link';
 import { onNavigate } from '../composables/navigation';
 import { useKoreConfig, type KoreSize } from '../config';
 import { onPressOutside } from '../utils/press-outside';
+import { safeHref } from '../utils/table-values';
 import KoreIcon from './KoreIcon.vue';
 
 const props = withDefaults(
@@ -58,6 +59,8 @@ const PLACE = {
     up: 'inset-x-0 bottom-full justify-center pb-2', down: 'inset-x-0 top-full justify-center pt-2',
     left: 'inset-y-0 right-full items-center pr-2', right: 'inset-y-0 left-full items-center pl-2',
 };
+/** Las acciones suelen venir de los datos: una dirección que ejecute código se queda sin enlace. */
+const actions = computed(() => props.items.map((item) => ({ ...item, href: safeHref(item.href) })));
 const DIRECTION = { up: 'flex-col-reverse', down: 'flex-col', left: 'flex-row-reverse', right: 'flex-row' };
 const SIZES = {
     sm: { main: 'size-10 pointer-coarse:size-12', mainIcon: 'size-4', item: 'size-8 pointer-coarse:size-11', itemIcon: 'sm' as const },
@@ -65,9 +68,9 @@ const SIZES = {
     lg: { main: 'size-16', mainIcon: 'size-7', item: 'size-12', itemIcon: 'lg' as const },
 };
 const COLORS: Record<KoreColor, string> = {
-    primary: 'bg-kore-primary text-kore-primary-fg enabled:hover:bg-kore-primary/90', secondary: 'bg-kore-secondary text-kore-secondary-fg enabled:hover:bg-kore-secondary/80',
-    success: 'bg-kore-success text-kore-success-fg enabled:hover:bg-kore-success/90', warning: 'bg-kore-warning text-kore-warning-fg enabled:hover:bg-kore-warning/90',
-    destructive: 'bg-kore-destructive text-kore-destructive-fg enabled:hover:bg-kore-destructive/90', info: 'bg-kore-info text-kore-info-fg enabled:hover:bg-kore-info/90',
+    primary: 'bg-kore-primary text-kore-primary-fg enabled:hover:bg-kore-primary-hover', secondary: 'bg-kore-secondary text-kore-secondary-fg enabled:hover:bg-kore-secondary/80',
+    success: 'bg-kore-success text-kore-success-fg enabled:hover:bg-kore-success-hover', warning: 'bg-kore-warning text-kore-warning-fg enabled:hover:bg-kore-warning-hover',
+    destructive: 'bg-kore-destructive text-kore-destructive-fg enabled:hover:bg-kore-destructive-hover', info: 'bg-kore-info text-kore-info-fg enabled:hover:bg-kore-info-hover',
 };
 const TEXT: Record<KoreColor, string> = {
     primary: 'text-kore-primary-text', secondary: 'text-kore-surface-fg', success: 'text-kore-success-text', warning: 'text-kore-warning-text',
@@ -178,7 +181,7 @@ function choose(event: MouseEvent, item: KoreSpeedDialItem): void {
 
             <div class="absolute z-20 flex" :class="[PLACE[toward], !open && 'pointer-events-none']">
             <div v-show="open" :id="menuId" ref="menu" role="menu" :aria-orientation="isColumn ? 'vertical' : 'horizontal'" :aria-label="ariaLabel ?? messages.ui.speed_dial" class="kore-pop flex w-max items-center gap-2" :class="DIRECTION[toward]">
-                <div v-for="(item, i) in items" :key="`${item.label}-${i}`" class="group relative" :class="labels && !isColumn && 'flex flex-col items-center'" role="none">
+                <div v-for="(item, i) in actions" :key="`${item.label}-${i}`" class="group relative" :class="labels && !isColumn && 'flex flex-col items-center'" role="none">
                     <component
                         :is="item.href && !item.disabled ? linkTag(item.href, item.target) : item.href ? 'a' : 'button'"
                         role="menuitem"

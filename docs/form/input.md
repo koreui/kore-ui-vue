@@ -23,7 +23,7 @@
 | `loading` | `boolean` | `false` | Giro a la derecha y `aria-busy` |
 | `counter` | `boolean` | `false` | Contador; con `maxlength`, «12 de 80 caracteres» |
 | `debounce` | `number` | — | Milisegundos sin teclear antes de actualizar el v-model |
-| `disabled`, `readonly`, `required` | `boolean` | `false` | Con `required`, el navegador no deja enviar el campo vacío. En `KoreSelect`, `KoreDatepicker`, `KoreUpload` y `KoreEditor` solo pone la marca: ahí lo comprueba el servidor |
+| `disabled`, `readonly`, `required` | `boolean` | `false` | Con `required`, el navegador no deja enviar el campo vacío: lleva el foco al primero que falte y, si está en una pestaña o un paso cerrados, los abre. Vale para todos los campos; en los que no son un input del navegador (select, fecha, hora, color, archivos, editor, etiquetas y estrellas) el aviso sale debajo, donde los errores. Con `novalidate` en el `<form>` no se comprueba |
 | `animated` | `boolean` | `true` | |
 
 Cualquier otro atributo (`placeholder`, `autocomplete`, `class`…) va al `<input>`. `v-model` admite `.trim` y `.number`. Slots: `prefix`, `suffix`, `end` (dentro del campo, a la derecha) y `below` (bajo el campo, antes del error). Evento: `clear`. Desde una ref: `focus()`, `select()`, `flush()` e `input`.

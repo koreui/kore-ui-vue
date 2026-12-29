@@ -17,6 +17,9 @@
 - `KoreStepper`: al avanzar, el paso nuevo se ve desde el principio y recibe el foco. En una ventana, el foco empieza en el primer campo.
 - `KoreSelect`: en una pantalla baja la lista se encoge en vez de salirse. Con `selectAll` y sin `maxChips`, enseña 20 elegidas y resume el resto.
 - Accesibilidad: el alto contraste de Windows distingue lo enfocado, lo marcado y lo elegido; los botones de `KoreNumber` y del zoom de los gráficos conservan el foco en el límite; nombres correctos en `KoreProgress`, `KoreTree`, `KoreDropdown` y las acciones de la tabla; los botones de solo un icono se pulsan en 24 px; flechas al revés en escritura de derecha a izquierda.
+- `required` impide enviar el formulario también en `KoreSelect`, `KoreDatepicker`, `KoreTimePicker`, `KoreColorPicker`, `KoreUpload`, `KoreEditor`, `KoreTagInput` y `KoreRating`. Antes solo ponía el asterisco; con `novalidate` en el `<form>` sigue sin comprobarse.
+- Colores: los sólidos y su estado con el ratón encima llegan a 4,5 de contraste, igual que en kore-ui. El verde y el azul informativo son más oscuros.
+- `KoreBreadcrumbs` y `KoreSpeedDial` no enlazan direcciones `javascript:`. `hidden` y `lg:hidden` ocultan `KoreNavbar` y `KoreSidebar`.
 - `KoreSidebarToggle` avisa si no existe la barra que tendría que abrir.
 - `KoreTree` escribe en la consola por qué no pudo cargar una rama si nadie escucha `loadError`. El menú como datos admite `separator: 'space'`.
 - Requisitos: Vue 3.5.10 y Tailwind CSS 4.1. Con versiones anteriores fallaban los tipos o faltaban clases, sin avisar.

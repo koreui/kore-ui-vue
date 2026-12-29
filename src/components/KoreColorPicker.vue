@@ -215,7 +215,7 @@ defineExpose({
                 <button
                     type="button"
                     :disabled="locked"
-                    class="rounded-kore-sm border border-transparent bg-kore-primary px-2.5 py-1 text-sm font-medium text-kore-primary-fg shadow-kore-solid kore-transition kore-focus hover:bg-kore-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                    class="rounded-kore-sm border border-transparent bg-kore-primary px-2.5 py-1 text-sm font-medium text-kore-primary-fg shadow-kore-solid kore-transition kore-focus hover:bg-kore-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                     @click="applyDraft"
                 >
                     {{ messages.form.apply }}

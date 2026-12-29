@@ -23,7 +23,8 @@ import {
 import {
     computed, nextTick, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, useAttrs, useId, useTemplateRef, watch, type Component,
 } from 'vue';
-import { CONTROL_SIZE, useField, type KoreFieldProps } from '../composables/field';
+import { CONTROL_SIZE, useField, withError, type KoreFieldProps } from '../composables/field';
+import { useRequired } from '../composables/required';
 import { useLayer } from '../composables/layers';
 import { useRichEditor, type RichFlag } from '../composables/rich-editor';
 import { useSelectForm } from '../composables/select-form';
@@ -34,6 +35,7 @@ import { isRichTextEmpty, parseRichText, renderRichText, RICH_FORMATS, richTextO
 import { lockScroll, unlockScroll } from '../utils/scroll-lock';
 import { replaceText } from '../utils/text';
 import { formatBytes, KoreUploadError, matchesAccept, type KoreUploadContext } from '../utils/upload';
+import RequiredInput from './form/RequiredInput.vue';
 import KoreField from './KoreField.vue';
 
 const props = withDefaults(
@@ -80,7 +82,14 @@ const attrs = useAttrs();
 const config = useKoreConfig();
 const { messages } = config;
 const uid = useId();
-const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props);
+/** `required`: el control no lo valida el navegador. */
+const guard = useRequired({
+    required: () => Boolean(props.required && !locked.value),
+    empty: () => blank.value,
+    shows: () => props.showError !== false,
+    focus: () => editor.focus(),
+});
+const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(withError(props, () => guard.missing.value));
 const frame = useTemplateRef<HTMLElement>('frame');
 const area = useTemplateRef<HTMLElement>('area');
 const bar = useTemplateRef<HTMLElement>('bar');
@@ -573,6 +582,7 @@ defineExpose({
             :aria-modal="fullscreen ? 'true' : undefined"
             :aria-label="fullscreen ? (label ?? messages.form.editor_fullscreen) : undefined"
         >
+            <RequiredInput :guard :form="(attrs.form as string | undefined)" />
             <span ref="sentinel" hidden>
                 <input v-if="name" type="hidden" :name :value="model ?? ''" :disabled :form="(attrs.form as string | undefined)" />
             </span>

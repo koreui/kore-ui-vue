@@ -6,7 +6,8 @@
 <script setup lang="ts" generic="T = File, M extends boolean = false">
 import { CircleAlert, CircleCheck, CloudUpload, File as FileIcon, RefreshCw, Trash2, TriangleAlert, Upload, X } from '@lucide/vue';
 import { onBeforeUnmount, computed, nextTick, onMounted, shallowReactive, shallowRef, toRaw, useAttrs, useTemplateRef, watch, type PropType, type Ref } from 'vue';
-import { useField, type KoreFieldProps } from '../composables/field';
+import { useField, withError, type KoreFieldProps } from '../composables/field';
+import { useRequired } from '../composables/required';
 import { useSelectForm } from '../composables/select-form';
 import { useUploadQueue, type KoreUploadItem } from '../composables/upload-queue';
 import { useKoreConfig } from '../config';
@@ -14,6 +15,7 @@ import { equalPlain } from '../utils/plain';
 import { replaceText } from '../utils/text';
 import { acceptText, formatBytes, formatRemaining, matchesAccept, type KoreUploadContext } from '../utils/upload';
 import HiddenValues from './form/HiddenValues.vue';
+import RequiredInput from './form/RequiredInput.vue';
 import KoreField from './KoreField.vue';
 import { safeHref } from '../utils/table-values';
 import KoreSpinner from './KoreSpinner.vue';
@@ -111,7 +113,14 @@ const emit = defineEmits<{
 
 const { messages, form: defaults } = useKoreConfig();
 const attrs = useAttrs();
-const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props, () => (limitsText.value ? [`${fieldId.value}-limits`] : []));
+/** `required`: el control no lo valida el navegador. */
+const guard = useRequired({
+    required: () => Boolean(props.required && !props.static && !locked.value),
+    empty: () => !items.length && !props.existing?.length,
+    shows: () => props.showError !== false,
+    focus: () => input.value?.focus(),
+});
+const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(withError(props, () => guard.missing.value), () => (limitsText.value ? [`${fieldId.value}-limits`] : []));
 const root = useTemplateRef('root');
 const input = useTemplateRef('input');
 
@@ -458,6 +467,7 @@ const ICON_BUTTON = 'shrink-0 rounded-kore-sm text-kore-muted-fg kore-transition
 <template>
     <KoreField :label :hint :error-message :field-id :required :labelable="!static && !readonly" :data-kore-motion="motion">
         <div v-bind="$attrs" ref="root" class="relative" @paste="onPaste">
+            <RequiredInput :guard :form="(attrs.form as string | undefined)" />
             <template v-if="!static && !readonly">
                 <!-- El control de verdad, invisible pero con foco: así es un «botón de archivo» para el teclado y los lectores. -->
                 <input

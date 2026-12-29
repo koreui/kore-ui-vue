@@ -334,7 +334,7 @@ onBeforeUnmount(() => {
                                 <button
                                     v-if="toast.confirm"
                                     type="button"
-                                    class="inline-flex items-center gap-1.5 rounded-kore-md px-2.5 py-1.5 text-xs font-medium bg-kore-primary text-kore-primary-fg hover:bg-kore-primary/90 aria-disabled:opacity-60 kore-transition kore-focus"
+                                    class="inline-flex items-center gap-1.5 rounded-kore-md px-2.5 py-1.5 text-xs font-medium bg-kore-primary text-kore-primary-fg hover:bg-kore-primary-hover aria-disabled:opacity-60 kore-transition kore-focus"
                                     :aria-disabled="toast.busy !== null || undefined"
                                     :aria-busy="toast.busy === 'confirm' || undefined"
                                     @click="emit('action', 'confirm')"

@@ -540,7 +540,7 @@ const CHIP = 'px-2.5 py-1 pointer-coarse:py-2 text-xs rounded-kore-sm border bor
                         <button
                             type="button"
                             :disabled="!canApply"
-                            class="px-3 py-1.5 text-sm rounded-kore-md bg-kore-primary text-kore-primary-fg enabled:hover:bg-kore-primary/90 kore-transition kore-focus disabled:opacity-50"
+                            class="px-3 py-1.5 text-sm rounded-kore-md bg-kore-primary text-kore-primary-fg enabled:hover:bg-kore-primary-hover kore-transition kore-focus disabled:opacity-50"
                             @click="apply"
                         >
                             {{ messages.form.apply }}

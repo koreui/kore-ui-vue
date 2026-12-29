@@ -19,6 +19,7 @@ import { Ellipsis } from '@lucide/vue';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useLinkTag } from '../composables/link';
 import { useKoreConfig, type KoreSize } from '../config';
+import { safeHref } from '../utils/table-values';
 import KoreIcon from './KoreIcon.vue';
 import KoreTooltip from './KoreTooltip.vue';
 
@@ -60,7 +61,7 @@ const all = computed(() => {
     const items = props.items ?? [];
     const marked = items.findIndex((item) => item.current);
     const current = marked === -1 ? items.length - 1 : marked;
-    return items.map((item, i) => ({ item, key: i, href: item.href ?? item.url ?? null, isCurrent: i === current }));
+    return items.map((item, i) => ({ item, key: i, href: safeHref(item.href ?? item.url) ?? null, isCurrent: i === current }));
 });
 
 /** Los puntos cuentan como una: la primera, los puntos y las últimas. */

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
 import { onBeforeUnmount, computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef, watch } from 'vue';
-import { useField, type KoreFieldProps } from '../composables/field';
+import { useField, withError, type KoreFieldProps } from '../composables/field';
+import { useRequired } from '../composables/required';
 import { useSelectForm } from '../composables/select-form';
 import { useKoreConfig } from '../config';
 import { replaceText } from '../utils/text';
 import HiddenValues from './form/HiddenValues.vue';
+import RequiredInput from './form/RequiredInput.vue';
 import KoreField from './KoreField.vue';
 
 const props = withDefaults(
@@ -40,7 +42,14 @@ const emit = defineEmits<{ add: [tag: string]; remove: [tag: string] }>();
 const { messages } = useKoreConfig();
 const attrs = useAttrs();
 const listId = useId();
-const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(props);
+/** `required`: el control no lo valida el navegador. */
+const guard = useRequired({
+    required: () => Boolean(props.required && !locked.value),
+    empty: () => !tags.value.length,
+    shows: () => props.showError !== false,
+    focus: () => input.value?.focus(),
+});
+const { fieldId, size, errorMessage, hasError, describedBy, motion } = useField(withError(props, () => guard.missing.value));
 const root = useTemplateRef('root');
 const input = useTemplateRef('input');
 
@@ -262,12 +271,13 @@ defineExpose({ focus: () => input.value?.focus(), clear });
         <div
             ref="root"
             data-kore-box
-            class="flex flex-wrap items-center gap-1.5 kore-control"
+            class="relative flex flex-wrap items-center gap-1.5 kore-control"
             :class="[CONTROL[size], hasError && 'kore-invalid', locked ? '' : 'cursor-text']"
             :data-disabled="disabled ? '' : undefined"
             @click.self="input?.focus()"
         >
             <HiddenValues :name :values="tags" list :disabled :form="(attrs.form as string | undefined)" />
+            <RequiredInput :guard :form="(attrs.form as string | undefined)" />
 
             <!-- Siempre: al aparecer junto al botón de limpiar, Vue movería el `<input>` y perdería el foco. -->
             <ul role="list" class="contents">
