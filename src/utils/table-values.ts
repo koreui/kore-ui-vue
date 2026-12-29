@@ -27,7 +27,9 @@ export function parseDate(value: unknown): { date: Date; isInstant: boolean } | 
     if (typeof value !== 'string') return null;
     // Rust escribe la zona detrás del desfase: `-06:00[America/Mexico_City]`.
     const text = value.trim().replace(/\[[^\]]*\]$/, '').replace(' ', 'T');
-    if (!/^\d{4}-\d{2}-\d{2}/.test(text)) return null;
+    const [, year, month, day] = text.match(/^(\d{4})-(\d{2})-(\d{2})/) ?? [];
+    // El navegador haría del 30 de febrero el 2 de marzo.
+    if (!day || Number(day) > new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate()) return null;
     const isInstant = /T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(text);
     const date = new Date(isInstant ? text : `${text.includes('T') ? text : `${text}T00:00`}Z`);
     return Number.isNaN(date.getTime()) ? null : { date, isInstant };
@@ -37,6 +39,9 @@ export function formatDate(value: unknown, options: Intl.DateTimeFormatOptions, 
     const parsed = parseDate(value);
     return parsed && new Intl.DateTimeFormat(localeTag(locale), { ...options, timeZone: parsed.isInstant ? timezone : 'UTC' }).format(parsed.date);
 }
+
+/** El de fábrica. Con el año entero: el 26 puede ser 1926 o 2026. */
+export const SHORT_DATE: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
 
 const days = new Map<string, Intl.DateTimeFormat>();
 
@@ -75,7 +80,7 @@ export function cellText(column: KoreColumn, row: unknown, config: KoreConfig): 
         case 'number':
             return formatNumber(value, column, locale);
         case 'date':
-            return formatDate(value, column.dateFormat ?? { dateStyle: 'short' }, column.locale ?? locale, column.timezone ?? config.chart.timezone) ?? String(value);
+            return formatDate(value, column.dateFormat ?? SHORT_DATE, column.locale ?? locale, column.timezone ?? config.chart.timezone) ?? String(value);
         case 'badge':
             return column.labels?.[String(value)] ?? String(value);
         case 'boolean':

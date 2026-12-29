@@ -201,8 +201,11 @@ const isFull = computed(() => Boolean(props.multiple && props.max && selected.va
 /** Lo elegido en una búsqueda remota: la siguiente ya no lo trae, y sin esto se vería el valor a secas. */
 const remembered = new Map<string, SelectOption>();
 
+/** «Seleccionar todo» con cientos de opciones haría un campo más alto que la pantalla. */
+const chipLimit = computed(() => props.maxChips ?? (props.selectAll ? 20 : undefined));
+
 const chips = computed(() => {
-    const shown = props.multiple && props.maxChips ? selected.value.slice(0, props.maxChips) : selected.value;
+    const shown = props.multiple && chipLimit.value ? selected.value.slice(0, chipLimit.value) : selected.value;
     return shown.map((value) => {
         const key = String(value);
         return byKey.value.get(key) ?? remembered.get(key) ?? looseOption(key, value);
@@ -395,6 +398,7 @@ async function openPanel(at?: 'first' | 'last'): Promise<void> {
         placement: 'bottom-start',
         offset: 4,
         sameWidth: true,
+        fitHeight: 140,
         onClose: () => close(),
     });
     view.reset();
@@ -767,7 +771,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                                 v-if="!locked"
                                 type="button"
                                 :aria-label="`${config.messages.form.remove}: ${chip.label}`"
-                                class="pointer-events-auto shrink-0 text-kore-muted-fg hover:text-kore-fg kore-focus rounded-kore-sm"
+                                class="relative after:absolute after:-inset-1.5 pointer-events-auto shrink-0 text-kore-muted-fg hover:text-kore-fg kore-focus rounded-kore-sm"
                                 @click="remove(chip.key)"
                             >
                                 <X class="size-3" aria-hidden="true" />
@@ -783,7 +787,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                         v-if="canClear"
                         type="button"
                         :aria-label="config.messages.form.clear"
-                        class="pointer-events-auto text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus rounded-kore-sm"
+                        class="relative after:absolute after:-inset-1.5 pointer-events-auto text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus rounded-kore-sm"
                         @click="clear"
                     >
                         <X :class="CONTROL_ICON_SIZE[size]" aria-hidden="true" />
@@ -819,7 +823,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                     v-if="canClear"
                     type="button"
                     :aria-label="config.messages.form.clear"
-                    class="absolute top-1/2 -translate-y-1/2 text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus rounded-kore-sm"
+                    class="absolute top-1/2 -translate-y-1/2 after:absolute after:-inset-1.5 text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus rounded-kore-sm"
                     :class="CLEAR_POSITION[size]"
                     @click="clear"
                 >
@@ -834,7 +838,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                     v-show="open"
                     ref="panel"
                     data-kore-layer
-                    class="kore-pop fixed z-[9999] kore-panel overflow-hidden"
+                    class="kore-pop fixed z-[9999] kore-panel flex flex-col overflow-hidden"
                     :style="{ zIndex: layer.z.value }"
                     @mousedown.stop
                     @keydown="onKeydown"
@@ -891,7 +895,7 @@ defineExpose({ focus, open: (): void => void openPanel(), close: (): void => clo
                     <div
                         v-show="!loading && (count || failed)"
                         ref="scroller"
-                        class="max-h-60 overflow-auto overscroll-contain p-1 [overflow-anchor:none]"
+                        class="max-h-60 min-h-0 overflow-auto overscroll-contain p-1 [overflow-anchor:none]"
                         @scroll.passive="onScroll"
                         @mousedown.prevent
                     >

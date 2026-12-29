@@ -1,7 +1,7 @@
 <!-- El campo de una fecha, una hora o un color: etiqueta, disparador (o texto que se escribe), envío en formularios y panel. -->
 <script setup lang="ts">
 import { X } from '@lucide/vue';
-import { computed, nextTick, reactive, shallowRef, toRefs, useAttrs, useId, useTemplateRef, watch, type Component } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, shallowRef, toRefs, useAttrs, useId, useTemplateRef, watch, type Component } from 'vue';
 import { CONTROL_ICON_SIZE, CONTROL_SIZE, READONLY, useField, type KoreFieldProps } from '../../composables/field';
 import { usePopover } from '../../composables/popover';
 import { useSelectOnFocus } from '../../composables/select-on-focus';
@@ -117,7 +117,11 @@ function openPanel(focus = true): void {
 
 const toggle = (): void => (open.value ? hide() : openPanel());
 
-watch(locked, (value) => value && hide());
+watch(locked, (value) => {
+    if (!value) return;
+    forget();
+    hide();
+});
 
 function onControlKeydown(event: KeyboardEvent): void {
     if (event.isComposing || event.keyCode === 229) return;
@@ -151,6 +155,9 @@ watch(
     },
 );
 
+// Que no se envíe el valor de antes con otro a la vista.
+watch(rejected, (is) => input.value?.setCustomValidity(is ? config.messages.vue.typed_invalid : ''), { flush: 'sync' });
+
 function forget(): void {
     draft.value = null;
     rejected.value = false;
@@ -160,6 +167,8 @@ const selection = useSelectOnFocus();
 
 function onFocus(event: Event): void {
     if (locked.value) return;
+    stopWaiting();
+    document.addEventListener('mousedown', onPress, true);
     if (!rejected.value) draft.value = props.typed!.edit;
     selection.onFocus(event);
 }
@@ -186,8 +195,37 @@ function onInput(event: Event): void {
     if (value) emit('peek', value);
 }
 
+/** Con el ratón apretado, el aviso movería lo que se está pulsando y el clic se perdería: espera a que se suelte. */
+let isPressed = false;
+const onPress = (): void => {
+    isPressed = true;
+    document.addEventListener('mouseup', onRelease, true);
+    document.addEventListener('dragend', onRelease, true);
+};
+function onRelease(): void {
+    const isLeft = document.activeElement !== control.value;
+    isPressed = false;
+    document.removeEventListener('mouseup', onRelease, true);
+    document.removeEventListener('dragend', onRelease, true);
+    if (isLeft) leave();
+}
+function stopWaiting(): void {
+    isPressed = false;
+    document.removeEventListener('mousedown', onPress, true);
+    document.removeEventListener('mouseup', onRelease, true);
+    document.removeEventListener('dragend', onRelease, true);
+}
+onBeforeUnmount(stopWaiting);
+
 function onBlur(): void {
-    if (!locked.value && !read()) return void (rejected.value = true);
+    if (isPressed && !locked.value && !read()) return;
+    leave();
+}
+
+function leave(): void {
+    stopWaiting();
+    // Sin sitio donde decir que no vale, se queda el valor de antes.
+    if (!locked.value && !read() && props.showError !== false) return void (rejected.value = true);
     forget();
     // Lo escrito puede leerse de otra forma: si el valor es el mismo, Vue no repinta.
     void nextTick(() => input.value && (input.value.value = shownText.value));
@@ -327,7 +365,7 @@ defineExpose({ open, show: openPanel, hide, focus: () => control.value?.focus() 
                         v-if="canClear"
                         type="button"
                         :aria-label="config.messages.form.clear"
-                        class="pointer-events-auto hover:text-kore-fg kore-transition kore-focus rounded-kore-sm"
+                        class="relative after:absolute after:-inset-1.5 pointer-events-auto hover:text-kore-fg kore-transition kore-focus rounded-kore-sm"
                         @click="clear"
                     >
                         <X :class="CONTROL_ICON_SIZE[size]" aria-hidden="true" />

@@ -9,7 +9,6 @@ import type { TableColumn } from '../../composables/table-columns';
 const props = defineProps<{ row: number; cell: number }>();
 const emit = defineEmits<{ select: [item: DataRow, event: MouseEvent] }>();
 const table = useDataTable();
-const { datatable: texts } = table.config.messages;
 const columns = computed(() => table.columns.visible.value);
 const title = computed(() => columns.value.find((c) => c.type !== 'actions'));
 const actions = computed(() => columns.value.filter((c) => c.type === 'actions'));
@@ -30,7 +29,7 @@ useSteadyFocus(list, table.patch);
                         v-if="table.canSelect.value"
                         type="checkbox"
                         class="size-4 kore-checkmark pointer-coarse:size-5"
-                        :aria-label="texts.select_row"
+                        :aria-label="table.selectName(item)"
                         :checked="item.canSelect && table.selection.isSelected(item.id)"
                         :disabled="!item.canSelect"
                         @click="emit('select', item, $event)"

@@ -1,7 +1,7 @@
 <!-- El contenido de una celda, según el tipo de su columna. -->
 <script setup lang="ts">
 import { CircleCheck, CircleX, ExternalLink, Pencil } from '@lucide/vue';
-import { computed, onMounted, shallowRef } from 'vue';
+import { computed, getCurrentInstance, onMounted, shallowRef, watch } from 'vue';
 import { useDataTable, type DataRow } from '../../composables/data-table';
 import type { TableColumn } from '../../composables/table-columns';
 import { useLinkTag } from '../../composables/link';
@@ -81,6 +81,15 @@ const safeColor = computed(() => {
 
 const isEditable = computed(() => table.editorOf(props.column) !== null);
 const isEditing = computed(() => table.isEditing(props.item, props.column));
+/** Lo que medía la celda: si era la que daba el ancho a su columna, al abrirla se movería la tabla. */
+const editorWidth = shallowRef<string>();
+const instance = getCurrentInstance();
+watch(isEditing, (is) => {
+    const cell = is && (instance?.proxy?.$el as Node | undefined)?.parentElement?.closest<HTMLElement>('[data-cell]');
+    if (!cell) return;
+    const { paddingLeft, paddingRight } = getComputedStyle(cell);
+    editorWidth.value = `${cell.clientWidth - (parseFloat(paddingLeft) || 0) - (parseFloat(paddingRight) || 0)}px`;
+}, { flush: 'sync' });
 const isSaving = computed(() => table.isSaving(props.item, props.column));
 const canCopy = computed(() => Boolean(props.column.copyable) && !isEmpty.value);
 const error = computed(() => table.cellErrorOf(props.item, props.column));
@@ -89,7 +98,7 @@ const editLabel = computed(() => replaceText(messages.vue.table_edit, { column: 
 
 <template>
     <DataActions v-if="column.type === 'actions'" :item :column />
-    <DataEditor v-else-if="isEditing" :item :column />
+    <DataEditor v-else-if="isEditing" :item :column :style="{ minWidth: editorWidth }" />
     <!-- Se pulsa para cambiarlo. -->
     <button
         v-else-if="isEditable && column.type === 'boolean'"
@@ -128,7 +137,7 @@ const editLabel = computed(() => replaceText(messages.vue.table_edit, { column: 
             <KoreBadge v-if="badge && !isEmpty" :label="text" v-bind="badge" />
             <KoreBoolean
                 v-else-if="column.type === 'boolean' && !column.format"
-                :value :true-icon="column.trueIcon" :false-icon="column.falseIcon" :true-color="column.trueColor" :false-color="column.falseColor"
+                :value="value === '' ? null : value" :true-icon="column.trueIcon" :false-icon="column.falseIcon" :true-color="column.trueColor" :false-color="column.falseColor"
                 :true-label="column.trueLabel" :false-label="column.falseLabel" :show-label="column.showLabel" :size="column.size"
             />
             <template v-else-if="column.type === 'image'">

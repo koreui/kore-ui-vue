@@ -5,6 +5,8 @@
  * El foco es del documento, no de la aplicación Vue, y por eso la pila de
  * paneles vive en el módulo: con SSR no se toca. Solo manda el de arriba.
  */
+import { focusedOrPressed } from './pointer-mode';
+
 const FOCUSABLE = [
     'a[href]',
     'button',
@@ -51,6 +53,19 @@ const isRadio = (el: HTMLElement): el is HTMLInputElement => el instanceof HTMLI
 const stopOf = (group: HTMLInputElement[]): HTMLInputElement | undefined =>
     group.find((radio) => radio === document.activeElement) ?? group.find((radio) => radio.checked) ?? group[0];
 
+/**
+ * Safari se salta con el tabulador los botones y los enlaces, y desde el último campo de un panel el
+ * foco sale a la página. Ahí el paso se da a mano; en los demás navegadores ya lo da el suyo.
+ */
+export function stepTab(event: KeyboardEvent, next: HTMLElement | undefined): void {
+    if (!next || event.defaultPrevented || !navigator.vendor.startsWith('Apple')) return;
+    // Dentro de una fecha o una hora del navegador, el tabulador va del día al mes.
+    if (document.activeElement?.matches('input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"], input[type="week"], iframe')) return;
+    event.preventDefault();
+    next.focus();
+    if (next instanceof HTMLInputElement && isEditable(next)) next.select();
+}
+
 export function createFocusTrap(root: HTMLElement): FocusTrap {
     let yo: Activa | null = null;
 
@@ -88,14 +103,23 @@ export function createFocusTrap(root: HTMLElement): FocusTrap {
         }
     };
 
+    /** Después de que lo haya visto lo de dentro: un editor o una lista abierta pueden quedarse la tecla. */
+    const onStep = (e: KeyboardEvent): void => {
+        if (e.key !== 'Tab' || !manda() || !root.contains(document.activeElement)) return;
+        const items = focusableWithin(root);
+        const at = items.indexOf(document.activeElement as HTMLElement);
+        if (at >= 0 || !e.shiftKey) stepTab(e, items[at + (e.shiftKey ? -1 : 1)]);
+    };
+
     return {
         activate(initial) {
             if (yo) return;
 
-            const mia: Activa = { root, previous: document.activeElement };
+            const mia: Activa = { root, previous: focusedOrPressed() };
             yo = mia;
             activas.push(mia);
             document.addEventListener('keydown', onKeydown, true);
+            document.addEventListener('keydown', onStep);
 
             // Un frame: el panel puede estar en plena entrada. Y si no basta, alguno
             // más: al volver a mostrar algo con `transition-behavior: allow-discrete`
@@ -118,6 +142,7 @@ export function createFocusTrap(root: HTMLElement): FocusTrap {
             if (!yo) return;
 
             document.removeEventListener('keydown', onKeydown, true);
+            document.removeEventListener('keydown', onStep);
             const previous = returnTo === false ? null : (returnTo ?? yo.previous);
             const i = activas.indexOf(yo);
             activas.splice(i, 1);

@@ -216,7 +216,7 @@ defineExpose({ focus: () => inputs()[0]?.focus() });
 
             <div
                 ref="track"
-                class="relative w-full touch-pan-y"
+                class="forced-color-adjust-none relative w-full touch-pan-y"
                 :class="[readonly && 'pointer-events-none', range && !disabled && 'cursor-pointer']"
                 style="height: var(--kore-thumb-size)"
                 @pointerdown="onTrackDown"

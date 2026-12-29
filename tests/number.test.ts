@@ -238,7 +238,8 @@ describe('KoreNumber', () => {
             pulsar(n.boton('Sumar').element, 'pointerdown');
             await vi.advanceTimersByTimeAsync(2000);
             expect(n.emitido()).toEqual([1, 2]);
-            expect(n.boton('Sumar').element.disabled).toBe(true);
+            // Apagado sin `disabled`, que se llevaría el foco.
+            expect([n.boton('Sumar').attributes('aria-disabled'), n.boton('Sumar').element.disabled]).toEqual(['true', false]);
             expect(vi.getTimerCount()).toBe(0);
 
             const otro = crear({ modelValue: 0 });

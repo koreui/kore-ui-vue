@@ -15,6 +15,7 @@ import { fuzzySearch } from '../utils/fuzzy';
 import { lockScroll, unlockScroll } from '../utils/scroll-lock';
 import { replaceText } from '../utils/text';
 import { plainText } from '../utils/typeahead';
+import { safeHref } from '../utils/table-values';
 import KoreIcon from './KoreIcon.vue';
 import KoreKbd from './KoreKbd.vue';
 import KoreSpinner from './KoreSpinner.vue';
@@ -104,7 +105,7 @@ const recentRows = computed<Row[]>(() => {
     return recent.value
         // Lo que ya no está y no tiene dirección no se podría abrir.
         .flatMap(({ id, name, href, newTab }) => {
-            const item = known.get(id) ?? (href ? { id, name, href, newTab } : null);
+            const item = known.get(id) ?? (safeHref(href) ? { id, name, href, newTab } : null);
             return item ? [{ key: `r-${id}`, item, isRecent: true }] : [];
         })
         .slice(0, props.recentCount ?? defaults.recentCount);
@@ -243,6 +244,9 @@ function advance(label: string, value: string): Promise<void> | undefined {
     if (step.value) return void input.value?.focus();
     return run(pending.value, picked.value.map((one) => one.value));
 }
+
+/** Puede venir del servidor con lo que escribió otra persona: no puede ejecutar código. */
+const hrefOf = (item: KoreSpotlightItem): string | undefined => (item.steps?.length || step.value ? undefined : safeHref(item.href));
 
 function choose(row: Row, event?: MouseEvent): Promise<void> | undefined {
     const { item } = row;
@@ -391,16 +395,16 @@ const steps = computed(() => (pending.value ? [pending.value.name, ...picked.val
                             <div v-for="(group, g) in groups" :key="`${g}-${group.name}`" role="group" :aria-labelledby="group.name ? `${base}-g${g}` : undefined">
                                 <p v-if="group.name" :id="`${base}-g${g}`" class="px-4 pt-2 pb-1 text-xs font-semibold tracking-wider text-kore-muted-fg uppercase">{{ group.name }}</p>
                                 <component
-                                    :is="row.item.href && !row.item.steps?.length && !step ? linkTag(row.item.href, row.item.newTab ? '_blank' : undefined) : 'div'"
+                                    :is="hrefOf(row.item) ? linkTag(hrefOf(row.item)!, row.item.newTab ? '_blank' : undefined) : 'div'"
                                     v-for="row in group.rows"
                                     :id="optionId(row)"
                                     :key="row.key"
                                     role="option"
                                     tabindex="-1"
                                     :aria-selected="row === active"
-                                    :href="(!row.item.steps?.length && !step && row.item.href) || undefined"
-                                    :target="row.item.newTab && row.item.href ? '_blank' : undefined"
-                                    :rel="row.item.newTab && row.item.href ? 'noopener noreferrer' : undefined"
+                                    :href="hrefOf(row.item)"
+                                    :target="row.item.newTab && hrefOf(row.item) ? '_blank' : undefined"
+                                    :rel="row.item.newTab && hrefOf(row.item) ? 'noopener noreferrer' : undefined"
                                     class="flex cursor-pointer items-center gap-3 px-4 py-2.5 outline-none"
                                     :class="row === active ? 'bg-kore-primary/10 text-kore-primary-text' : 'text-kore-fg'"
                                     @click="choose(row, $event)"

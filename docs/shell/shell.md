@@ -81,7 +81,7 @@ En Laravel PHP, `$middleware->encryptCookies(except: ['kore_sidebar', 'kore_them
 | `ariaLabel` | `string` | — | Su nombre. Con dos barras, pon uno a cada una |
 | `animated` | `boolean` | `true` | |
 
-Los valores de fábrica están en `shell.sidebar` de la configuración. Eventos `open` y `close` del cajón. Slots `header` y `footer`, que reciben `collapsed`; en el pie van también `KoreSidebarItem`. Con `rail` y `expandOnHover`, lo que lleve la clase `kore-sidebar-label` solo se ve ensanchada.
+Los valores de fábrica están en `shell.sidebar` de la configuración. Eventos `open` y `close` del cajón. Slots `header` y `footer`, que reciben `collapsed`; en el pie van también `KoreSidebarItem`. El pie es una lista: lo que no sea un `KoreSidebarItem` va dentro de un `<li>`. Si la barra tiene un `id` propio, dilo en `toggle-for` de `KoreNavbar`. Con `rail` y `expandOnHover`, lo que lleve la clase `kore-sidebar-label` solo se ve ensanchada.
 
 Reducida, los submenús salen flotando y cada icono enseña su nombre. Con el teclado, las flechas recorren lo que se ve, y las laterales abren y cierran ramas.
 
@@ -95,7 +95,7 @@ Es la página actual si coincide la ruta de `href`; lo que lleve en la query tie
 
 ## KoreSidebarGroup
 
-`label`, `icon`, `collapsible`, `collapsed`, `separator` (`line`, o `space`: solo el hueco), `items` y el slot `header`.
+`label`, `icon`, `collapsible`, `collapsed`, `separator` (`line`, o `space`: solo el hueco), `items` y el slot `header`. En el menú como datos, una sección es `{ group: 'Ventas', items: [...] }`, con esas mismas claves; y un enlace admite también `onClick`.
 
 ## KoreNavbar
 

@@ -20,7 +20,7 @@
 | `skeleton` | `boolean \| number` | — | La silueta; un número, cuántos pasos |
 | `animated` | `boolean` | `true` | |
 
-El slot `navigation` recibe `next`, `previous`, `select(id)`, `isFirst`, `isLast`, `current`, `index` (desde cero), `total` y `busy`. Las tres funciones prometen `true` si se ha cambiado de paso, y también las expone el componente. Si el botón pulsado se deshabilita, el foco pasa al contenido del paso.
+El slot `navigation` recibe `next`, `previous`, `select(id)`, `isFirst`, `isLast`, `current`, `index` (desde cero), `total` y `busy`. Las tres funciones prometen `true` si se ha cambiado de paso, y también las expone el componente. Al pulsar `next` o `previous`, el foco pasa al contenido del paso nuevo, que queda a la vista desde el principio.
 
 `beforeChange` puede añadir o quitar pasos: `next` va al que quede detrás. Si mientras decide cambias tú el `v-model`, manda el tuyo.
 

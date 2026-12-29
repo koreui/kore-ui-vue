@@ -8,6 +8,7 @@ import { createShellStore, KORE_SHELL } from './composables/shell';
 import { createSpotlightStore, KORE_SPOTLIGHT, type SpotlightStore } from './composables/spotlight';
 import { createThemeStore, KORE_THEME, type ThemeStore } from './composables/theme';
 import { createToastStore, KORE_TOASTS, type ToastStore } from './composables/toast';
+import { watchPointerMode } from './utils/pointer-mode';
 
 export interface KoreUi {
     install(app: App): void;
@@ -58,6 +59,7 @@ export function createKoreUi(options: KoreOptions = {}): KoreUi {
             app.provide(KORE_THEME, theme);
             app.provide(KORE_SHELL, shell);
             app.onUnmount(theme.stop);
+            watchPointerMode();
 
             // Toda la aplicación sin movimiento, igual que `'motion' => false` en Blade.
             if (!config.motion && typeof document !== 'undefined') {

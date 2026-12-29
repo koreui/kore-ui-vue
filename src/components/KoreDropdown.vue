@@ -6,7 +6,7 @@ export const KORE_MENU: InjectionKey<{ close: () => void; focus: () => void }> =
 
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue';
-import { provide, useId, useTemplateRef } from 'vue';
+import { provide, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { usePopover } from '../composables/popover';
 import { panelWidth, useOpenModel, useTrigger } from '../composables/trigger';
 import { useKoreConfig } from '../config';
@@ -70,6 +70,12 @@ const popover = usePopover({
 });
 const { open, mounted, z } = popover;
 trigger.follow(open);
+/** Con un disparador propio, el menú se llama como él. */
+const triggerName = shallowRef('');
+watch(open, (isOpen) => {
+    const { value: control } = trigger.control;
+    if (isOpen) triggerName.value = (control?.getAttribute('aria-label') ?? control?.textContent ?? '').replace(/\s+/g, ' ').trim();
+}, { flush: 'sync' });
 useOpenModel(model, popover);
 
 const close = (): void => popover.hide(true);
@@ -156,7 +162,7 @@ defineExpose({ show: () => openAt('first'), hide: () => popover.hide() });
                 data-kore-layer
                 role="menu"
                 aria-orientation="vertical"
-                :aria-label="ariaLabel ?? label ?? messages.ui.menu"
+                :aria-label="ariaLabel ?? label ?? (triggerName || messages.ui.menu)"
                 tabindex="-1"
                 class="kore-pop fixed z-[9999] kore-panel w-max overflow-y-auto p-1 outline-none"
                 :class="panelWidth(width ?? ui.dropdown.width) ? 'max-w-[calc(100vw-1rem)]' : 'max-w-[min(24rem,calc(100vw-1rem))]'"

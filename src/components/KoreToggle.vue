@@ -128,7 +128,7 @@ defineExpose({ focus: () => input.value?.focus(), input });
     >
         <!-- `p-px` centra el botón: le sobran 2px a lo alto y a lo ancho de la pista. -->
         <label
-            class="group relative inline-flex shrink-0 rounded-full border-2 border-transparent p-px bg-kore-input hover:bg-kore-input-hover has-[:checked]:bg-kore-primary has-[:checked]:hover:bg-kore-primary/90 kore-transition-base kore-focus-within"
+            class="forced-color-adjust-none group relative inline-flex shrink-0 rounded-full border-2 border-transparent p-px bg-kore-input hover:bg-kore-input-hover has-[:checked]:bg-kore-primary has-[:checked]:hover:bg-kore-primary/90 kore-transition-base kore-focus-within"
             :class="[
                 TRACK[size],
                 invalid && 'ring-1 ring-kore-destructive',

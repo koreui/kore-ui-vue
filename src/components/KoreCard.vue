@@ -3,7 +3,7 @@ import { ChevronRight } from '@lucide/vue';
 import { computed, useAttrs, useId, useTemplateRef } from 'vue';
 import { useKeptFocus } from '../composables/kept-focus';
 import { useLinkTag } from '../composables/link';
-import { useLook } from '../composables/look';
+import { LOOSE_BUTTONS, useLook } from '../composables/look';
 import KoreLoading from './KoreLoading.vue';
 import KoreSkeletonCard from './KoreSkeletonCard.vue';
 
@@ -152,7 +152,7 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
             </div>
             <div v-else-if="$slots.default" :id="bodyId" class="wrap-break-word" :class="pad"><slot /></div>
 
-            <div v-if="$slots.footer" class="relative z-10 border-t border-kore-border bg-kore-muted/30 [&>:is(button,a)+:is(button,a)]:ms-2" :class="pad"><slot name="footer" /></div>
+            <div v-if="$slots.footer" class="relative z-10 border-t border-kore-border bg-kore-muted/30" :class="[pad, LOOSE_BUTTONS]"><slot name="footer" /></div>
         </div>
 
         <div v-if="hasImage && imagePosition === 'bottom'" class="overflow-hidden"><slot name="image"><img :src="image" :alt="imageAlt" class="h-auto w-full object-cover" /></slot></div>

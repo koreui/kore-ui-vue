@@ -15,7 +15,7 @@ import type { KoreIconSource } from '../config';
 import { quietFocus } from '../utils/quiet-focus';
 import type { KorePaginator } from '../utils/paginator';
 import type { KoreBulkAction, KoreColumn, KorePinSide, KoreRowId, KoreTableFilter, KoreTablePreset, KoreTableQuery, KoreTableSelection, KoreTableView } from '../utils/table-types';
-import { formatDate, formatNumber, valueAt } from '../utils/table-values';
+import { formatDate, formatNumber, SHORT_DATE, valueAt } from '../utils/table-values';
 import { replaceText } from '../utils/text';
 import DataCards from './data-table/DataCards.vue';
 import DataCell from './data-table/DataCell.vue';
@@ -277,7 +277,7 @@ function aggregateText(column: TableColumn): string {
     const value = table.aggregates.value?.[column.key];
     if (value === null || value === undefined) return '';
     const { locale } = config.form.number;
-    if (column.type === 'date' && column.aggregate !== 'count') return formatDate(value, column.dateFormat ?? { dateStyle: 'short' }, column.locale ?? locale, column.timezone ?? config.chart.timezone) ?? String(value);
+    if (column.type === 'date' && column.aggregate !== 'count') return formatDate(value, column.dateFormat ?? SHORT_DATE, column.locale ?? locale, column.timezone ?? config.chart.timezone) ?? String(value);
     return formatNumber(value, column.type === 'number' && column.aggregate !== 'count' ? column : {}, locale);
 }
 
@@ -424,7 +424,7 @@ defineExpose({
                                     </button>
                                 </td>
                                 <td v-if="table.canSelect.value" class="w-10 text-center" :class="[CELL[density], pinClass(SELECT)]" :style="pinStyle(SELECT)">
-                                    <input type="checkbox" class="size-4 align-middle kore-checkmark pointer-coarse:size-5" :aria-label="texts.select_row" :checked="isSelected(item)" :disabled="!item.canSelect" @click="onSelect(item, $event)" />
+                                    <input type="checkbox" class="size-4 align-middle kore-checkmark pointer-coarse:size-5" :aria-label="table.selectName(item)" :checked="isSelected(item)" :disabled="!item.canSelect" @click="onSelect(item, $event)" />
                                 </td>
                                 <td
                                     v-for="(column, at) in shown"

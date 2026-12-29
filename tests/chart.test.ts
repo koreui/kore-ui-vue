@@ -307,7 +307,7 @@ describe('ampliar', () => {
     it('arrastrar sobre el dibujo amplía ese tramo, y los botones vuelven', async () => {
         const w = conZoom();
         const caja = medir(w);
-        expect(boton(w, 'Ver todo').attributes('disabled')).toBeDefined();
+        expect(boton(w, 'Ver todo').attributes('aria-disabled')).toBe('true');
         caja.element.dispatchEvent(puntero('pointerdown', 50));
         caja.element.dispatchEvent(puntero('pointermove', 100));
         await espera();

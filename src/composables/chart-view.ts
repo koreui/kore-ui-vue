@@ -61,23 +61,26 @@ export function useChartZoom(model: Ref<KoreChartWindow | null | undefined>, row
 
 interface Streamer {
     load: () => unknown;
+    every: () => number;
+    isZoomed: () => boolean;
     isBusy: () => boolean;
 }
-/** Los que piden con la misma función: el primero trae los datos de todos, y si alguien mira uno, se paran todos. */
+/** Los que piden con la misma función: el de menor intervalo trae los datos de todos, y si alguien señala uno, se paran todos. */
 const streamers = new Set<Streamer>();
 
 /** Pide datos cada cierto tiempo, salvo mientras alguien los está mirando de cerca. */
-export function useChartStream(stream: () => KoreChartStreamProps | null, isBusy: () => boolean): void {
+export function useChartStream(stream: () => KoreChartStreamProps | null, isBusy: () => boolean, isZoomed: () => boolean): void {
     let timer: ReturnType<typeof setInterval> | undefined;
     let isLoading = false;
-    const self: Streamer = { load: () => stream()?.load, isBusy };
+    const self: Streamer = { load: () => stream()?.load, every: () => every.value ?? Infinity, isBusy, isZoomed };
 
     async function tick(): Promise<void> {
         // Con la pestaña oculta serían peticiones para nadie.
         if (isLoading || document.hidden) return;
         const load = stream()?.load;
         const group = [...streamers].filter((other) => other === self || other.load() === load);
-        if (group[0] !== self || group.some((other) => other.isBusy())) return;
+        const first = group.reduce((best, other) => (other.every() < best.every() ? other : best));
+        if (first !== self || group.some((other) => other.isBusy()) || group.every((other) => other.isZoomed())) return;
         isLoading = true;
         try {
             await stream()?.load();

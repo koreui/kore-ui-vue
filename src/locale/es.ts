@@ -227,6 +227,7 @@ export const es = {
         "more": ":count más",
         "undo": "Deshacer",
         "retry": "Reintentar",
+        "progress": "Progreso",
         "select_all": "Seleccionar todo",
         "deselect_all": "Quitar todo",
         "load_more": "Cargar más",

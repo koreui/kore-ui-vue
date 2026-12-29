@@ -33,7 +33,7 @@ const label = computed(() => `${texts.column_options}: ${props.column.label}`);
             <button
                 type="button"
                 :aria-label="label"
-                class="rounded-kore-sm p-0.5 text-kore-muted-fg opacity-0 group-hover/th:opacity-100 hover:bg-kore-border/60 hover:text-kore-fg focus-visible:opacity-100 aria-expanded:opacity-100 kore-transition kore-focus pointer-coarse:p-1.5 [@media(hover:none)]:opacity-100"
+                class="relative after:absolute after:-inset-1 rounded-kore-sm p-0.5 text-kore-muted-fg opacity-0 group-hover/th:opacity-100 hover:bg-kore-border/60 hover:text-kore-fg focus-visible:opacity-100 aria-expanded:opacity-100 kore-transition kore-focus pointer-coarse:p-1.5 [@media(hover:none)]:opacity-100"
             >
                 <ChevronDown class="size-3.5" aria-hidden="true" />
             </button>

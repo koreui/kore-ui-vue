@@ -174,6 +174,10 @@ function canMove(direction: 1 | -1): boolean {
     return direction === 1 ? next(1) <= (props.max ?? Infinity) : next(-1) >= (props.min ?? -Infinity);
 }
 
+/** En el límite se apaga sin `disabled`, que se llevaría el foco. */
+const stepClass = (direction: 1 | -1): string =>
+    canMove(direction) ? 'hover:bg-kore-muted hover:text-kore-fg' : props.disabled ? 'cursor-not-allowed' : 'cursor-not-allowed opacity-50';
+
 /** Devuelve si se puede seguir en esa dirección. */
 function move(direction: 1 | -1): boolean {
     if (!canMove(direction)) return false;
@@ -254,9 +258,10 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                 type="button"
                 tabindex="-1"
                 :aria-label="config.messages.form.decrement"
-                :disabled="!canMove(-1)"
-                class="inline-flex items-center justify-center shrink-0 touch-manipulation select-none bg-kore-bg text-kore-muted-fg border-r border-kore-input kore-transition enabled:hover:bg-kore-muted enabled:hover:text-kore-fg disabled:cursor-not-allowed"
-                :class="[BUTTON[size], !disabled && 'disabled:opacity-50']"
+                :disabled="locked"
+                :aria-disabled="(!locked && !canMove(-1)) || undefined"
+                class="inline-flex items-center justify-center shrink-0 touch-manipulation select-none bg-kore-bg text-kore-muted-fg border-r border-kore-input kore-transition"
+                :class="[BUTTON[size], stepClass(-1)]"
                 @mousedown.prevent
                 @contextmenu.prevent
                 @pointerdown="hold.press($event, () => move(-1))"
@@ -314,9 +319,10 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                 type="button"
                 tabindex="-1"
                 :aria-label="config.messages.form.increment"
-                :disabled="!canMove(1)"
-                class="inline-flex items-center justify-center shrink-0 touch-manipulation select-none bg-kore-bg text-kore-muted-fg border-l border-kore-input kore-transition enabled:hover:bg-kore-muted enabled:hover:text-kore-fg disabled:cursor-not-allowed"
-                :class="[BUTTON[size], !disabled && 'disabled:opacity-50']"
+                :disabled="locked"
+                :aria-disabled="(!locked && !canMove(1)) || undefined"
+                class="inline-flex items-center justify-center shrink-0 touch-manipulation select-none bg-kore-bg text-kore-muted-fg border-l border-kore-input kore-transition"
+                :class="[BUTTON[size], stepClass(1)]"
                 @mousedown.prevent
                 @contextmenu.prevent
                 @pointerdown="hold.press($event, () => move(1))"

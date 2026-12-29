@@ -122,7 +122,7 @@ function locate(event: MouseEvent): { row: number; place: { left: string; top: s
     return spot ? { row: spot.row, place: isHorizontal ? { left: `${across}%`, top: `${spot.pos}%` } : { left: `${spot.pos}%`, top: `${down}%` } } : null;
 }
 function showAt(event: PointerEvent): void {
-    const found = hasTip.value && locate(event);
+    const found = hasTip.value && props.plot.series.length > 0 && locate(event);
     if (found) point(found.row, found.place);
 }
 
@@ -221,7 +221,7 @@ function onKeydown(event: KeyboardEvent): void {
         : event.key === 'Home' ? 0
         : event.key === 'End' ? list.length - 1
         : null;
-    if (next === null || !list[next]) return;
+    if (next === null || !list[next] || !props.plot.series.length) return;
     event.preventDefault();
     const { row, pos } = list[next];
     const tops = props.plot.series.flatMap(({ points }) => (points[row] ? [points[row]] : []));

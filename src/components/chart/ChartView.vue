@@ -87,7 +87,14 @@ const input = computed((): PlotInput => ({
 const rows = computed(() => (alone.value ? null : readRows(input.value)));
 /** También sin controles de zoom: así un gráfico puede seguir a otro. */
 const isWindowed = computed(() => !alone.value && !props.isHorizontal && zoom.isZoomed.value);
-const plot = computed(() => rows.value && buildPlot({ ...input.value, ...(isWindowed.value && { window: zoom.view.value }) }, rows.value));
+const plot = computed(() => {
+    if (!rows.value) return null;
+    const own = { ...input.value, ...(isWindowed.value && { window: zoom.view.value }) };
+    if (!isAllOff.value) return buildPlot(own, rows.value);
+    // Con todas apagadas, los ejes de siempre y nada dentro.
+    const whole = { ...own, hidden: new Set<string>() };
+    return { ...buildPlot(whole, readRows(whole)), series: [], layers: [] };
+});
 /** El de abajo enseña siempre el periodo entero, también lo que se sale de un eje fijado a mano. */
 const overview = computed(() =>
     canZoom.value && props.spec.zoom!.slider !== false
@@ -115,7 +122,7 @@ function toggle(key: string): void {
 
 const isPointing = shallowRef(false);
 const isSliding = shallowRef(false);
-useChartStream(() => props.spec.stream, () => isPointing.value || isSliding.value || (props.state.active.value ?? null) !== null || (canZoom.value && zoom.isZoomed.value));
+useChartStream(() => props.spec.stream, () => isPointing.value || isSliding.value || (props.state.active.value ?? null) !== null, () => canZoom.value && zoom.isZoomed.value);
 /** El trazo salta de golpe: ningún motor lo anima bien. Lo que se moviera despacio a su lado se despegaría de él. */
 const isGliding = computed(() => Boolean(props.spec.stream) && props.spec.stream!.transition !== false && Boolean(plot.value) && !plot.value!.layers.some((layer) => layer.isTrace));
 

@@ -49,6 +49,7 @@ Las comunes a todos los campos están en [input](input.md).
 | `minHeight`, `maxHeight` | `string` | `12rem`, — | Con `maxHeight`, el texto se desplaza dentro |
 | `maxlength` | `number` | — | Caracteres del texto, con contador. Lo pegado se recorta; lo que ya venía largo, no |
 | `counter` | `boolean` | `false` | Contador sin límite |
+| `placeholder` | `string` | — | |
 | `debounce` | `number` | `0` | Milisegundos antes de actualizar el v-model. Salir del campo no espera |
 | `upload` | `(file, { onProgress, signal }) => Promise<string \| { url, alt? }>` | — | Sin `alt`, se usa el nombre del archivo |
 | `accept` | `string` | PNG, JPEG, GIF y WebP | |
@@ -59,6 +60,8 @@ Las comunes a todos los campos están en [input](input.md).
 **Formatos:** `bold`, `italic`, `underline`, `strike`, `code`, `h2`, `h3`, `ul`, `ol`, `quote`, `pre`, `align`, `link` e `image`.
 
 Evento `failed` (archivo, error), con las imágenes que no se admiten, no se suben o se quedan a medias porque el campo pasa a solo lectura. Un texto vacío vale `''`, o `null` si empezó en `null`.
+
+Desde una ref: `focus()`, `run(botón)`, `insertText()`, `insertHtml()`, `insertImage({ url, alt })` y `text()`, el texto sin formato.
 
 ## Botones propios
 

@@ -104,7 +104,8 @@ function focusSwatch(at: number): void {
 function onKeydown(event: KeyboardEvent): void {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const last = swatches.value.length - 1;
-    const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns.value, ArrowDown: columns.value, Home: -last, End: last };
+    const forward = getComputedStyle(event.currentTarget as Element).direction === 'rtl' ? -1 : 1;
+    const steps: Record<string, number> = { ArrowLeft: -forward, ArrowRight: forward, ArrowUp: -columns.value, ArrowDown: columns.value, Home: -last, End: last };
     const step = steps[event.key];
     if (step === undefined) return;
     event.preventDefault();
@@ -172,7 +173,7 @@ defineExpose({
                     :aria-label="swatch.label"
                     :aria-pressed="swatch.active"
                     :aria-disabled="readonly || undefined"
-                    class="flex aspect-square w-full items-center justify-center rounded-kore-sm border border-kore-border/50 kore-transition kore-focus"
+                    class="forced-color-adjust-none flex aspect-square w-full items-center justify-center rounded-kore-sm border border-kore-border/50 kore-transition kore-focus"
                     :class="[MAX_WIDTH[size], !locked && 'hover:scale-110', readonly && 'cursor-default']"
                     :style="{ backgroundColor: swatch.value, color: swatch.light ? '#000' : '#fff' }"
                     @focus="cursor = i"

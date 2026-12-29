@@ -229,6 +229,7 @@ export const en: KoreMessages = {
         "more": ":count more",
         "undo": "Undo",
         "retry": "Retry",
+        "progress": "Progress",
         "select_all": "Select all",
         "deselect_all": "Clear all",
         "load_more": "Load more",

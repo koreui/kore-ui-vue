@@ -15,6 +15,7 @@ import { replaceText } from '../utils/text';
 import { acceptText, formatBytes, formatRemaining, matchesAccept, type KoreUploadContext } from '../utils/upload';
 import HiddenValues from './form/HiddenValues.vue';
 import KoreField from './KoreField.vue';
+import { safeHref } from '../utils/table-values';
 import KoreSpinner from './KoreSpinner.vue';
 
 /** Un archivo que ya estaba en el servidor. */
@@ -325,8 +326,22 @@ function remove(item: KoreUploadItem<T>): void {
     void nextTick(focus);
 }
 
+/** El de `existing` que se está quitando: quien lo quita de la lista es el padre, cuando quiera. */
+let leaving = -1;
+const fileList = useTemplateRef<HTMLElement>('fileList');
+watch(() => props.existing?.length, () => {
+    const at = leaving;
+    leaving = -1;
+    if (at === -1 || (document.activeElement && document.activeElement !== document.body)) return;
+    const buttons = fileList.value?.querySelectorAll<HTMLElement>('[data-remove-existing]') ?? [];
+    const next = buttons[at] ?? buttons[at - 1];
+    if (next) next.focus();
+    else focus();
+}, { flush: 'post' });
+
 async function dropExisting(file: KoreExistingFile): Promise<void> {
     if (removing.has(file)) return;
+    leaving = props.existing?.indexOf(file) ?? -1;
     removing.add(file);
     try {
         await props.removeExisting?.(file);
@@ -510,7 +525,7 @@ const ICON_BUTTON = 'shrink-0 rounded-kore-sm text-kore-muted-fg kore-transition
 
             <HiddenValues v-if="upload" :name :values="hiddenValues" :list="multiple" :disabled :form="(attrs.form as string | undefined)" />
 
-            <ul v-if="items.length || existing?.length" role="list" class="mt-3 space-y-2" :aria-label="messages.vue.files">
+            <ul v-if="items.length || existing?.length" ref="fileList" role="list" class="mt-3 space-y-2" :aria-label="messages.vue.files">
                 <li v-for="file in existing" :key="`${file.name}-${file.url}`" :class="[ROW, removing.has(file) && 'opacity-60']">
                     <img v-if="preview && isImage(file)" :src="file.url" class="size-10 shrink-0 rounded-kore-sm object-cover" alt="" />
                     <span v-else class="flex size-10 shrink-0 items-center justify-center rounded-kore-sm bg-kore-muted">
@@ -518,7 +533,7 @@ const ICON_BUTTON = 'shrink-0 rounded-kore-sm text-kore-muted-fg kore-transition
                     </span>
                     <div class="min-w-0 flex-1">
                         <slot name="file" :file>
-                            <a v-if="file.url" :href="file.url" target="_blank" rel="noopener" class="block truncate rounded-kore-sm text-sm text-kore-fg hover:underline kore-focus">{{ file.name }}</a>
+                            <a v-if="safeHref(file.url)" :href="safeHref(file.url)" target="_blank" rel="noopener" class="block truncate rounded-kore-sm text-sm text-kore-fg hover:underline kore-focus">{{ file.name }}</a>
                             <p v-else class="truncate text-sm text-kore-fg">{{ file.name }}</p>
                             <p v-if="file.size !== undefined" class="text-xs text-kore-muted-fg">{{ formatBytes(file.size) }}</p>
                         </slot>
@@ -527,6 +542,7 @@ const ICON_BUTTON = 'shrink-0 rounded-kore-sm text-kore-muted-fg kore-transition
                     <button
                         v-if="removeExisting && deletable && !locked"
                         type="button"
+                        data-remove-existing
                         :aria-label="`${messages.form.remove_file}: ${file.name}`"
                         :aria-disabled="removing.has(file) || undefined"
                         :class="[ICON_BUTTON, 'hover:text-kore-destructive-text']"

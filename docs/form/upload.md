@@ -88,7 +88,7 @@ Las comunes a todos los campos están en [input](input.md).
 | `parallel` | `number` | `3` | Cuántos a la vez. Sale de `form.upload.parallel` |
 | `retryable`, `maxRetries`, `retryDelay` | | `false`, `3`, `2000` | Reintenta solo si falla la red o el servidor; un 422 no se repite |
 
-Eventos: `uploaded` (valor, archivo), `failed` (archivo, error) y `rejected` (archivo, motivo). Slots: `dropzone`, con `dragging` y `open`, y `file`, con `file`. Desde una ref: `open()`, `focus()`, `clear()` y `uploadPending()`.
+Eventos: `uploaded` (valor, archivo), `failed` (archivo, error) y `rejected` (archivo, motivo). Slots: `dropzone`, con `dragging` y `open`, y `file`, con `file`: `name`, `size`, `type` y, mientras sube, `status`, `progress`, `speed`, `remaining`, `retries` y `error`. Desde una ref: `open()`, `focus()`, `clear()` y `uploadPending()`.
 
 Vaciar el `v-model` quita la lista y cancela lo que esté subiendo. Pasar de `null` a `null` no es un cambio: para cancelar una subida única sin terminar, usa `clear()`.
 

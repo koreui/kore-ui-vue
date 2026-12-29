@@ -22,6 +22,14 @@ export interface FloatingOptions {
     onClose?: () => void;
 }
 
+/** Baja el panel hasta lo enfocado, si le falta sitio. Solo él: la página no se mueve. */
+function revealFocus(panel: HTMLElement): void {
+    const active = document.activeElement;
+    if (!active || active === panel || !panel.contains(active)) return;
+    const over = active.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 8;
+    if (over > 0) panel.scrollTop += over;
+}
+
 export interface FloatingHandle {
     update(): void;
     stop(): void;
@@ -71,6 +79,7 @@ export function startFloating(reference: HTMLElement, floating: HTMLElement, opt
             if (!positioned) {
                 floating.style.visibility = '';
                 positioned = true;
+                revealFocus(floating);
             }
         });
     };

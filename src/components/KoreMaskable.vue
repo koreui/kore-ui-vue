@@ -154,7 +154,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
                     v-show="canClear"
                     type="button"
                     :aria-label="config.messages.form.clear"
-                    class="text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus rounded-kore-sm"
+                    class="relative after:absolute after:-inset-1.5 text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus rounded-kore-sm"
                     @click="clear"
                 >
                     <X :class="CONTROL_ICON_SIZE[size]" aria-hidden="true" />

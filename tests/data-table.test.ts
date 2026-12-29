@@ -286,7 +286,7 @@ describe('celdas', () => {
         const w = tabla({ columns: [{ key: 'edad', label: 'Edad', type: 'number', editable: true }], saveCell });
         const abrir = async () => (await w.find('[data-edit]').trigger('click'), w.find<HTMLInputElement>('td input'));
         let campo = await abrir();
-        expect(campo.attributes('type')).toBe('number');
+        expect(campo.attributes('inputmode')).toBe('decimal');
         await campo.setValue('31');
         await campo.trigger('keydown', { key: 'Escape' });
         expect(saveCell).not.toHaveBeenCalled();

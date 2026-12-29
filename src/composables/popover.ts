@@ -2,7 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 import { useLayer } from './layers';
 import { startFloating, type FloatingHandle, type FloatingOptions } from '../utils/floating';
-import { continueTab, focusableWithin } from '../utils/focus-trap';
+import { continueTab, focusableWithin, stepTab } from '../utils/focus-trap';
 import { watchPointerMode } from '../utils/pointer-mode';
 import { onPressOutside } from '../utils/press-outside';
 
@@ -116,7 +116,8 @@ export function usePopover(settings: {
     function onTab(event: KeyboardEvent): void {
         const stops = settings.panel.value ? focusableWithin(settings.panel.value) : [];
         const at = stops.indexOf(document.activeElement as HTMLElement);
-        if (stops[at + (event.shiftKey ? -1 : 1)]) return;
+        const next = stops[at + (event.shiftKey ? -1 : 1)];
+        if (next) return stepTab(event, next);
         hide(true);
         if (event.shiftKey) event.preventDefault();
         else continueTab(event, settings.trigger.value);

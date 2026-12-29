@@ -246,6 +246,8 @@ onBeforeUnmount(() => {
         @pointermove="moveSwipe"
         @pointerup="endSwipe"
         @pointercancel="swipe = null"
+        @selectstart="swipe && $event.preventDefault()"
+        @dragstart="swipe && $event.preventDefault()"
     >
         <div ref="content" :class="covered && 'opacity-0'">
             <slot v-if="slots.toast && !toast.component" name="toast" :toast="toast" :dismiss="() => emit('dismiss', 'button')" />

@@ -5,6 +5,7 @@ import { useLayer } from '../composables/layers';
 import { pushModal, removeModal } from '../composables/modal-inert';
 import { KORE_PAGE_LOADING } from '../composables/page-loading';
 import { useKoreConfig } from '../config';
+import { focusedOrPressed } from '../utils/pointer-mode';
 import { lockScroll, unlockScroll } from '../utils/scroll-lock';
 import KoreLoading from './KoreLoading.vue';
 
@@ -33,7 +34,8 @@ const text = computed(() => store?.requests.at(-1)?.text ?? props.text ?? ui.pag
 const layer = useLayer((event) => event.preventDefault(), 'modal');
 
 function cover(): void {
-    previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = focusedOrPressed();
+    previous = active instanceof HTMLElement ? active : null;
     layer.open();
     lockScroll(lockKey);
     pushModal(root.value!);

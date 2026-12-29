@@ -31,6 +31,7 @@ export const KORE_STEPPER: InjectionKey<{ base: string; current: Readonly<Shallo
 <script setup lang="ts">
 import { computed, nextTick, provide, shallowRef, useId, useSlots, useTemplateRef, type VNode } from 'vue';
 import { domId } from '../composables/lazy-panel';
+import { LOOSE_BUTTONS } from '../composables/look';
 import { useKoreConfig, type KoreIconSource } from '../config';
 import { isOn, NodeOutlet, slotItems, type SlotItem } from '../utils/slot-items';
 import KoreSkeletonStepper from './KoreSkeletonStepper.vue';
@@ -161,8 +162,23 @@ async function go(find: () => number): Promise<boolean> {
     }
 }
 
-const next = (): Promise<boolean> => go(() => steps.findIndex((step, i) => i > currentIndex() && isEnabled(step)));
-const previous = (): Promise<boolean> => go(() => steps.findLastIndex((step, i) => i < currentIndex() && isEnabled(step)));
+/**
+ * El paso nuevo empieza por el principio. Quien pulsa «Siguiente» al pie de uno largo lo tendría por encima de la
+ * pantalla, y con el teclado, detrás.
+ */
+async function advance(find: () => number): Promise<boolean> {
+    const isOurs = root.value?.contains(document.activeElement);
+    const isChanged = await go(find);
+    await nextTick();
+    const panel = document.getElementById(domId(base, 'step', current.value ?? ''));
+    if (!isChanged || !panel || panel.contains(document.activeElement)) return isChanged;
+    root.value!.querySelector('[data-kore-steps]')?.scrollIntoView?.({ block: 'nearest' });
+    if (isOurs) panel.focus({ preventScroll: true });
+    return isChanged;
+}
+
+const next = (): Promise<boolean> => advance(() => steps.findIndex((step, i) => i > currentIndex() && isEnabled(step)));
+const previous = (): Promise<boolean> => advance(() => steps.findLastIndex((step, i) => i < currentIndex() && isEnabled(step)));
 const select = (id: KoreStepId): Promise<boolean> => go(() => steps.findIndex((step) => step.key === String(id)));
 
 const LABEL = { active: 'text-kore-primary-text', complete: 'text-kore-fg', error: 'text-kore-destructive-text', pending: 'text-kore-muted-fg' };
@@ -175,7 +191,7 @@ defineExpose({ next, previous, select });
     <div v-else ref="root" class="w-full" :data-kore-motion="animated ? undefined : 'off'">
         <template v-for="found in [collect()]" :key="0">
             <!-- Con `role="list"`: Safari deja de anunciar como lista una sin viñetas. -->
-            <ol role="list" class="m-0 list-none p-0" :class="variant === 'vertical' ? 'mb-4' : ['flex', variant === 'compact' ? 'mb-4' : 'mb-6']">
+            <ol role="list" data-kore-steps class="scroll-mt-4 m-0 list-none p-0" :class="variant === 'vertical' ? 'mb-4' : ['flex', variant === 'compact' ? 'mb-4' : 'mb-6']">
                 <template v-for="(step, i) in found.steps" :key="step.key">
                     <li v-if="variant === 'vertical'" class="flex items-stretch">
                         <div class="flex shrink-0 flex-col items-center">
@@ -191,7 +207,7 @@ defineExpose({ next, previous, select });
                             />
                             <div v-if="i < found.steps.length - 1" class="my-1 min-h-6 w-0.5 flex-1 rounded-full kore-transition-base" :class="i < found.at || found.steps[i + 1]!.props.status === 'complete' ? 'bg-kore-success' : 'bg-kore-border'" />
                         </div>
-                        <div class="ml-3 min-w-0 flex-1 pt-1 pb-6">
+                        <div class="ms-3 min-w-0 flex-1 pt-1 pb-6">
                             <p v-if="step.props.label" class="text-sm font-medium kore-transition" :class="LABEL[statusOf(step, i, found.at)]">{{ step.props.label }}</p>
                             <p v-if="step.props.description" class="mt-0.5 text-xs text-kore-muted-fg">{{ step.props.description }}</p>
                         </div>
@@ -221,7 +237,7 @@ defineExpose({ next, previous, select });
             </ol>
 
             <NodeOutlet :nodes="found.nodes" />
-            <div v-if="$slots.navigation" class="mt-6 [&>:is(button,a)+:is(button,a)]:ms-2"><slot name="navigation" v-bind="found.navigation" /></div>
+            <div v-if="$slots.navigation" class="mt-6" :class="LOOSE_BUTTONS"><slot name="navigation" v-bind="found.navigation" /></div>
         </template>
     </div>
 </template>

@@ -59,6 +59,9 @@ function onEnd(isCancelled = false): void {
     emit('busy', false);
 }
 
+/** Apagados sin `disabled`: el botón que se acaba de pulsar no puede perder el foco. */
+const isDeepest = computed(() => view.value[1] - view.value[0] <= minWindow(props.rows) + 0.01);
+
 onBeforeUnmount(() => onEnd(true));
 onDeactivated(() => onEnd(true));
 
@@ -98,12 +101,12 @@ function onKeydown(event: KeyboardEvent): void {
         </button>
     </div>
     <div class="kore-chart-zoom-controls">
-        <button type="button" class="kore-chart-zoom-button" :aria-label="messages.vue.zoom_in" :title="messages.vue.zoom_in" :disabled="view[1] - view[0] <= minWindow(rows) + 0.01" @click="zoom.zoomBy(0.5)">
+        <button type="button" class="kore-chart-zoom-button" :aria-label="messages.vue.zoom_in" :title="messages.vue.zoom_in" :aria-disabled="isDeepest || undefined" @click="isDeepest || zoom.zoomBy(0.5)">
             <ZoomIn class="size-4" aria-hidden="true" />
         </button>
-        <button type="button" class="kore-chart-zoom-button" :aria-label="messages.vue.zoom_out" :title="messages.vue.zoom_out" :disabled="!isZoomed" @click="zoom.zoomBy(2)">
+        <button type="button" class="kore-chart-zoom-button" :aria-label="messages.vue.zoom_out" :title="messages.vue.zoom_out" :aria-disabled="!isZoomed || undefined" @click="isZoomed && zoom.zoomBy(2)">
             <ZoomOut class="size-4" aria-hidden="true" />
         </button>
-        <button type="button" class="kore-chart-zoom-button" :disabled="!isZoomed" @click="zoom.reset()">{{ messages.vue.zoom_reset }}</button>
+        <button type="button" class="kore-chart-zoom-button" :aria-disabled="!isZoomed || undefined" @click="isZoomed && zoom.reset()">{{ messages.vue.zoom_reset }}</button>
     </div>
 </template>

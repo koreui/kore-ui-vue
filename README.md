@@ -1,10 +1,14 @@
 # @kore-ui/vue
 
-KoreUi para Vue 3 e Inertia: los mismos componentes, tokens y textos que [kore-ui](../kore-ui) (Blade + Livewire), sin Livewire ni Alpine. Funciona con cualquier backend de Inertia; se desarrolla y prueba contra Laravel para Rust en [`demo-vue-rust`](../demo-vue-rust).
+KoreUi para Vue 3 e Inertia: los mismos componentes, tokens y textos que kore-ui (Blade + Livewire), sin Livewire ni Alpine. Funciona con cualquier backend de Inertia; se desarrolla y prueba contra Laravel para Rust en `demo-vue-rust`.
 
-> En desarrollo (0.x, sin publicar en npm). Estado y fases: [`docs/kore-ui-vue.md`](../docs/kore-ui-vue.md).
+> En desarrollo (0.x, sin publicar en npm). Los cambios, en [CHANGELOG.md](CHANGELOG.md).
 
 ## Uso
+
+```bash
+npm install @kore-ui/vue @lucide/vue
+```
 
 ```css
 /* resources/css/app.css */

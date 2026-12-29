@@ -4,3 +4,50 @@
 @import './kore-theme.css';
 
 @source '../dist';
+
+/* Los botones del zoom se apagan sin `disabled`, que se llevaría el foco. */
+.kore-chart-zoom-button[aria-disabled='true'] {
+  background: var(--kore-bg);
+  color: var(--kore-muted-fg);
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Alto contraste de Windows. El sistema quita los fondos y pinta los contornos
+   transparentes: sin esto, todo parecería enfocado y nada elegido. */
+@media (forced-colors: active) {
+  :is(.kore-focus, .kore-focus-inset, .kore-checkmark):not(:focus-visible),
+  .kore-focus-within:not(:has(:focus-visible)) {
+    outline-style: none;
+  }
+
+  :is(.kore-focus, .kore-focus-inset, .kore-checkmark, .kore-splitter-gutter):focus-visible,
+  .kore-focus-within:has(:focus-visible),
+  .kore-control:focus-within {
+    outline: 2px solid Highlight;
+  }
+
+  .kore-checkmark:is(:checked, :indeterminate) {
+    forced-color-adjust: none;
+  }
+
+  .kore-option:is(.bg-kore-accent, :focus),
+  [role='option'].outline-none[aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  :is(.kore-focus, .kore-focus-inset):is([aria-selected='true'], [aria-checked='true'], [aria-pressed='true'], [aria-current='page'], [aria-current='step']):not(.kore-chart-legend-item, .forced-color-adjust-none) {
+    forced-color-adjust: none;
+    background: Highlight;
+
+    &,
+    & * {
+      color: HighlightText;
+    }
+
+    &.kore-focus-inset:focus-visible {
+      outline-color: HighlightText;
+    }
+  }
+}

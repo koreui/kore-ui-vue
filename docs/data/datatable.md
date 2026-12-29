@@ -78,7 +78,7 @@ pub struct Filtros {
 }
 ```
 
-Lo que llega lo puede escribir cualquiera: compara el campo de `sort` con una lista cerrada y pon tope a `per_page`. Hay un ejemplo completo en `demo-vue-rust/src/http/handlers/e2e/accounts.rs`.
+Lo que llega lo puede escribir cualquiera: compara el campo de `sort` con una lista cerrada y pon tope a `per_page`.
 
 ## Columnas
 
@@ -116,7 +116,7 @@ En las fechas sirven `min`, `max` y `count`. Con el servidor, los totales los ca
 
 ## Filtros
 
-`type` es `text`, `select`, `multiselect`, `boolean`, `number`, `number-range`, `date` o `date-range`. Todos llevan `key`, `label`, `placeholder`, `hidden`, `pill` (el texto de su pastilla) y, para filtrar en el navegador, `column` o `match(fila, valor)`. En `number`, `operator` compara con `=`, `>=`, `<=`, `>` o `<`. En el navegador, los de fecha buscan el día que se ve, en la zona de su columna.
+`type` es `text`, `select`, `multiselect`, `boolean`, `number`, `number-range`, `date` o `date-range`. Todos llevan `key`, `label`, `placeholder`, `hidden`, `pill` (el texto de su pastilla) y, para filtrar en el navegador, `column` o `match(fila, valor)`. Los de elegir llevan `options`, siempre `[{ value, label }]`; los numéricos admiten `step`, y los de fecha, `minDate` y `maxDate`. En `number`, `operator` compara con `=`, `>=`, `<=`, `>` o `<`. En el navegador, los de fecha buscan el día que se ve, en la zona de su columna.
 
 `filter-layout` los pone en un `popover`, desplegables bajo la barra (`slide-down`), siempre a la vista (`inline`) o en un cajón (`drawer`).
 
@@ -139,7 +139,7 @@ const bulkActions: KoreBulkAction<Cliente>[] = [
 ];
 ```
 
-`all` es `true` si se han elegido todas las que coinciden, también las que no se han cargado: entonces `ids` va vacía y manda `query`. Si una acción no puede con eso, escóndela con `hidden: ({ all }) => all`.
+`all` es `true` si se han elegido todas las que coinciden, también las que no se han cargado: entonces `ids` va vacía y manda `query`. Si una acción no puede con eso, escóndela con `hidden: ({ all }) => all`. Al terminar bien se quita la selección; con `keepSelection: true` se queda.
 
 Las acciones de una fila son una columna `type: 'actions'`, con `label`, `icon`, `color`, `href` o `run`, `confirm`, `hidden`, `disabled` y `separator`. `confirm` necesita `<KoreConfirm />` en el layout. Esconder una acción no es un permiso: compruébalo en el servidor.
 
@@ -188,13 +188,16 @@ const exportar = (formato: string, { query, columns, selection }: KoreTableExpor
 | `columnSelect`, `columnMenu` | `true` | Elegir columnas, y el menú de cada cabecera |
 | `savedViews` | `false` | El usuario guarda sus vistas con nombre. Repetir un nombre sustituye la vista |
 | `stateKey` | — | Recuerda columnas y vistas en el navegador |
-| `density`, `layout`, `maxHeight` | `datatable` | `maxHeight` deja la cabecera fija |
+| `density`, `layout` | `datatable` | |
+| `maxHeight` | — | Con él, la cabecera se queda fija |
 | `striped`, `hoverable`, `bordered`, `shadow` | | [Aspecto](../ui/look.md) |
 | `responsive` | `scroll` | `collapse` pliega columnas; `card` hace una ficha por fila |
 | `breakpoint` | `768` | El ancho de la tabla, no el de la ventana |
 | `loading`, `emptyText`, `emptyIcon`, `animated` | | |
 
 `v-model:query`, `v-model:selected`, `v-model:all-selected`, `v-model:hidden`, `v-model:pins` y `v-model:views` son opcionales. Los valores de fábrica se cambian en `createKoreUi({ datatable: { … } })`.
+
+Sin Inertia, `readTableQuery()` y `writeTableQuery()` leen y escriben el estado en la dirección, con los mismos nombres.
 
 Eventos: los de `v-model`, y `correct-page` cuando la página pedida ya no existe, justo antes de pedir la última que hay.
 

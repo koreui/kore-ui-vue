@@ -7,6 +7,8 @@ export interface NumberFormat {
     /** Solo cifras y separador decimal: lo que se edita. */
     edit: (value: number) => string;
     parse: (text: string) => number | null;
+    /** Como `parse`, pero solo si todo el texto es un número. */
+    parseStrict: (text: string) => number | null;
     precision: number;
 }
 
@@ -35,6 +37,7 @@ export function createNumberFormat({ locale: given, currency, precision, groupin
         display: (value) => display.format(value),
         edit: (value) => edit.format(value).replace('−', '-'),
         parse: (text) => parseNumber(text, decimal),
+        parseStrict: (text) => parseStrict(text, decimal),
         precision,
     };
 }
@@ -58,6 +61,12 @@ export function parseNumber(text: string, decimal: string): number | null {
 
     const value = finite(Number(withPoint(body, decimal)));
     return value !== null && negative ? -value : value;
+}
+
+/** Lo que se escribe en una celda: «1-2» o «doce» no son un número, y adivinarlo guardaría otro. */
+export function parseStrict(text: string, decimal: string): number | null {
+    const plain = latinDigits(text).trim();
+    return /^[^\d.,]*[\d.,\s'’]*\d[\d.,\s'’]*[^\d]*$/.test(plain) || /^[+-]?\d+(\.\d+)?e[+-]?\d+$/i.test(plain) ? parseNumber(text, decimal) : null;
 }
 
 const finite = (value: number): number | null => (Number.isFinite(value) ? value : null);

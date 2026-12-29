@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
-import { onBeforeUnmount, computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef } from 'vue';
+import { onBeforeUnmount, computed, nextTick, shallowRef, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import { useField, type KoreFieldProps } from '../composables/field';
 import { useSelectForm } from '../composables/select-form';
 import { useKoreConfig } from '../config';
@@ -77,6 +77,9 @@ function problem(tag: string, list: string[]): string {
 }
 
 /** Devuelve lo que no se ha podido añadir. */
+// Al irse el aviso no puede volver a leerse lo que se añadió antes.
+watch(rejection, (text) => text && (announcement.value = ''));
+
 function add(parts: string[]): string[] {
     const list = [...tags.value];
     const added: string[] = [];
@@ -282,7 +285,7 @@ defineExpose({ focus: () => input.value?.focus(), clear });
                         type="button"
                         tabindex="-1"
                         :aria-label="`${messages.form.remove_tag}: ${tag}`"
-                        class="rounded-kore-sm opacity-60 hover:opacity-100 focus-visible:opacity-100 kore-transition kore-focus pointer-coarse:-m-1.5 pointer-coarse:p-1.5"
+                        class="relative after:absolute after:-inset-1.5 rounded-kore-sm opacity-60 hover:opacity-100 focus-visible:opacity-100 kore-transition kore-focus pointer-coarse:-m-1.5 pointer-coarse:p-1.5"
                         @click="removeFocused(index)"
                         @keydown="onTagKeydown($event, index)"
                     >
@@ -306,7 +309,7 @@ defineExpose({ focus: () => input.value?.focus(), clear });
                 :aria-required="required || undefined"
                 :aria-invalid="hasError ? 'true' : ($attrs['aria-invalid'] as 'true' | undefined)"
                 :aria-describedby="describedBy"
-                class="min-w-[80px] flex-1 border-0 bg-transparent p-0 text-kore-fg outline-none placeholder:text-kore-muted-fg disabled:cursor-not-allowed"
+                class="min-w-[80px] flex-1 border-0 bg-transparent p-0 text-kore-fg outline-none [&::-webkit-calendar-picker-indicator]:hidden! placeholder:text-kore-muted-fg disabled:cursor-not-allowed"
                 @input="onInput"
                 @compositionend="onInput"
                 @paste="onPaste"
@@ -322,7 +325,7 @@ defineExpose({ focus: () => input.value?.focus(), clear });
                 v-if="clearable && !locked && tags.length"
                 type="button"
                 :aria-label="messages.form.clear"
-                class="ml-auto shrink-0 rounded-kore-sm text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus"
+                class="relative after:absolute after:-inset-1.5 ml-auto shrink-0 rounded-kore-sm text-kore-muted-fg hover:text-kore-fg kore-transition kore-focus"
                 @click="clear"
             >
                 <X :class="ICON[size]" aria-hidden="true" />

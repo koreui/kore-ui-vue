@@ -8,7 +8,8 @@ import { equalPlain } from '../utils/plain';
 import { aggregateRows, filterRows, sortRows } from '../utils/table-local';
 import { fitsFilter, isEmptyFilter, newQuery, sameQuery } from '../utils/table-query';
 import type { KoreBulkAction, KoreColumn, KoreEditable, KoreFilterValue, KorePinSide, KoreRowAction, KoreRowId, KoreTableFilter, KoreTablePreset, KoreTableQuery, KoreTableSelection, KoreTableView } from '../utils/table-types';
-import { dayIn, toCsv, valueAt } from '../utils/table-values';
+import { cellText, dayIn, toCsv, valueAt } from '../utils/table-values';
+import { createNumberFormat, type NumberFormat } from '../utils/number';
 import { replaceText } from '../utils/text';
 import { useConfirm, type KoreConfirmOptions } from './confirm';
 import { EXPAND, SELECT, useTableColumns, type TableColumn } from './table-columns';
@@ -370,6 +371,8 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
             ? { ...confirm, title: fill(confirm.title), description: confirm.description === undefined ? undefined : fill(confirm.description) }
             : confirm === undefined ? undefined : fill(confirm);
         const isDone = await run(`bulk:${action.label}`, question, () => action.run(chosen));
+        // La barra de la selección se va, y con ella el botón pulsado.
+        rescueFocus((el) => el.querySelector<HTMLElement>('thead input[type="checkbox"]:not(:disabled), [data-row] input[type="checkbox"]:not(:disabled)'));
         if (!isDone || action.keepSelection || !isAlive) return;
         // Lo que se haya elegido mientras tanto se queda.
         if (!chosen.all) selection.drop(chosen.ids);
@@ -417,7 +420,12 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
         return pending.has(cell) ? withValue(item.row, column.key, pending.get(cell)) : item.row;
     };
 
+    /** Se escribe y se lee como se ve: con la coma en español. */
+    const numberFormat = (column: KoreColumn): NumberFormat =>
+        createNumberFormat({ locale: (column.type === 'number' && column.locale) || config.form.number.locale, precision: 20, grouping: false });
+
     function editorText(column: KoreColumn, value: unknown, kind: EditorKind): string {
+        if (kind === 'number' && value !== null && value !== '' && Number.isFinite(Number(value))) return numberFormat(column).edit(Number(value));
         if (kind !== 'date') return String(value ?? '').replace(/\r\n?/g, '\n');
         return dayIn(value, (column.type === 'date' && column.timezone) || config.chart.timezone) ?? '';
     }
@@ -492,12 +500,18 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
     const expanded = shallowReactive(new Set<string>());
     const toggleExpanded = (id: KoreRowId): void => void (expanded.delete(String(id)) || expanded.add(String(id)));
 
+    /** «Seleccionar fila: Ana». La primera columna es la que dice de quién es. */
+    function selectName(item: DataRow): string {
+        const column = columns.visible.value.find(({ type }) => type !== 'actions');
+        return [config.messages.datatable.select_row, column && cellText(column, item.row, config)].filter(Boolean).join(': ');
+    }
+
     return {
-        props, config, isLocal, query, update, filterResets, isAlive: () => isAlive, rows, total, page, perPage, server, canSelect, selection, columns, hasDetail, folded, isDefaultSort,
+        selectName, props, config, isLocal, query, update, filterResets, isAlive: () => isAlive, rows, total, page, perPage, server, canSelect, selection, columns, hasDetail, folded, isDefaultSort,
         directionOf, setSort, toggleSort, sortPills, filterDefs, activeFilters, setFilter,
         applyPreset, clearPreset, views: models.views, activeView, saveView, applyView, clearView, deleteView,
         actionError, running, runRowAction, rescueFocus, runBulk, canExport, exportAs,
-        editing, editorOf, isEditing, isSaving, cellErrorOf, shownRow, startEdit, cancelEdit, saveCell, failCell, patch,
+        editing, editorOf, numberFormat, isEditing, isSaving, cellErrorOf, shownRow, startEdit, cancelEdit, saveCell, failCell, patch,
         aggregates, expanded, toggleExpanded,
     };
 }

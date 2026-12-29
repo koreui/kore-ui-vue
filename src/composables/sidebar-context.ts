@@ -28,7 +28,7 @@ export interface KoreSidebarSection {
     icon?: KoreIconSource;
     collapsible?: boolean;
     collapsed?: boolean;
-    separator?: 'line' | 'none';
+    separator?: 'line' | 'space' | 'none';
     items: readonly KoreSidebarLink[];
 }
 

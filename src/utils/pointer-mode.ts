@@ -9,13 +9,21 @@ const SILENT = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock
 export const isSilentKey = (event: KeyboardEvent): boolean => SILENT.has(event.key) || event.ctrlKey || event.metaKey;
 
 let isWatching = false;
+let pressed: HTMLElement | null = null;
 
-/** Al montar, y no antes: en el servidor no hay documento. Basta con uno para toda la página. */
+/** Quién tiene el foco. Safari en Mac no se lo da a un botón al pulsarlo: entonces, lo último pulsado. */
+export const focusedOrPressed = (): Element | null =>
+    document.activeElement === document.body && pressed?.isConnected ? pressed : document.activeElement;
+
+/** Basta con uno para toda la página. */
 export function watchPointerMode(): void {
-    if (isWatching) return;
+    if (isWatching || typeof document === 'undefined') return;
     isWatching = true;
     const { dataset } = document.documentElement;
-    document.addEventListener('pointerdown', () => void (dataset.korePointer = ''), true);
+    document.addEventListener('pointerdown', (event) => {
+        dataset.korePointer = '';
+        pressed = (event.target as Element).closest?.<HTMLElement>('button, a[href], [tabindex]');
+    }, true);
     document.addEventListener('keydown', (event) => {
         if (!isSilentKey(event)) delete dataset.korePointer;
     }, true);

@@ -169,7 +169,7 @@ describe('tabla', () => {
         await nextTick();
         const letra = (data: string) => {
             const evento = new InputEvent('beforeinput', { data, inputType: 'insertText', cancelable: true, bubbles: true });
-            w.get('input[type=number]').element.dispatchEvent(evento);
+            w.get('td input[inputmode=decimal]').element.dispatchEvent(evento);
             return evento.defaultPrevented;
         };
         expect(['x', '5', '-'].map(letra)).toEqual([true, false, false]);

@@ -93,7 +93,9 @@ function firstFocus(): HTMLElement | null | undefined {
     if (!caja || props.loading) return caja;
 
     const vale = (el: HTMLElement): boolean => el !== closeButton.value && !el.hasAttribute('data-kore-swipe');
-    const primero = focusableWithin(caja).find(vale);
+    const posibles = focusableWithin(caja).filter(vale);
+    // En un asistente, el primer campo antes que los números de los pasos.
+    const primero = posibles.find((el) => !el.closest('[data-kore-steps]')) ?? posibles[0];
     // En un texto largo, el primer control puede ser el botón del final: enfocado
     // sin verse, Intro lo pulsaría. Mejor el panel, que se lee desde arriba.
     const lejos = primero && primero.getBoundingClientRect().top - caja.getBoundingClientRect().top > window.innerHeight;
@@ -134,6 +136,11 @@ async function enter(): Promise<void> {
     if (mio !== turno) return;
     acquire();
     await settled();
+    // El foco se puso sin desplazar, con el panel aún entrando.
+    requestAnimationFrame(() => {
+        const activo = document.activeElement;
+        if (mio === turno && activo !== panel.value && panel.value?.contains(activo)) activo?.scrollIntoView?.({ block: 'nearest' });
+    });
     if (mio === turno) emit('opened');
 }
 

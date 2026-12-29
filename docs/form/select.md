@@ -52,7 +52,7 @@ provideKoreErrors(() => form.errors);
 | `multiple` | `boolean` | `false` | Varias, con chips |
 | `max` | `number` | — | Máximo de elegidas (solo `multiple`) |
 | `selectAll` | `boolean` | `false` | Botón de elegir o quitar todas (solo `multiple`) |
-| `maxChips` | `number` | — | Chips a la vista; el resto se resume en «N más» |
+| `maxChips` | `number` | —; con `selectAll`, 20 | Chips a la vista; el resto se resume en «N más» |
 | `native` | `boolean` | `false` | `<select>` del navegador |
 | `grouped` | `boolean` | `false` | `options` es `{ grupo: opciones }` |
 | `async` | `string \| (search, signal, page) => Promise` | — | Búsqueda remota. Implica `searchable` |
@@ -62,7 +62,7 @@ provideKoreErrors(() => form.errors);
 | `virtual` | `boolean \| 'auto'` | `'auto'` | Pintar solo las filas visibles. `'auto'`: con más de 100 |
 | `disabled` | `boolean` | `false` | Apagado: no se envía |
 | `readonly` | `boolean` | `false` | No se edita, pero se envía |
-| `required` | `boolean` | `false` | Marca de obligatorio |
+| `required` | `boolean` | `false` | Marca de obligatorio. El navegador no frena el envío por él: lo comprueba el servidor |
 | `showError` | `boolean` | `true` | Enseñar el error |
 | `animated` | `boolean` | `true` | `false` apaga las transiciones del campo y de su panel |
 

@@ -5,11 +5,11 @@
 ```
 
 ```ts
-const columnas = [
+const columnas: KoreKanbanColumn[] = [
     { id: 'pendiente', label: 'Pendiente', color: 'muted' },
     { id: 'curso', label: 'En curso', color: 'info', max: 3 },
 ];
-const guardar = ({ card, column, position }) =>
+const guardar = ({ card, column, position }: KoreKanbanMove<Tarea>) =>
     visitAsync((callbacks) => router.patch(`/tareas/${card.id}`, { column, position }, { async: true, preserveScroll: true, preserveState: true, ...callbacks }));
 ```
 

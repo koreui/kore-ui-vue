@@ -143,7 +143,7 @@ const fullName = (value: string): string =>
 function bandClass(cell: Cell): string {
     if (!cell.inRange || !span.value) return '';
     const edges = `${cell.date === span.value[0] ? 'rounded-l-full' : ''} ${cell.date === span.value[1] ? 'rounded-r-full' : ''}`;
-    return `bg-kore-primary/10 first:rounded-l-full last:rounded-r-full ${edges}`;
+    return `bg-kore-primary/10 forced-colors:bg-[Highlight] first:rounded-l-full last:rounded-r-full ${edges}`;
 }
 
 function cellClass(cell: Cell): string[] {
@@ -217,7 +217,7 @@ function moveTo(value: string): void {
     moved = true;
     show(within(value));
     if (props.picking) hovered.value = cursor.value.slice(0, UNIT_LENGTH[props.unit]);
-    void focusLater();
+    void nextTick(() => focus(false));
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -230,10 +230,11 @@ function onKeydown(event: KeyboardEvent): void {
         ? (weekdayOf(cursor.value) - props.startOfWeek + 7) % 7
         : (level.value === 'month' ? Number(cursor.value.slice(5, 7)) - 1 : Number(cursor.value.slice(0, 4)) - decade.value) % 3;
 
+    const forward = getComputedStyle(event.currentTarget as Element).direction === 'rtl' ? -1 : 1;
     let target: string;
     switch (event.key) {
-        case 'ArrowLeft': target = move(-1); break;
-        case 'ArrowRight': target = move(1); break;
+        case 'ArrowLeft': target = move(-forward); break;
+        case 'ArrowRight': target = move(forward); break;
         case 'ArrowUp': target = move(-columns); break;
         case 'ArrowDown': target = move(columns); break;
         case 'Home': target = move(-column); break;
@@ -281,11 +282,11 @@ function back(): boolean {
     return true;
 }
 
-function focus(): void {
-    root.value?.querySelector<HTMLElement>('[role="grid"] [tabindex="0"]')?.focus({ preventScroll: true });
+function focus(preventScroll = true): void {
+    root.value?.querySelector<HTMLElement>('[role="grid"] [tabindex="0"]')?.focus({ preventScroll });
 }
 
-const focusLater = (): Promise<void> => nextTick(focus);
+const focusLater = (): Promise<void> => nextTick(() => focus());
 
 function reset(): void {
     level.value = props.unit;

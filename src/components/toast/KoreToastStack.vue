@@ -143,7 +143,7 @@ const covered = (index: number) => props.stacked && !expanded.value && index > 0
     <!-- Al desplegarlos todos se desplaza; el margen es para no cortarles la sombra. -->
     <div
         class="fixed flex gap-3 pointer-events-none"
-        :class="[POSITIONS[position], showAll && '-m-4 max-h-dvh overflow-y-auto p-4 pointer-events-auto']"
+        :class="[POSITIONS[position], showAll && ['max-h-dvh overflow-y-auto pointer-events-auto', position.endsWith('center') ? '-my-4 py-4' : '-m-4 p-4']]"
         :data-position="position"
         :style="{ zIndex: isRaised() ? RAISED_TOAST_Z : 60 }"
     >

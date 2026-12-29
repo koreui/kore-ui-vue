@@ -80,7 +80,7 @@ type Typed<T> =
     | ({ type: 'number' } & KoreNumberFormat)
     | {
           type: 'date';
-          /** De fábrica, `{ dateStyle: 'short' }`. */
+          /** De fábrica, día, mes y año con todas sus cifras. */
           dateFormat?: Intl.DateTimeFormatOptions;
           /** «Hace 3 días». */
           relative?: boolean;

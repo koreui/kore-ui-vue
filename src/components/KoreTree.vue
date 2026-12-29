@@ -28,7 +28,7 @@ interface Row<T> {
 
 <script setup lang="ts" generic="T extends object = KoreTreeNode">
 import { ChevronRight, Search } from '@lucide/vue';
-import { computed, nextTick, onMounted, shallowReactive, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, getCurrentInstance, nextTick, onMounted, shallowReactive, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useKoreConfig } from '../config';
 import { controlInside } from '../utils/controls';
 import { isEditable } from '../utils/focus-trap';
@@ -71,6 +71,7 @@ defineSlots<{
 }>();
 
 const { messages } = useKoreConfig();
+const base = useId();
 const tree = useTemplateRef('tree');
 
 const read = (node: T, name: string): unknown => (node as Record<string, unknown>)[name];
@@ -129,6 +130,7 @@ const rows = computed(() => {
 
 /** La petición que vale de cada rama: `reload()` descarta las que estén en curso. */
 const requests = new Map<string, symbol>();
+const instance = getCurrentInstance();
 
 async function load(node: T): Promise<void> {
     const id = String(keyOf(node));
@@ -143,6 +145,8 @@ async function load(node: T): Promise<void> {
     } catch (error) {
         if (requests.get(id) !== request) return;
         failed.add(id);
+        // Sin nadie que lo recoja, que al menos se sepa por qué.
+        if (!instance?.vnode.props?.onLoadError) console.error('[kore-ui] KoreTree no pudo cargar los hijos:', error);
         emit('loadError', error, node);
     } finally {
         if (requests.get(id) === request) loading.delete(id);
@@ -354,11 +358,12 @@ defineExpose({ expandAll, collapseAll, reload });
             :aria-multiselectable="selectable && selectionMode !== 'single' ? true : undefined"
             @keydown="onKeydown"
         >
-            <template v-for="row in rows" :key="row.id">
+            <template v-for="(row, at) in rows" :key="row.id">
                 <div
                     role="treeitem"
                     :data-kore-tree-key="row.id"
                     :tabindex="row.id === stop ? 0 : -1"
+                    :aria-labelledby="`${base}-${at}`"
                     :aria-level="row.level + 1"
                     :aria-setsize="row.total"
                     :aria-posinset="row.position"
@@ -400,10 +405,13 @@ defineExpose({ expandAll, collapseAll, reload });
                         :checked="stateOf(row.id) === 'all'"
                         :disabled="isDisabled(row.node)"
                     />
-                    <slot name="node" :node="row.node" :label="row.label" :level="row.level" :expanded="row.isOpen" :selected="stateOf(row.id) === 'all'">
-                        <KoreIcon v-if="read(row.node, 'icon')" :name="(read(row.node, 'icon') as KoreIconSource)" size="md" class="shrink-0" />
-                        <span class="truncate text-sm">{{ row.label }}</span>
-                    </slot>
+                    <!-- El nombre de la fila es solo este: sin «Cerrar», que es del botón. -->
+                    <span :id="`${base}-${at}`" class="contents">
+                        <slot name="node" :node="row.node" :label="row.label" :level="row.level" :expanded="row.isOpen" :selected="stateOf(row.id) === 'all'">
+                            <KoreIcon v-if="read(row.node, 'icon')" :name="(read(row.node, 'icon') as KoreIconSource)" size="md" class="shrink-0" />
+                            <span class="truncate text-sm">{{ row.label }}</span>
+                        </slot>
+                    </span>
                 </div>
                 <div v-if="row.isOpen && failed.has(row.id)" role="alert" class="flex items-center gap-2 py-1.5 text-xs text-kore-destructive-text" :style="{ paddingInlineStart: `${row.level * 20 + 53}px` }">
                     {{ messages.vue.load_error }}

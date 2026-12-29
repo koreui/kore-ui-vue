@@ -4,7 +4,7 @@ import { onDeactivated, onScopeDispose } from 'vue';
 const DELAY = 400;
 const INTERVAL = 75;
 
-/** Devuelve si se puede seguir: al llegar al límite el botón se deshabilita y ya no avisa de que se suelta. */
+/** Devuelve si se puede seguir: en el límite, no. */
 type Step = () => boolean;
 
 export interface Hold {

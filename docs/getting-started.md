@@ -1,6 +1,12 @@
 # Primeros pasos
 
-Requisitos: Vue 3.5, Tailwind CSS 4 y, para el flash del servidor, Inertia 3.
+Requisitos: Vue 3.5.10, Tailwind CSS 4.1 y, para el flash del servidor, Inertia 3. Con Tailwind 4.0 faltan clases sin avisar.
+
+```bash
+npm install @kore-ui/vue @lucide/vue
+```
+
+`@lucide/vue` son los iconos de los ejemplos; sirve cualquier componente.
 
 ## 1. Estilos
 
@@ -9,19 +15,35 @@ Requisitos: Vue 3.5, Tailwind CSS 4 y, para el flash del servidor, Inertia 3.
 @import '@kore-ui/vue/theme.css';
 ```
 
-Esa hoja ya le dice a Tailwind dónde están las clases de la librería: no hace falta ningún `@source`.
+Esa hoja ya le dice a Tailwind dónde están las clases de la librería: no hace falta ningún `@source`. Entran las de todos los componentes, se usen o no: unos 26 kB comprimidos.
 
 ## 2. Aplicación
 
-`createKoreUi()` guarda la configuración, los toasts y las confirmaciones. Con SSR tiene que crearse **una vez por petición**, dentro de la función de arranque y no en el módulo: si no, dos visitantes compartirían estado. En `demo-vue-rust/resources/js/app.ts` está el arranque completo con Inertia y SSR.
+`createKoreUi()` guarda la configuración, los toasts y las confirmaciones. Con SSR tiene que crearse **una vez por petición**, dentro de la función de arranque y no en el módulo: si no, dos visitantes compartirían estado. Con Inertia, ese sitio es `withApp`:
 
 ```ts
-app.use(createKoreUi({
-    locale: 'es',
-    icons: { check: Check },
-    link: Link, // El de Inertia: lo que tenga `href` navega sin recargar.
-}));
+import { createInertiaApp, Link, usePage } from '@inertiajs/vue3';
+import { createKoreUi } from '@kore-ui/vue';
+import { Check } from '@lucide/vue';
+
+void createInertiaApp({
+    // Una vez por aplicación creada: con SSR, una por petición.
+    withApp(app, { page }) {
+        const actual = usePage();
+        app.use(createKoreUi({
+            locale: 'es',
+            icons: { check: Check },
+            link: Link, // Lo que tenga `href` navega sin recargar.
+            // Para marcar la página actual en el menú.
+            currentUrl: typeof window === 'undefined' ? () => page.url : () => actual.url,
+        }));
+    },
+});
 ```
+
+Para cambiar de idioma hay que recargar la página (`window.location.reload()`): los textos se leen al crear la aplicación.
+
+Sin Inertia, `createApp(App).use(createKoreUi({ locale: 'es' }))`.
 
 ## 3. Layout
 
@@ -47,7 +69,7 @@ Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
 
 | Clave | De fábrica | Qué hace |
 |---|---|---|
-| `locale` | `'es'` | `'es'`, `'en'` o un objeto `KoreMessages` propio |
+| `locale` | `'es'` | `'es'`, `'en'` o un objeto `KoreMessages` propio. Con uno propio, di también en qué idioma van números, fechas y gráficos: `form.number.locale` |
 | `messages` | — | Textos sueltos: `{ form: { clear: 'Vaciar' } }` |
 | `icons` | `{}` | Iconos que se podrán pedir por nombre |
 | `motion` | `true` | `false` apaga el movimiento en toda la aplicación |
@@ -72,9 +94,13 @@ Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
 | `form.upload` | `{ maxSize: null, autoUpload: true, parallel: 3, retryable: false, maxRetries: 3, retryDelay: 2000 }` | Archivos. `maxSize` en MB |
 | `form.password` | `{ toggleable: true, strength: false, minLength: 8 }` | Botón de ver y medidor |
 | `form.textarea` | `{ rows: 4 }` | |
-| `overlay` | `{ closeOnClickAway: true, closeOnEscape: true, backdropBlur: false }` | Modales |
+| `overlay` | `{ size: 'md', closeOnClickAway: true, closeOnEscape: true, backdropBlur: false }` | Modales |
 | `toast` | `{ position: 'top-right', timeout: 5, maxVisible: 5, … }` | Toasts |
 | `confirm` | `{ size: 'md', closeOnEscape: true, closeOnClickAway: false }` | Confirmaciones |
+
+## TypeScript
+
+Con `strictTemplates` en `vueCompilerOptions`, `v-model` sobre un `ref<string>` da error: el evento admite `undefined`. Con `strict` normal, no.
 
 ## Errores de validación
 

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFocusTrap, focusableWithin, type FocusTrap } from '../src/utils/focus-trap';
 
 const traps: FocusTrap[] = [];
@@ -19,6 +19,8 @@ function tab(shift = false): KeyboardEvent {
 }
 
 beforeEach(() => {
+    // jsdom dice ser Safari, donde el tabulador se da a mano.
+    vi.spyOn(navigator, 'vendor', 'get').mockReturnValue('Google Inc.');
     // jsdom no calcula layout: offsetParent es null para todo.
     Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
         configurable: true,

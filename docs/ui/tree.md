@@ -24,7 +24,13 @@ Slots `node` (`node`, `label`, `level`, `expanded`, `selected`) y `empty`. Pulsa
 ## Hijos bajo demanda
 
 ```vue
-<KoreTree :nodes="raices" :load-children="async (n) => (await fetch(`/carpetas/${n.key}`)).json()" />
+<script setup lang="ts">
+const hijos = async (n: Carpeta): Promise<Carpeta[]> => (await fetch(`/carpetas/${n.key}`)).json();
+</script>
+
+<template>
+    <KoreTree :nodes="raices" :load-children="hijos" />
+</template>
 ```
 
 Se llama con los nodos que no traen `children`. Un nodo sin hijos es `children: []`. Si la petición falla, la rama lo dice y deja reintentar. En cascada, lo que aún no se ha pedido no se añade a la selección: solo está la clave de la rama. Y lo que ya estuviera elegido dentro se conserva.

@@ -30,6 +30,8 @@ await carga.during(() => visitAsync((v) => router.post('/informes', {}, v)), 'Ge
 
 `during` lo quita al terminar, también si falla, y devuelve lo que devuelva la promesa. `open(texto)` y `close()` lo llevan a mano. Mientras se ve, la página no responde al teclado; después, el foco vuelve a su sitio.
 
+`KorePageLoading` admite `type`, `blur` y `text`; de fábrica salen de `ui.pageLoading` (`{ type: 'spinner', blur: true, text: null }`). Con `open` se abre sin `usePageLoading()`.
+
 ## Novedades frente a kore-ui
 
 `usePageLoading()` y `during`.

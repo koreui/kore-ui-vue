@@ -3,6 +3,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue';
 import { useDataTable, type DataRow } from '../../composables/data-table';
 import type { TableColumn } from '../../composables/table-columns';
+import { decimalsOf, latinDigits, roundTo } from '../../utils/number';
 import { replaceText } from '../../utils/text';
 
 const props = defineProps<{ item: DataRow; column: TableColumn }>();
@@ -18,6 +19,7 @@ const options = computed(() => table.editorOf(props.column)?.options ?? []);
 const isUnknown = computed(() => draft.value !== '' && !options.value.some((o) => String(o.value) === draft.value));
 const error = computed(() => table.cellErrorOf(props.item, props.column));
 let isDone = false;
+const numbers = table.numberFormat(props.column);
 
 onMounted(() => {
     // Si el servidor lo rechaza cuando ya se está escribiendo en otro sitio, no se lleva el foco.
@@ -35,12 +37,12 @@ function onInput(event: Event): void {
 /** Chrome descarta la letra, pero antes borra lo seleccionado: al salir se guardaría la celda vacía. */
 function onBeforeInput(event: Event): void {
     const { data } = event as InputEvent;
-    if (kind === 'number' && data?.length === 1 && !/[\d.,+\-eE]/.test(data)) event.preventDefault();
+    if (kind === 'number' && data?.length === 1 && !/[\d.,\s+\-eE]/.test(latinDigits(data))) event.preventDefault();
 }
 
 function read(text: string): unknown {
     if (kind === 'select') return options.value.find((o) => String(o.value) === text)?.value ?? text;
-    if (kind === 'number') return text === '' ? null : Number(text);
+    if (kind === 'number') return text.trim() === '' ? null : numbers.parseStrict(text);
     return text;
 }
 
@@ -53,11 +55,12 @@ async function backToCell(cell: HTMLElement | null | undefined): Promise<void> {
 function commit(byKey: boolean): void {
     const el = control.value;
     if (isDone || !el || !table.isEditing(props.item, props.column)) return;
-    // «1-2» llega como vacío: guardarlo borraría el número que había.
-    if (el.validity?.badInput) return table.failCell(props.item, props.column, messages.vue.table_bad_number);
+    const value = read(el.value);
+    // «1-2» no es un número: guardarlo vacío borraría el que había.
+    if (el.validity?.badInput || (kind === 'number' && value === null && el.value.trim() !== '')) return table.failCell(props.item, props.column, messages.vue.table_bad_number);
     const cell = el.closest<HTMLElement>('[data-cell]');
     if (table.editing.value!.draft === table.editing.value!.original) table.cancelEdit();
-    else void table.saveCell(props.item, props.column, read(el.value));
+    else void table.saveCell(props.item, props.column, value);
     if (table.isEditing(props.item, props.column)) return;
     isDone = true;
     if (byKey) void backToCell(cell);
@@ -95,6 +98,10 @@ function onKeydown(event: KeyboardEvent): void {
         // Dentro de un formulario, lo enviaría.
         event.preventDefault();
         commit(true);
+    } else if (kind === 'number' && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && table.editing.value) {
+        const now = numbers.parseStrict(draft.value) ?? 0;
+        event.preventDefault();
+        table.editing.value.draft = numbers.edit(roundTo(now + (event.key === 'ArrowUp' ? 1 : -1), decimalsOf(now)));
     }
 }
 const shared = computed(() => ({
@@ -113,7 +120,7 @@ const shared = computed(() => ({
             <option v-if="isUnknown" :value="draft">{{ draft }}</option>
             <option v-for="option in options" :key="option.value" :value="String(option.value)">{{ option.label }}</option>
         </select>
-        <input v-else ref="control" :type="kind" :step="kind === 'number' ? 'any' : undefined" :value="draft" v-bind="shared" @beforeinput="onBeforeInput" @input="onInput" @keydown="onKeydown" @blur="onBlur" />
+        <input v-else ref="control" :type="kind === 'number' ? 'text' : kind" :inputmode="kind === 'number' ? 'decimal' : undefined" :value="draft" v-bind="shared" @beforeinput="onBeforeInput" @input="onInput" @keydown="onKeydown" @blur="onBlur" />
         <p v-if="error" :id="errorId" role="alert" class="mt-1 text-xs whitespace-normal text-kore-destructive-text">{{ error }}</p>
     </div>
 </template>
