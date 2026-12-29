@@ -28,6 +28,128 @@ provideKoreErrors(() => form.errors);
 </template>
 ```
 
+## Formato de las opciones
+
+```ts
+[{ value: 1, label: 'México' }]       // con optionValue / optionLabel
+['rojo', 'verde']                     // valor y etiqueta a la vez
+{ mx: 'México', us: 'EE. UU.' }       // valor → etiqueta
+```
+
+En JavaScript las claves de un objeto siempre son cadenas, y las que parecen números se ordenan solas. Para valores numéricos, o si importa el orden, usa una lista.
+
+Una opción de valor `null` significa «sin valor»: aparece elegida cuando el `v-model` es `null`, y en múltiple las quita todas.
+
+```ts
+[{ value: null, label: 'Sin asignar' }, { value: 1, label: 'Ana' }]
+```
+
+Las opciones y el valor pueden cambiar en cualquier momento, también con el panel abierto. Un select dependiente no necesita nada más:
+
+```vue
+<KoreSelect v-model="form.pais" :options="paises" />
+<KoreSelect v-model="form.provincia" :options="provincias[form.pais] ?? []" />
+```
+
+## Agrupado
+
+```vue
+<KoreSelect v-model="form.ciudad" label="Ciudad" grouped searchable
+    :options="{
+        Norte: { mty: 'Monterrey', chih: 'Chihuahua' },
+        Centro: { cdmx: 'CDMX', gdl: 'Guadalajara' },
+    }" />
+```
+
+## Múltiple
+
+```vue
+<KoreSelect v-model="form.etiquetas" name="etiquetas" label="Etiquetas"
+    :options="etiquetas" multiple :max="5" searchable />
+```
+
+Con `max` alcanzado, el resto de opciones queda deshabilitado y el panel lo dice.
+
+`select-all` actúa sobre las opciones que se ven: respeta la búsqueda activa, `max` y las deshabilitadas. En remoto, solo sobre las ya cargadas. Con listas largas combínalo con `max-chips`:
+
+```vue
+<KoreSelect v-model="form.permisos" :options="permisos" multiple searchable select-all :max-chips="3" />
+```
+
+Una opción deshabilitada que ya estaba elegida se puede quitar desde su chip.
+
+## Búsqueda remota
+
+```vue
+<!-- GET /api/clientes?search=ana → [{ "id": 1, "nombre": "Ana" }] -->
+<KoreSelect v-model="form.cliente_id" async="/api/clientes"
+    option-value="id" option-label="nombre" :options="[pedido.cliente]" />
+
+<!-- O una función -->
+<KoreSelect v-model="form.cliente_id" :async="buscarClientes"
+    option-value="id" option-label="nombre" />
+```
+
+```ts
+async function buscarClientes(search: string, signal: AbortSignal, page: number) {
+    const res = await fetch(`/api/clientes?q=${encodeURIComponent(search)}&page=${page}`, { signal });
+    const { data, next_page_url } = await res.json(); // paginate() de Laravel
+    return { options: data as Cliente[], hasMore: next_page_url !== null };
+}
+```
+
+- Cada búsqueda cancela la anterior, y una respuesta atrasada se descarta aunque la función ignore `signal`.
+- Pasa en `options` lo que ya está elegido: es de donde sale su etiqueta al cargar la página.
+- Devuelve la lista, o `{ options, hasMore }` para cargar por páginas. La siguiente se pide al llegar al final con el ratón o con el teclado, o con «Cargar más». Una URL recibe `&page=` a partir de la segunda.
+- Un fallo enseña el aviso con un botón de reintentar (también con `Enter`) y se escribe en la consola. Si falla una página, las anteriores se conservan.
+- Hasta llegar a `minSearch`, el panel dice cuántas letras hacen falta.
+
+## Crear opciones
+
+```vue
+<KoreSelect v-model="form.habilidades" :options="habilidades" creatable multiple />
+```
+
+Aparece «Crear» cuando ninguna etiqueta coincide con el texto. El valor y la etiqueta de la opción nueva son el texto escrito.
+
+Con una función, la opción es la que devuelvas, y se elige sola al terminar:
+
+```vue
+<KoreSelect v-model="form.cliente_id" :options="clientes" option-value="id" option-label="nombre"
+    :creatable="async (nombre) => (await api.post('/clientes', { nombre })).data" />
+```
+
+Si falla, el panel lo dice y se puede repetir. Si devuelve `null`, no se elige nada. No tiene efecto en nativo.
+
+## Muchas opciones
+
+Con más de 100 solo se pinta el tramo visible, así que 10.000 abren y filtran sin espera. Las filas pueden medir distinto, por la descripción, los grupos o el slot `option`. `:virtual="false"` lo apaga. `async` sigue mereciendo la pena para no enviarlas todas a la página.
+
+## En un formulario HTML o en `<Form>`
+
+Con `name`, el valor viaja en inputs ocultos. En múltiple hay uno por valor, con `name[]`; sin elegidas no se envía nada. Los booleanos viajan como `1` y `0`.
+
+```vue
+<Form action="/clientes" method="post">
+    <KoreSelect name="pais_id" :options="paises" :model-value="cliente.pais_id" />
+</Form>
+```
+
+El `reset()` del formulario y el de `<Form>` devuelven el select a su valor. Para reiniciar solo un múltiple, el nombre es el del input: `reset('etiquetas[]')`. En nativo, `reset('campo')` no avisa: el `v-model` se pone al día en el siguiente repintado. Si ese múltiple está vacío no tiene ningún input que reiniciar, y sigue vacío.
+
+## Tipos
+
+El tipo del `v-model` sale de `options` (o de lo que devuelve `async`), `optionValue` y `multiple`. Pasar un `string` a un select cuyos valores son `number` es un error de compilación. Con `async` como URL y sin `options` no hay de dónde deducirlo, y es `any`.
+
+## Configuración
+
+Van en `createKoreUi({ form: { select: { … } } })`.
+
+| Clave | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `debounce` | `number` | `300` | Valor por defecto de `debounce`, en milisegundos |
+| `minSearch` | `number` | `2` | Valor por defecto de `minSearch` |
+
 ## Props
 
 | Prop | Tipo | De fábrica | Descripción |
@@ -91,115 +213,6 @@ Los `aria-*` van al control; el resto de atributos (`class`, `data-*`, eventos),
 
 No pongas botones ni enlaces en `option` ni en `selected`: están dentro de un control. Van en `header` o `footer`, que se alcanzan con `Tab`.
 
-## Tipos
-
-El tipo del `v-model` sale de `options` (o de lo que devuelve `async`), `optionValue` y `multiple`. Pasar un `string` a un select cuyos valores son `number` es un error de compilación. Con `async` como URL y sin `options` no hay de dónde deducirlo, y es `any`.
-
-## Formato de las opciones
-
-```ts
-[{ value: 1, label: 'México' }]       // con optionValue / optionLabel
-['rojo', 'verde']                     // valor y etiqueta a la vez
-{ mx: 'México', us: 'EE. UU.' }       // valor → etiqueta
-```
-
-En JavaScript las claves de un objeto siempre son cadenas, y las que parecen números se ordenan solas. Para valores numéricos, o si importa el orden, usa una lista.
-
-Una opción de valor `null` significa «sin valor»: aparece elegida cuando el `v-model` es `null`, y en múltiple las quita todas.
-
-```ts
-[{ value: null, label: 'Sin asignar' }, { value: 1, label: 'Ana' }]
-```
-
-Las opciones y el valor pueden cambiar en cualquier momento, también con el panel abierto. Un select dependiente no necesita nada más:
-
-```vue
-<KoreSelect v-model="form.pais" :options="paises" />
-<KoreSelect v-model="form.provincia" :options="provincias[form.pais] ?? []" />
-```
-
-## Múltiple
-
-```vue
-<KoreSelect v-model="form.etiquetas" name="etiquetas" label="Etiquetas"
-    :options="etiquetas" multiple :max="5" searchable />
-```
-
-Con `max` alcanzado, el resto de opciones queda deshabilitado y el panel lo dice.
-
-`select-all` actúa sobre las opciones que se ven: respeta la búsqueda activa, `max` y las deshabilitadas. En remoto, solo sobre las ya cargadas. Con listas largas combínalo con `max-chips`:
-
-```vue
-<KoreSelect v-model="form.permisos" :options="permisos" multiple searchable select-all :max-chips="3" />
-```
-
-Una opción deshabilitada que ya estaba elegida se puede quitar desde su chip.
-
-## Búsqueda remota
-
-```vue
-<!-- GET /api/clientes?search=ana → [{ "id": 1, "nombre": "Ana" }] -->
-<KoreSelect v-model="form.cliente_id" async="/api/clientes"
-    option-value="id" option-label="nombre" :options="[pedido.cliente]" />
-
-<!-- O una función -->
-<KoreSelect v-model="form.cliente_id" :async="buscarClientes"
-    option-value="id" option-label="nombre" />
-```
-
-```ts
-async function buscarClientes(search: string, signal: AbortSignal, page: number) {
-    const res = await fetch(`/api/clientes?q=${encodeURIComponent(search)}&page=${page}`, { signal });
-    const { data, next_page_url } = await res.json(); // paginate() de Laravel
-    return { options: data as Cliente[], hasMore: next_page_url !== null };
-}
-```
-
-- Cada búsqueda cancela la anterior, y una respuesta atrasada se descarta aunque la función ignore `signal`.
-- Pasa en `options` lo que ya está elegido: es de donde sale su etiqueta al cargar la página.
-- Devuelve la lista, o `{ options, hasMore }` para cargar por páginas. La siguiente se pide al llegar al final con el ratón o con el teclado, o con «Cargar más». Una URL recibe `&page=` a partir de la segunda.
-- Un fallo enseña el aviso con un botón de reintentar (también con `Enter`) y se escribe en la consola. Si falla una página, las anteriores se conservan.
-- Hasta llegar a `minSearch`, el panel dice cuántas letras hacen falta.
-
-## Crear opciones
-
-```vue
-<KoreSelect v-model="form.habilidades" :options="habilidades" creatable multiple />
-```
-
-Aparece «Crear» cuando ninguna etiqueta coincide con el texto. El valor y la etiqueta de la opción nueva son el texto escrito.
-
-Con una función, la opción es la que devuelvas, y se elige sola al terminar:
-
-```vue
-<KoreSelect v-model="form.cliente_id" :options="clientes" option-value="id" option-label="nombre"
-    :creatable="async (nombre) => (await api.post('/clientes', { nombre })).data" />
-```
-
-Si falla, el panel lo dice y se puede repetir. Si devuelve `null`, no se elige nada. No tiene efecto en nativo.
-
-## Agrupado
-
-```vue
-<KoreSelect v-model="form.ciudad" label="Ciudad" grouped searchable
-    :options="{
-        Norte: { mty: 'Monterrey', chih: 'Chihuahua' },
-        Centro: { cdmx: 'CDMX', gdl: 'Guadalajara' },
-    }" />
-```
-
-## En un formulario HTML o en `<Form>`
-
-Con `name`, el valor viaja en inputs ocultos. En múltiple hay uno por valor, con `name[]`; sin elegidas no se envía nada. Los booleanos viajan como `1` y `0`.
-
-```vue
-<Form action="/clientes" method="post">
-    <KoreSelect name="pais_id" :options="paises" :model-value="cliente.pais_id" />
-</Form>
-```
-
-El `reset()` del formulario y el de `<Form>` devuelven el select a su valor. Para reiniciar solo un múltiple, el nombre es el del input: `reset('etiquetas[]')`. En nativo, `reset('campo')` no avisa: el `v-model` se pone al día en el siguiente repintado. Si ese múltiple está vacío no tiene ningún input que reiniciar, y sigue vacío.
-
 ## Métodos
 
 Con una `ref` al componente:
@@ -209,15 +222,6 @@ Con una `ref` al componente:
 | `focus()` | Enfoca el control |
 | `open()` | Abre el panel |
 | `close()` | Lo cierra |
-
-## Configuración
-
-Van en `createKoreUi({ form: { select: { … } } })`.
-
-| Clave | Tipo | De fábrica | Descripción |
-|---|---|---|---|
-| `debounce` | `number` | `300` | Valor por defecto de `debounce`, en milisegundos |
-| `minSearch` | `number` | `2` | Valor por defecto de `minSearch` |
 
 ## Teclado
 
@@ -231,10 +235,6 @@ Van en `createKoreUi({ form: { select: { … } } })`.
 | `Tab` | Sale | Recorre los botones del panel; sin ninguno, cierra y sale desde el control |
 
 Las flechas saltan las opciones deshabilitadas. Con páginas pendientes, `ArrowDown` en la última carga la siguiente.
-
-## Muchas opciones
-
-Con más de 100 solo se pinta el tramo visible, así que 10.000 abren y filtran sin espera. Las filas pueden medir distinto, por la descripción, los grupos o el slot `option`. `:virtual="false"` lo apaga. `async` sigue mereciendo la pena para no enviarlas todas a la página.
 
 ## Accesibilidad
 
