@@ -97,3 +97,15 @@ Documentos: [KoreLoading](ui/loading.md) y [KorePageLoading](ui/page-loading.md)
 Documento: [KoreTransfer](form/transfer.md).
 
 Son nuevos marcar todos, el doble clic, el teclado de las listas, las opciones deshabilitadas, el slot `item` y que en el móvil una lista quede encima de la otra. Sin `v-model` no hay campo oculto con JSON: con `name` se envía `nombre[]`.
+
+## KoreProgress
+
+Documento: [KoreProgress y KoreProgressCircle](ui/progress.md).
+
+`<x-kore::progress.circle>` es `<KoreProgressCircle>`. Son nuevos `format`, el slot del círculo y, en el círculo, `max`, `label` e `indeterminate`.
+
+## KoreProse
+
+Documento: [KoreProse](ui/prose.md).
+
+Son nuevos `formats`, `as` y las funciones `sanitizeHtml`, `markdownToHtml` y `htmlToMarkdown`. El conversor de markdown cubre además las listas anidadas. No hace falta `KoreUi\Editor\HtmlSanitizer`: sanea el componente.

@@ -14,6 +14,9 @@ const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: k
     'data/datatable.md': { componentes: ['KoreDataTable'], config: 'datatable' },
     'form/order-list.md': { componentes: ['KoreOrderList'] },
     'form/transfer.md': { componentes: ['KoreTransfer'] },
+    'ui/progress.md': { componentes: ['KoreProgress', 'KoreProgressCircle'] },
+    'ui/prose.md': { componentes: ['KoreProse'] },
+    'ui/result.md': { componentes: ['KoreResult'] },
     'ui/loading.md': { componentes: ['KoreLoading'] },
     'ui/page-loading.md': { componentes: ['KorePageLoading'] },
 };
