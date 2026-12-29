@@ -10,6 +10,13 @@ import { resolveConfig, type KoreConfig } from '../src/config';
 
 /** Los componentes de cada documento. Con más de uno, cada tabla va bajo su `### KoreNombre`. */
 const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: keyof KoreConfig }> = {
+    'getting-started.md': { componentes: [] },
+    'configuration.md': { componentes: [] },
+    'languages.md': { componentes: [] },
+    'theme/theme.md': { componentes: ['KoreThemeSwitch'] },
+    'theme/design-tokens.md': { componentes: [] },
+    'theme/motion.md': { componentes: [] },
+    'ui/kanban.md': { componentes: ['KoreKanban'] },
     'form/input.md': { componentes: ['KoreInput'] },
     'data/datatable.md': { componentes: ['KoreDataTable'], config: 'datatable' },
 };
@@ -36,7 +43,7 @@ function tabla(texto: string, cabecera: string): Map<string, string> {
     for (const fila of filas) {
         expect(fila, fila[0]).toHaveLength(4);
         // Una por fila: el MCP y kore-docs las leen de una en una.
-        expect(fila[0]).toMatch(/^`[\w:-]+`$/);
+        expect(fila[0]).toMatch(/^`[\w:.-]+`$/);
     }
     const nombres = filas.map(([nombre]) => nombre!.slice(1, -1));
     expect(new Set(nombres).size).toBe(nombres.length);
@@ -105,6 +112,63 @@ describe.each(Object.entries(CUBIERTOS))('%s', (archivo, { componentes, config }
             const [ruta, seccionPedida] = destino!.split('#') as [string, string?];
             const texto = ruta ? readFileSync(join(import.meta.dirname, '../docs', archivo, '..', ruta), 'utf8') : markdown;
             if (seccionPedida) expect([...texto.matchAll(/^#+ (.+)$/gm)].map(([, t]) => ancla(t!)), destino).toContain(seccionPedida);
+        }
+    });
+});
+
+describe('configuration.md', () => {
+    const markdown = readFileSync(join(import.meta.dirname, '../docs/configuration.md'), 'utf8');
+
+    /** `{ form: { size } }` es `form.size`. Un icono es un componente, no un grupo. */
+    const claves = (valores: object, ruta = ''): [string, unknown][] =>
+        Object.entries(valores).flatMap(([clave, valor]) =>
+            /Icon$|^separator$|^icons$/.test(clave) || !valor || typeof valor !== 'object' || Array.isArray(valor)
+                ? [[ruta + clave, valor] as [string, unknown]]
+                : claves(valor, `${ruta}${clave}.`),
+        );
+
+    it('sus tablas llevan todas las claves de createKoreUi() y sus valores', () => {
+        // `messages` son los textos, y `datatable` tiene su tabla en su documento.
+        const { messages: _, datatable: __, ...config } = resolveConfig();
+        const reales = new Map(claves(config));
+        const escritas = new Map(
+            markdown
+                .split(/\n\n/)
+                .filter((parrafo) => parrafo.startsWith('| Clave'))
+                .flatMap((parrafo) => [...tabla(parrafo, 'Clave')]),
+        );
+
+        // Opciones que no se guardan tal cual.
+        expect([...escritas.keys()].sort()).toEqual([...reales.keys(), 'locale', 'messages', 'cookies'].sort());
+        for (const [clave, valor] of reales) {
+            const real = valor === null ? 'null' : escrito(valor);
+            if (real !== undefined && clave !== 'form.editor.toolbar') expect(escritas.get(clave), clave).toBe(real);
+        }
+    });
+
+    it('la barra del editor es la de fábrica', () => {
+        const escrita = /toolbar: \[([^\]]+)\]/.exec(markdown)![1]!;
+        expect([...escrita.matchAll(/'([^']+)'/g)].map(([, boton]) => boton)).toEqual(resolveConfig().form.editor.toolbar);
+    });
+});
+
+describe('tokens', () => {
+    const css = readFileSync(join(import.meta.dirname, '../theme/kore-theme.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media \(prefers-reduced-motion[\s\S]*?\n\}/g, '');
+    const tokens = (selector: RegExp): Map<string, string> =>
+        new Map([...css.matchAll(selector)].flatMap(([, bloque]) => [...bloque!.matchAll(/(--kore-[\w-]+):\s*([^;]+);/g)].map(([, k, v]) => [k!, v!.replace(/\s+/g, ' ').trim()] as const)));
+    const claro = tokens(/^(?: {2}:root|\.kore-chart) \{([^}]*)\}/gm);
+    const oscuro = tokens(/^ {2}\.dark, \[data-theme="dark"\] \{([^}]*)\}/gm);
+
+    it.each(['theme/design-tokens.md', 'theme/motion.md'])('%s dice los que hay y lo que valen', (archivo) => {
+        const markdown = readFileSync(join(import.meta.dirname, '../docs', archivo), 'utf8');
+        const filas = markdown.split('\n').filter((l) => l.startsWith('| `--kore-')).map(celdas);
+        expect(filas.length).toBeGreaterThan(5);
+        for (const [nombre, segunda, tercera] of filas.map((fila) => fila.map((celda) => celda.replaceAll('`', '')))) {
+            expect(claro.has(nombre!), nombre).toBe(true);
+            if (segunda!.startsWith('oklch(')) {
+                expect(segunda, nombre).toBe(claro.get(nombre!));
+                expect(tercera, `${nombre} oscuro`).toBe(oscuro.get(nombre!) ?? claro.get(nombre!));
+            } else if (!/ al \d|^—$/.test(tercera!)) expect(tercera, nombre).toBe(claro.get(nombre!));
         }
     });
 });

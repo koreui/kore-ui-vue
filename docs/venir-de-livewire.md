@@ -6,8 +6,44 @@ Qué cambia, componente a componente, si ya usas kore-ui o kore-ui/calendar con 
 
 - `wire:model` es `v-model`. Las props se escriben igual: `icon-right` o `iconRight`.
 - Un icono es un componente (`:icon="Mail"`) o el nombre con el que lo registres en `createKoreUi({ icons })`, no cualquier nombre de Lucide.
-- `config/kore-ui.php` es `createKoreUi({ … })`, con las claves en camelCase.
+- `config/kore-ui.php` es `createKoreUi({ … })`: ver [Configuración](#configuración).
 - Los errores no salen de `$errors`: se pasan una vez con `provideKoreErrors()`. Ver [Errores de validación](getting-started.md#errores-de-validación).
+
+## Configuración
+
+Documentos: [Configuración](configuration.md) e [Idiomas](languages.md).
+
+Las claves van en camelCase y las secciones se combinan clave a clave: escribir una no sustituye a las demás de su grupo.
+
+| Con Livewire | Con Vue |
+|---|---|
+| `'locale' => 'auto'` | No hay: pasa tú el idioma del usuario a `locale` |
+| Las tres secciones `translations` y los textos sueltos | `messages`, con los grupos `form`, `ui`, `confirm`, `datatable` y `vue` |
+| `lang/vendor/kore-ui/fr/kore-ui.php` | Un objeto `KoreMessages` en `locale` |
+| `ui.motion` | `motion` |
+| `overlay.defaults` | `overlay` |
+| `feedback.toast`, `feedback.confirm` | `toast`, `confirm` |
+| `kanban.column_width` | `ui.kanban.columnWidth` |
+| `chart.donut_highlight`, `chart.funnel_highlight` | `chart.highlight`, para los dos |
+| `form.show_errors` | `:show-error="false"` en el campo |
+| `form.select.search_threshold` | La prop `searchable` |
+| `form.repeater.reorderable`, `ui.order-list.reorderable` | Las props `reorderable` |
+| `datatable.export.enabled` y `formats` | Las props `exporter` y `export-formats` |
+| `form.editor.debounce` de 400 | De 0: no hay petición en cada tecla |
+
+## Tema
+
+Documentos: [Tema claro y oscuro](theme/theme.md), [Movimiento](theme/motion.md) y [Tokens de diseño](theme/design-tokens.md). Los tokens son los mismos, y tu CSS vale.
+
+| Con Livewire | Con Vue |
+|---|---|
+| `@koreThemeScript` | El guion de [Sin parpadeo](theme/theme.md#sin-parpadeo), con su `nonce` |
+| `$store.koreTheme` | `useTheme()`, con `mode`, `resolved`, `isDark` y `setMode()` |
+| `isLight`, `isSystem` | `!tema.isDark`, `tema.mode === 'system'` |
+| `theme.default`, que no se lee | Sí se lee |
+| `x-show` con `kore-pop`, `kore-fade`… | `v-show` |
+
+El tema se recuerda en la misma clave, `kore-theme`, y además en la cookie `kore_theme`.
 
 ## KoreInput
 
@@ -54,9 +90,26 @@ Los parámetros cambian de forma: `?sort[name]=asc` es `?sort=name`, y `?filter[
 - Con las filas en el navegador, «Usuario 6» va antes que «Usuario 521». Una base de datos los pone al revés.
 - También funciona sin servidor, con una lista en `rows`, y tiene detalle por fila.
 
+## KoreKanban
+
+Documento: [KoreKanban](ui/kanban.md).
+
+No hay una clase que extender ni un método que el tablero llame: las tarjetas están en `v-model:cards` y se guardan con `action`.
+
+| Con Livewire | Con Vue |
+|---|---|
+| `handler="moveCard"` y `persistMove()` | `action`, que recibe `{ card, column, position, fromColumn, fromPosition }` |
+| La tarjeta vuelve a su sitio si `cards()` no la cambia | Vuelve si `action` falla |
+| Sobrescribir la vista de la tarjeta | El slot `card` |
+| `group` | No hay: dos tableros no se pasan tarjetas |
+| `animation` | La animación es la de la librería; `:animated="false"` la quita |
+| `kanban.column_width` | `ui.kanban.columnWidth`, o la prop `column-width` |
+
+Son nuevos `max`, `canMove`, las columnas apagadas, los slots `column`, `empty` y `footer`, y mover con el teclado.
+
 ## KoreCalendar
 
-Documento: [KoreCalendar](https://github.com/koreui/kore-calendar-vue/blob/main/docs/calendar.md).
+Documento: [KoreCalendar](https://github.com/koreui/kore-calendar-vue/blob/main/docs/kore-calendar.md).
 
 El motor es el crate `kore-calendar-core` en lugar de PHP, y no hay una clase que extender: los eventos se mandan en la página y los cambios llegan a una ruta.
 
