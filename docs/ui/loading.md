@@ -1,4 +1,49 @@
-# KoreLoading y el velo de página
+# KoreLoading
+
+Indicador de carga para una zona de la página, en tres estilos, con texto opcional y un modo que cubre su contenedor. Para cubrir la página entera, usa [KorePageLoading](page-loading.md).
+
+## Uso básico
+
+```vue
+<script setup lang="ts">
+import { KoreLoading } from '@kore-ui/vue';
+</script>
+
+<template>
+    <KoreLoading />
+</template>
+```
+
+## Tipos
+
+`spinner` (el de fábrica), `dots` y `pulse`. El spinner usa el color primario; `dots` y `pulse` toman el color del texto.
+
+```vue
+<KoreLoading type="spinner" />
+<KoreLoading type="dots" />
+<KoreLoading type="pulse" />
+```
+
+## Tamaños
+
+`sm`, `md` (el de fábrica) y `lg`.
+
+```vue
+<KoreLoading size="sm" />
+<KoreLoading size="lg" />
+```
+
+## Con texto
+
+`text` pinta un texto debajo del indicador.
+
+```vue
+<KoreLoading text="Cargando datos..." />
+```
+
+## Sobre un contenedor
+
+`overlay` cubre con un velo el contenedor que lo tiene dentro y centra ahí el indicador. El contenedor debe ser `relative`, y el velo sigue sus esquinas.
 
 ```vue
 <div class="relative">
@@ -7,35 +52,45 @@
 </div>
 ```
 
-| Prop | Tipo | De fábrica | Descripción |
-|---|---|---|---|
-| `type` | `spinner \| dots \| pulse` | `ui.loading.type` | |
-| `size` | `sm \| md \| lg` | `md` | |
-| `text` | `string` | — | |
-| `overlay` | `boolean` | `false` | Cubre su contenedor, que debe ser `relative` |
-| `blur` | `boolean` | `false` | Desenfoca lo que cubre |
-| `announce` | `boolean` | `true` | `false` si otra cosa ya anuncia la espera |
+## Con desenfoque
 
-Para poner solo el giro, dentro de un botón propio por ejemplo, está `<KoreSpinner class="size-4" />`. No anuncia nada.
+`blur` desenfoca lo que queda debajo del velo. Solo tiene efecto con `overlay`.
 
-## Página entera
-
-Pon `<KorePageLoading />` una vez en el layout:
-
-```ts
-const carga = usePageLoading();
-
-await carga.during(() => visitAsync((v) => router.post('/informes', {}, v)), 'Generando el informe');
+```vue
+<KoreLoading overlay blur />
 ```
 
-`during` lo quita al terminar, también si falla, y devuelve lo que devuelva la promesa. `open(texto)` y `close()` lo llevan a mano. Mientras se ve, la página no responde al teclado; después, el foco vuelve a su sitio.
+## Solo el giro
 
-`KorePageLoading` admite `type`, `blur` y `text`; de fábrica salen de `ui.pageLoading` (`{ type: 'spinner', blur: true, text: null }`). Con `open` se abre sin `usePageLoading()`.
+`KoreSpinner` es el giro sin texto ni caja, para ponerlo dentro de un botón propio, por ejemplo. No tiene props: el tamaño se da con una clase. No anuncia nada.
 
-## Novedades frente a kore-ui
+```vue
+<KoreSpinner class="size-4" />
+```
 
-`usePageLoading()` y `during`.
+## Props
 
-## Diferencias con el original
+| Prop | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `type` | `spinner \| dots \| pulse` | — | Tipo de indicador. Sin ella, `ui.loading.type` (`spinner`) |
+| `size` | `sm \| md \| lg` | `md` | Tamaño |
+| `text` | `string` | — | Texto bajo el indicador |
+| `overlay` | `boolean` | `false` | Cubre su contenedor, que debe ser `relative` |
+| `blur` | `boolean` | `false` | Con `overlay`, desenfoca lo que cubre |
+| `announce` | `boolean` | `true` | `false` si otra cosa ya anuncia la espera: quita `role="status"` y el texto oculto |
 
-- Con `overlay`, el velo sigue las esquinas de su contenedor y hay 8 px más entre el giro y el texto. En `KorePageLoading`, el conjunto queda centrado de verdad: en kore-ui el texto sale 16 px más arriba.
+## Configuración
+
+El tipo de fábrica y el texto que se anuncia se cambian al crear la librería:
+
+```ts
+createKoreUi({
+    ui: { loading: { type: 'dots' } },
+    messages: { ui: { loading: 'Un momento' } },
+});
+```
+
+## Accesibilidad
+
+- El indicador lleva `role="status"`. Sin `text`, incluye un texto oculto («Cargando») para los lectores de pantalla.
+- Con `text`, lo que se anuncia es ese texto.

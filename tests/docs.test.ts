@@ -12,6 +12,8 @@ import { resolveConfig, type KoreConfig } from '../src/config';
 const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: keyof KoreConfig }> = {
     'form/input.md': { componentes: ['KoreInput'] },
     'data/datatable.md': { componentes: ['KoreDataTable'], config: 'datatable' },
+    'ui/loading.md': { componentes: ['KoreLoading'] },
+    'ui/page-loading.md': { componentes: ['KorePageLoading'] },
 };
 
 const COLUMNAS = ['Tipo', 'De fábrica', 'Descripción'];

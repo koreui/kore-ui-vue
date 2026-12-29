@@ -79,3 +79,15 @@ El motor es el crate `kore-calendar-core` en lugar de PHP, y no hay una clase qu
 | `date-param`, `view-param` | `useCalendarVisit({ dateParam, viewParam })` |
 
 El cronograma pinta solo las filas que se ven sin pedir nada al servidor, así que no hay `window`.
+
+## KoreLoading y KorePageLoading
+
+Documentos: [KoreLoading](ui/loading.md) y [KorePageLoading](ui/page-loading.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `wire:loading` sobre `<x-kore::loading>` | `v-if="cargando"` |
+| `$dispatch('kore-page-loading', { text })` | `usePageLoading().open(texto)` |
+| `$dispatch('kore-page-loading-close')` | `usePageLoading().close()` |
+
+`during()` es nuevo. Con `overlay`, el velo sigue las esquinas de su contenedor y hay 8 px más entre el giro y el texto. En `KorePageLoading`, el conjunto queda centrado: en kore-ui el texto sale 16 px más arriba.
