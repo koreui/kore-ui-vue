@@ -1,53 +1,75 @@
-# Confirm
+# KoreConfirm
 
-## Preparación
-
-Una vez, en el layout:
-
-```vue
-<KoreConfirm />
-```
+Diálogo que pregunta antes de hacer algo y espera la respuesta. Se abre con `useConfirm()`, que devuelve una promesa con `true` o `false`.
 
 ## Uso básico
 
-```ts
-const confirmar = useConfirm(); // dentro de setup
+`<KoreConfirm />` va una sola vez, en el layout:
 
-if (await confirmar({ title: '¿Borrar el cliente?', type: 'destructive' })) {
-    router.delete(`/clientes/${id}`);
-}
+```vue
+<template>
+    <slot />
+    <KoreConfirm />
+</template>
 ```
 
-También admite solo el título: `await confirmar('¿Seguir?')`. Fuera de un componente: `kore.confirm.ask(…)`.
+Desde cualquier componente:
 
-La promesa se resuelve siempre: `true` al confirmar y `false` al cancelar, con Escape, con el clic fuera, si se cambia de página o si se desmonta el anfitrión. Sin `<KoreConfirm />` montado responde `false` y deja un error en consola. `useConfirm()` sin plugin lanza un error.
+```vue
+<script setup lang="ts">
+import { router } from '@inertiajs/vue3';
+import { KoreButton, useConfirm } from '@kore-ui/vue';
 
-Dos preguntas seguidas se encolan. La que se hace desde `onConfirm` sale encima y se responde primero.
+const props = defineProps<{ id: number }>();
+const confirmar = useConfirm();
+
+async function borrar() {
+    if (await confirmar({ title: '¿Borrar el cliente?', type: 'destructive' })) {
+        router.delete(`/clientes/${props.id}`);
+    }
+}
+</script>
+
+<template>
+    <KoreButton label="Borrar" color="destructive" @click="borrar" />
+</template>
+```
+
+Con solo el título basta un texto: `await confirmar('¿Seguir?')`. Fuera de un componente se usa la instancia: `const kore = createKoreUi()` y `kore.confirm.ask(…)`.
+
+La promesa se resuelve siempre: `true` al confirmar, y `false` al cancelar, con Escape, al cambiar de página o si se desmonta `<KoreConfirm />`. Si no hay ninguno montado también responde `false`, con un error en la consola.
+
+Dos preguntas seguidas salen una después de otra.
+
+## Tipos
+
+| Tipo | Icono | Botón de confirmar | Foco inicial |
+|---|---|---|---|
+| `question` | `circle-question-mark` | Color primario | Confirmar |
+| `info` | `info` | Color primario | Confirmar |
+| `success` | `circle-check` | Color primario | Confirmar |
+| `warning` | `triangle-alert` | Rojo | Cancelar |
+| `destructive` | `circle-x` | Rojo | Cancelar |
 
 ## Opciones
 
-| Opción | Tipo | Default |
-|---|---|---|
-| `title` | `string` | |
-| `description` | `string` | |
-| `type` | ver tabla | `question` |
-| `icon` | componente o nombre registrado | el del tipo |
-| `confirmText` / `cancelText` | `string` | «Confirmar» / «Cancelar» |
-| `size` | `sm`, `md`, `lg` | `confirm.size` |
-| `persistent` | `boolean` | `false`. Solo se cierra con los botones |
-| `onConfirm` | `() => Promise` | |
-| `requireText` | `string` | |
-| `data` | cualquiera | Para el slot |
-
-| Tipo | Icono (Lucide) | Botón | Foco inicial |
+| Clave | Tipo | De fábrica | Descripción |
 |---|---|---|---|
-| `question` | `circle-question-mark` | Primario | Confirmar |
-| `info` | `info` | Primario | Confirmar |
-| `success` | `circle-check` | Primario | Confirmar |
-| `warning` | `triangle-alert` | Destructivo | Cancelar |
-| `destructive` | `circle-x` | Destructivo | Cancelar |
+| `title` | `string` | obligatoria | La pregunta |
+| `description` | `string` | — | Texto bajo el título |
+| `type` | `string` | `question` | Uno de los cinco tipos: icono, color y foco inicial |
+| `icon` | `Component \| string` | el del tipo | Otro icono |
+| `confirmText` | `string` | «Confirmar» | Texto del botón de confirmar |
+| `cancelText` | `string` | «Cancelar» | Texto del botón de cancelar |
+| `size` | `sm \| md \| lg` | `md` | Ancho del diálogo |
+| `persistent` | `boolean` | `false` | Solo se cierra con los botones |
+| `onConfirm` | `() => unknown` | — | [Lo que se hace al confirmar](#esperar-a-la-acción), con el diálogo abierto |
+| `requireText` | `string` | — | [Texto que hay que escribir](#acciones-graves) para poder confirmar |
+| `data` | `unknown` | — | Datos para el [contenido propio](#contenido-propio) |
 
 ## Esperar a la acción
+
+Con `onConfirm`, el diálogo sigue abierto hasta que termina la acción:
 
 ```ts
 await confirmar({
@@ -57,23 +79,35 @@ await confirmar({
 });
 ```
 
-El botón carga y el diálogo no se puede cerrar hasta que termina. Si falla, sigue abierto con el mensaje del error (o «No se pudo completar la acción» si no trae) y se puede reintentar. El mensaje se enseña tal cual: lanza uno que entienda el usuario.
+El botón muestra la carga y el diálogo no se puede cerrar. Si la promesa falla, enseña el mensaje del error y se puede reintentar. El mensaje se ve tal cual, así que tiene que entenderlo el usuario; si el error no trae ninguno, dice «No se pudo completar la acción».
 
-`onConfirm` debe devolver una promesa. Con Inertia, usa [`visitAsync()`](../getting-started.md#esperar-a-una-visita-de-inertia): `onConfirm: () => visitAsync((c) => router.delete(url, c))`.
+`onConfirm` debe devolver una promesa. Con Inertia, [`visitAsync()`](../getting-started.md#esperar-a-una-visita-de-inertia) convierte la visita en una:
 
-Si se cambia de página a medias, espera a que `onConfirm` termine: `true` si acaba bien y `false` si falla. Si el anfitrión se desmonta a medias, la respuesta es `false` aunque la acción siga su curso.
+```ts
+await confirmar({
+    title: '¿Borrar el cliente?',
+    type: 'destructive',
+    onConfirm: () => visitAsync((callbacks) => router.delete(`/clientes/${id}`, callbacks)),
+});
+```
+
+Si se cambia de página a medias, la respuesta espera a que `onConfirm` termine: `true` si acaba bien y `false` si falla.
 
 ## Acciones graves
 
-```ts
-await confirmar({ title: 'Borrar el proyecto', type: 'destructive', requireText: proyecto.nombre });
-```
+Con `requireText` hay que escribir el texto exacto para poder confirmar:
 
-Hay que escribir el texto exacto para poder confirmar.
+```ts
+await confirmar({
+    title: 'Borrar el proyecto',
+    type: 'destructive',
+    requireText: proyecto.nombre,
+});
+```
 
 ## Contenido propio
 
-El slot sustituye a la descripción en todas las preguntas:
+El slot sustituye a la descripción en todas las preguntas. `data` lleva lo que necesite:
 
 ```vue
 <KoreConfirm v-slot="{ options }">
@@ -82,27 +116,26 @@ El slot sustituye a la descripción en todas las preguntas:
 </KoreConfirm>
 ```
 
-Datos: `options`, `loading`, `error`, `confirm` y `cancel`.
+## Slots
+
+| Slot | Datos | Descripción |
+|---|---|---|
+| `default` | `{ options, loading, error, confirm, cancel }` | En el lugar de la descripción |
+
+`KoreConfirm` no tiene props ni eventos.
 
 ## Configuración
 
-```ts
-createKoreUi({ confirm: { size: 'md', closeOnEscape: true, closeOnClickAway: false } });
-```
+Los valores de toda la aplicación van en `createKoreUi({ confirm: { … } })`:
+
+| Clave | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `size` | `sm \| md \| lg` | `md` | Ancho del diálogo |
+| `closeOnEscape` | `boolean` | `true` | Escape cancela |
+| `closeOnClickAway` | `boolean` | `false` | Pulsar fuera cancela |
+
+Los textos de los botones se cambian en `messages.confirm`.
 
 ## Accesibilidad
 
-`role="alertdialog"`, con el título como nombre y la descripción, si la hay, como descripción. El error se anuncia con `role="alert"`.
-
-## Novedades frente a kore-ui
-
-- Devuelve una promesa.
-- `onConfirm` asíncrono, con carga y error.
-- `requireText`, slot, `icon`, `size` por pregunta y tipo `success`.
-- Cola de preguntas.
-
-## Diferencias con el original
-
-- El tipo `error` se llama `destructive`.
-- No hay `onCancel`: la promesa responde `false`.
-- En `warning` y `destructive` el foco empieza en Cancelar. En el original, siempre en Confirmar.
+El diálogo lleva `role="alertdialog"`, con el título como nombre y la descripción unida con `aria-describedby`. El error de `onConfirm` se anuncia con `role="alert"`.

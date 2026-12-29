@@ -19,6 +19,13 @@ const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: k
     'ui/kanban.md': { componentes: ['KoreKanban'] },
     'form/input.md': { componentes: ['KoreInput'] },
     'data/datatable.md': { componentes: ['KoreDataTable'], config: 'datatable' },
+    'overlay/modal.md': { componentes: ['KoreModal'], config: 'overlay' },
+    'feedback/toast.md': { componentes: ['KoreToaster'], config: 'toast' },
+    // Sin props: se comprueban su configuración, sus enlaces y a quién se dirige.
+    'feedback/confirm.md': { componentes: [], config: 'confirm' },
+    'feedback/inertia-flash.md': { componentes: [] },
+    'shell/shell.md': { componentes: ['KoreShell', 'KoreSidebar', 'KoreSidebarItem', 'KoreSidebarGroup', 'KoreNavbar', 'KoreSidebarToggle'] },
+    'shell/spotlight.md': { componentes: ['KoreSpotlight'], config: 'spotlight' },
 };
 
 const COLUMNAS = ['Tipo', 'De fábrica', 'Descripción'];

@@ -107,6 +107,98 @@ No hay una clase que extender ni un método que el tablero llame: las tarjetas e
 
 Son nuevos `max`, `canMove`, las columnas apagadas, los slots `column`, `empty` y `footer`, y mover con el teclado.
 
+## KoreModal
+
+Documento: [KoreModal](overlay/modal.md).
+
+Un modal es un componente de la plantilla, o cualquier componente abierto con `useModal()`. No hay clase que extender ni gestor.
+
+| Con Livewire | Con Vue |
+|---|---|
+| `$this->dispatch('kore:open', name: 'editar', arguments: [...])` | `modal.open(Componente, { … })`, o `v-model:open` |
+| Los métodos estáticos (`overlayType()`, `overlaySize()`…) y `overlayAttributes` | Las props de `KoreModal`, o el tercer argumento de `open()` |
+| `<livewire:kore-overlay-manager />` | `<KoreModals />`, solo para `useModal()` |
+| `close()` | Emitir `close`, con el resultado |
+| `closeWith([...])` | El resultado de `await modal.open(…)` |
+| `closeAll()` | `modal.closeAll()` |
+| `skipBack(2)` | Cerrar cada uno al recibir el resultado del siguiente |
+| `escapeClosesAll()`, activo de fábrica | No existe: Escape cierra solo el de arriba |
+| `kore:before-close` | `beforeClose`, que admite promesas y recibe el motivo |
+| `destroysOnClose()`, `false` | `destroyOnClose`, `true` |
+| Tipo `confirm` | [KoreConfirm](feedback/confirm.md) |
+| `overlay.defaults` | Solo `overlay.size`; `type` y `position` van en cada modal |
+
+- Un modal sobre otro no oculta al de debajo.
+- La cabecera, el pie, el botón de cerrar y los márgenes van incluidos.
+- El foco y el scroll se devuelven al empezar a cerrar, no al acabar la animación.
+- El contenedor no lleva `aria-live`, que repetía todo el contenido.
+- Son nuevos `persistent`, `loading`, `initialFocus`, `returnFocus`, `snapPoints` y los eventos `opened` y `closed`.
+
+## KoreToaster
+
+Documento: [KoreToaster](feedback/toast.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `Toast::success('Guardado')->send()` | `toast.success('Guardado')`, con `useToast()` |
+| `->viaSession()` | El flash de Inertia y `useKoreFlash()`: ver [Avisos desde el servidor](feedback/inertia-flash.md) |
+| `->action('Deshacer', 'metodo')` | `action: { label: 'Deshacer', onClick }`. Son funciones, no métodos del servidor |
+| `->hook('close', 'metodo')` | `onClose`, con el motivo |
+| `->resolve($id)` | `toast.promise()` o `toast.update()` |
+| `spacing`, `z_index` | No existen |
+
+- `dismissible: false` con `timeout` sí caduca. Con Livewire se quedaba fijo.
+- `success`, `info` y `default` usan `toast.timeout`.
+- El agrupado tiene en cuenta la posición, y el título ocupa hasta dos líneas.
+- Con movimiento reducido el aviso no se cierra al instante: el tiempo no depende de la barra.
+- Desde el servidor solo llegan `type`, `title`, `description` y `timeout`.
+- Son nuevos `undo()`, `key`, `stacked`, el contenido propio y las acciones que devuelven una promesa.
+
+## KoreConfirm
+
+Documento: [KoreConfirm](feedback/confirm.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `Confirm::make('¿Borrar?')->send()` | `await confirmar('¿Borrar?')`, con `useConfirm()` |
+| `->onConfirm('metodo')` | El código que va después del `await`, o `onConfirm` |
+| `->onCancel('metodo')` | La respuesta es `false` |
+| Tipo `error` | `destructive` |
+
+- En `warning` y `destructive` el foco empieza en Cancelar.
+- Son nuevos `requireText`, el tipo `success`, `icon`, `size` por pregunta, el slot y la espera con error de `onConfirm`.
+
+## KoreShell
+
+Documento: [KoreShell](shell/shell.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `navigate`, `route`, `route-params` | `href` con la dirección. Navega el `link` de `createKoreUi()` |
+| `match="usuarios.*"`, por nombre de ruta | `match="/usuarios*"`, por dirección |
+| `badge-color="danger"` | `badge-color="destructive"` |
+| `:smart="false"` en una entrada | `:active="false"` |
+| `$store.koreSidebar` | `useSidebar()` |
+
+- La barra no se vuelve a montar al navegar si está en un layout persistente.
+- Son nuevos el menú como datos, `v-model:collapsed`, `v-model:opened`, y `match` con expresiones regulares y funciones.
+
+## KoreSpotlight
+
+Documento: [KoreSpotlight](shell/spotlight.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| Una clase que extiende `SpotlightProvider` | Una lista en `items`, o `useSpotlightItems()` en cada página |
+| `SpotlightItem::make('Pedidos')->url('/pedidos')` | `{ name: 'Pedidos', href: '/pedidos' }` |
+| `->dispatch(…)`, `->action('metodo')` | `action`, una función |
+| `->when(…)`, `->gate(…)` | Filtrar la lista. `hidden` sigue siendo «solo al buscar» |
+| `->dependency(SpotlightDependency::select(…))` | `steps` |
+| `SpotlightDependency::search(…, 'POST')` | Una función en `search` |
+| `z_index` | No existe: el orden de las capas se lleva solo |
+
+Son nuevos `useSpotlightItems()`, `validate` en los pasos de texto y los eventos.
+
 ## KoreCalendar
 
 Documento: [KoreCalendar](https://github.com/koreui/kore-calendar-vue/blob/main/docs/kore-calendar.md).

@@ -1,82 +1,123 @@
-# Toast
+# KoreToaster
 
-## Preparación
+Avisos breves en una esquina de la pantalla, para decir cómo ha ido una acción. Se mandan desde el código con `useToast()`, y `KoreToaster` los pinta.
 
-```ts
-createApp(App).use(createKoreUi()).mount('#app');
-```
+## Uso básico
+
+`<KoreToaster />` va una sola vez, en el layout:
 
 ```vue
-<!-- En el layout, UNA sola vez -->
-<KoreToaster />
+<template>
+    <slot />
+    <KoreToaster />
+</template>
 ```
 
-```ts
-const toast = useToast(); // dentro de setup
-toast.success('Guardado');
+Desde cualquier componente:
+
+```vue
+<script setup lang="ts">
+import { KoreButton, useToast } from '@kore-ui/vue';
+
+const toast = useToast();
+</script>
+
+<template>
+    <KoreButton label="Guardar" @click="toast.success('Cambios guardados')" />
+</template>
 ```
 
-Fuera de un componente (eventos del router, cliente HTTP) usa la instancia: `const kore = createKoreUi(); kore.toast.error('Sin conexión')`. `useToast()` sin plugin, o fuera de `setup`, lanza un error. Con SSR, `createKoreUi()` se llama una vez por petición.
+Fuera de un componente (el router, un cliente HTTP) se usa la instancia: `const kore = createKoreUi()` y `kore.toast.error('Sin conexión')`. Con SSR, `createKoreUi()` se llama una vez por petición.
+
+Para los avisos que manda el servidor al redirigir, ver [Avisos desde el servidor](inertia-flash.md).
 
 ## Tipos
 
-| Tipo | Icono (Lucide) | Color | Se cierra solo |
-|------|------|-------|-------------|
-| `default` | ninguno | `kore-fg` | `toast.timeout` (5 s) |
-| `success` | `circle-check` | `kore-success` | `toast.timeout` (5 s) |
-| `error` | `circle-x` | `kore-destructive` | No |
-| `warning` | `triangle-alert` | `kore-warning` | 8 s |
-| `info` | `info` | `kore-info` | `toast.timeout` (5 s) |
-| `question` | `circle-question-mark` | `kore-primary` | No |
-| `loading` | `loader-circle` (gira) | `kore-muted` | No |
+| Tipo | Icono | Se cierra solo |
+|---|---|---|
+| `success` | `circle-check` | A los 5 s |
+| `error` | `circle-x` | No |
+| `warning` | `triangle-alert` | A los 8 s |
+| `info` | `info` | A los 5 s |
+| `question` | `circle-question-mark` | No |
+| `loading` | `loader-circle`, girando | No |
+| `default` | Ninguno | A los 5 s |
 
-## Métodos
+Los 5 segundos salen de `toast.timeout`. El tipo `default` es el de `toast.show('Guardado')`.
 
-| Método | Devuelve |
-|---|---|
-| `show(opciones \| título)` | `id` |
-| `success/error/warning/info/question/loading(título, opciones?)` | `id` |
-| `promise(promesa, { loading, success, error })` | la misma promesa |
-| `undo(título, { onUndo, onCommit?, timeout?, … })` | `id` |
-| `update(id, opciones)` | |
-| `dismiss(id)` / `clear()` | |
+```ts
+toast.success('Guardado', { description: 'Ya se ve en tu perfil.' });
+toast.error('No se pudo enviar');
+```
 
 ## Opciones
 
-| Opción | Tipo | Notas |
-|---|---|---|
-| `title` | `string` | |
-| `description` | `string` | Cuerpo del toast |
-| `type` | ver tabla | |
-| `icon` | componente o nombre registrado | Sustituye al del tipo |
-| `timeout` | segundos | `0` lo deja fijo |
-| `position` | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` | |
-| `dismissible` | `boolean` | Botón de cerrar y deslizar |
-| `action` / `actions` | `{ label, onClick }` | Ejecuta y cierra; admite promesas |
-| `key` | `string` | Sustituye al que tenga la misma clave |
-| `component` / `props` | componente y sus props | Contenido propio |
-| `confirm` | `{ label, onClick }` | Botón principal |
-| `cancel` | `{ label, onClick? }` | |
-| `onClose` | `(motivo) => void` | Al cerrarse (no con `clear()` ni `sole`). Motivos: `timeout`, `button`, `swipe`, `action` y `api` |
-| `group` | `boolean` | `false`: nunca se agrupa |
-| `sole` | `boolean` | Quita los demás |
-| `expanded` | `boolean` | `false`: nace plegado |
+Van en el segundo argumento, o en el único de `show()` junto con el título:
+
+| Clave | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `title` | `string` | obligatoria | El título. Solo en `show()` y `update()` |
+| `type` | `string` | `default` | Uno de los siete tipos. Solo en `show()` y `update()` |
+| `description` | `string` | — | Texto bajo el título |
+| `icon` | `Component \| string` | el del tipo | Otro icono |
+| `timeout` | `number` | el del tipo | Segundos hasta que se cierra. `0` lo deja fijo |
+| `position` | `string` | `top-right` | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center` o `bottom-right` |
+| `dismissible` | `boolean` | `true` | Botón de cerrar, y cerrarlo al deslizar. Con `false` sigue caducando |
+| `action` | `{ label, onClick }` | — | Un botón. Ejecuta la función y cierra el aviso |
+| `actions` | `{ label, onClick }[]` | — | Varios botones |
+| `confirm` | `{ label, onClick }` | — | Botón principal de una pregunta |
+| `cancel` | `{ label, onClick? }` | — | Botón secundario de una pregunta |
+| `onClose` | `(motivo) => void` | — | Al cerrarse, con el motivo: `timeout`, `button`, `swipe`, `action` o `api` |
+| `key` | `string` | — | Sustituye al aviso que ya tenga esa clave |
+| `sole` | `boolean` | `false` | Quita los demás antes de salir |
+| `group` | `boolean` | `true` | `false`: no se agrupa con otro igual |
+| `expanded` | `boolean` | `true` | `false`: empieza plegado, con solo el título |
+| `component` | `Component` | — | [Contenido propio](#contenido-propio) |
+| `props` | `object` | — | Las props de `component` |
+
+## Acciones
 
 ```ts
-toast.success('Registro borrado', { timeout: 8, action: { label: 'Deshacer', onClick: restaurar } });
+toast.success('Registro borrado', {
+    timeout: 8,
+    action: { label: 'Deshacer', onClick: restaurar },
+});
+```
 
+Si `onClick` devuelve una promesa, el botón muestra la carga y el tiempo se para. Al cumplirse, el aviso se cierra. Si falla, sigue abierto con el texto «No se pudo completar la acción» y se puede reintentar. El error va a `console.error`.
+
+## Confirmar y cancelar
+
+```ts
 toast.question('¿Descartar los cambios?', {
     confirm: { label: 'Sí, descartar', onClick: descartar },
     cancel: { label: 'No' },
 });
 ```
 
-## Cargando y resultado
+No obliga a responder. Para una pregunta que sí lo haga, usa [KoreConfirm](confirm.md).
+
+## Deshacer
+
+`undo()` enseña un botón «Deshacer» y ejecuta `onCommit` cuando el aviso se va sin pulsarlo:
 
 ```ts
-const id = toast.loading('Importando…');
-toast.update(id, { type: 'success', title: 'Importado', description: '40 filas' });
+ocultar(registro);
 
+toast.undo('Registro borrado', {
+    timeout: 8,
+    onUndo: () => mostrar(registro),
+    onCommit: () => router.delete(`/registros/${registro.id}`),
+});
+```
+
+`onCommit` se ejecuta una sola vez, sea cual sea la forma en que se cierre. Tras pulsar «Deshacer» no se ejecuta, tampoco si `onUndo` falla. Lo pendiente se pierde si se recarga o se cierra la página: para borrados importantes, borra ya en el servidor y que `onUndo` restaure.
+
+## Cargando y resultado
+
+`promise()` enseña un aviso de carga y lo convierte en el resultado. Devuelve la misma promesa:
+
+```ts
 await toast.promise(importar(), {
     loading: 'Importando…',
     success: (filas) => `${filas} filas importadas`,
@@ -84,121 +125,120 @@ await toast.promise(importar(), {
 });
 ```
 
-Cada mensaje es un título o un objeto de opciones. Al cambiar de tipo, `timeout` y `dismissible` vuelven a los de fábrica de ese tipo salvo que los indiques.
-
-## Agrupado, apilado y plegado
-
-Los toasts idénticos (tipo, título, descripción y posición) se funden en uno con contador y reinician su tiempo. No se agrupan los que llevan acciones, `confirm` u `onClose`, ni los `loading`.
-
-Cada posición tiene su pila. Se ven como mucho `maxVisible`; el resto espera sin gastar tiempo, y el botón «N más» los muestra todos (con desplazamiento si no caben) hasta que vuelvan a caber.
-
-Los toasts con contenido nacen desplegados. Con `expanded: false` se despliegan al pasar el ratón o recibir el foco (`expandDelay`) y se pliegan al salir (`collapseDelay`).
-
-## Tiempo y deslizar
-
-El tiempo se para con el ratón encima, con el foco dentro y con la pestaña oculta, y continúa con lo que quedaba. Deslizar hacia el borde más cercano (izquierda en las posiciones centradas) cierra el toast, salvo con `dismissible: false`, con `confirm`, con `swipeToDismiss: false` o con movimiento reducido.
-
-## Configuración
+Cada mensaje es un título o un objeto con las opciones. Para llevarlo a mano, `update()`:
 
 ```ts
-createKoreUi({
-    toast: {
-        position: 'top-right',
-        timeout: 5,
-        dismissible: true,
-        maxVisible: 5,
-        expandDelay: 150,
-        collapseDelay: 300,
-        swipeToDismiss: true,
-        hotkey: 'F8',
-    },
-});
+const id = toast.loading('Importando…');
+toast.update(id, { type: 'success', title: 'Importado', description: '40 filas' });
 ```
 
-## Accesibilidad
+Al cambiar de tipo, `timeout` y `dismissible` vuelven a los de ese tipo, salvo que los indiques.
 
-- Una región `role="region"` («Notificaciones») teleportada a `body`, con dos regiones vivas presentes antes del primer toast: `role="status"` (`polite`) y `role="alert"` (`assertive`, solo errores). Los toasts visibles no son regiones vivas, para no anunciarlos dos veces.
-- El botón de cerrar tiene nombre («Cerrar notificación»).
-- Ningún toast mueve el foco al salir. Si se cierra con el foco dentro, vuelve a donde estaba.
-- F8 (`hotkey`) lleva el foco a los toasts, también con un modal abierto, y lo devuelve al pulsarla otra vez. `false` la quita.
-- Van en `z-index: 60`, sobre los modales, y marcados con `data-kore-layer`.
+## Sustituir uno que ya está
 
-## Novedades frente a kore-ui
-
-### Pila plegada
-
-```vue
-<KoreToaster stacked />
-```
-
-De fábrica apagada. El más nuevo queda delante y los anteriores asoman detrás, escalados. La pila se despliega al pasar el ratón, con el foco dentro o al tocarla (`expandDelay`), y se pliega al salir o tocar fuera (`collapseDelay`). Desplegada, el tiempo de todos se para. En pila, los que no caben son los más antiguos. Sin movimiento no hay animación.
-
-### Deshacer
-
-```ts
-ocultar(registro);
-toast.undo('Registro borrado', {
-    onUndo: () => mostrar(registro),
-    onCommit: () => router.delete(`/registros/${registro.id}`),
-    timeout: 8,
-});
-```
-
-`onCommit` se ejecuta una sola vez cuando el toast se va sin deshacer: caduca, se cierra, `clear()`, `sole` o lo sustituye otro con su `key`. Después de pulsar «Deshacer» no se ejecuta nunca, tampoco si `onUndo` falla. El tiempo solo corre con un `<KoreToaster>` montado, y lo pendiente se pierde si se recarga o cierra la página.
-
-> Para borrados importantes, borra ya en el servidor y que `onUndo` restaure. Así, cerrar la pestaña no deja el registro sin borrar.
-
-### Acciones asíncronas
-
-Si `onClick` (de `action`, `confirm` o `cancel`) devuelve una promesa, el botón muestra la carga, los botones del toast no admiten más clics y el tiempo se para. Al cumplirse, el toast se cierra. Si falla (o lanza de forma síncrona) sigue abierto y sin caducar, muestra «No se pudo completar la acción», deja reintentar y el error va a `console.error`.
-
-### Clave
+Con la misma `key`, el segundo ocupa el lugar del primero, reinicia el tiempo y se vuelve a anunciar:
 
 ```ts
 toast.loading('Subiendo…', { key: 'subida' });
 toast.success('Subido', { key: 'subida' });
 ```
 
-El segundo sustituye todo el contenido del primero, reinicia su tiempo y se vuelve a anunciar. Para cambiar solo algunos campos usa `update(id, …)`.
+## Varios a la vez
 
-### Contenido propio
+- **Iguales.** Los que coinciden en tipo, título, descripción y posición se juntan en uno con un contador, y el tiempo vuelve a empezar. No se juntan los que llevan acciones, `confirm`, `onClose`, `key` o contenido propio, ni los de tipo `loading`.
+- **Muchos.** Cada posición enseña como mucho `maxVisible`. Los demás esperan sin gastar tiempo, y el botón «N más» los muestra todos.
+- **Apilados.** Con `<KoreToaster stacked />` el más nuevo queda delante y los anteriores asoman detrás. La pila se abre al pasar el ratón, con el foco dentro o al tocarla.
+
+## Saber cuándo se cierra
+
+`onClose` recibe el motivo: `timeout`, `button` (el de cerrar), `swipe`, `action` (uno de sus botones) o `api` (`dismiss()`). No se llama con `clear()` ni cuando otro lo quita con `sole`.
+
+```ts
+toast.info('Hay una versión nueva', {
+    onClose: (motivo) => motivo === 'timeout' && recordarLuego(),
+});
+```
+
+## Plegar y desplegar
+
+Los avisos con descripción o botones salen desplegados. Con `expanded: false` empiezan con solo el título, se despliegan al pasar el ratón o recibir el foco, y se pliegan al salir.
+
+## Tiempo y deslizar
+
+El tiempo se para con el ratón encima, con el foco dentro y con la pestaña del navegador oculta. Después sigue con lo que quedaba.
+
+Se cierran deslizando hacia la derecha en las posiciones de la derecha y hacia la izquierda en las demás. No se deslizan los que llevan `confirm` o `dismissible: false`, ni ninguno con `swipeToDismiss: false` o con movimiento reducido en el sistema.
+
+## Contenido propio
+
+`component` ocupa el lugar del icono, el título y la descripción. Se conservan el botón de cerrar, las acciones y la barra de tiempo:
 
 ```ts
 toast.show({ title: 'Archivo subido', component: ArchivoSubido, props: { nombre }, timeout: 0 });
 ```
 
-El componente ocupa el lugar del icono, el título y la descripción; el botón de cerrar, las acciones y la barra siguen. `title` es obligatorio porque es lo que anuncia el lector de pantalla. El componente puede emitir `dismiss`. No se agrupa. Las props no se vuelven reactivas en profundidad.
+`title` sigue siendo obligatorio porque es lo que anuncia el lector de pantalla. El componente puede emitir `dismiss` para cerrarlo.
 
-Para cambiar todos los toasts, slots:
+Para cambiar todos, los slots de `KoreToaster`:
 
 ```vue
 <KoreToaster>
-    <template #toast="{ toast, dismiss }">
-        <MiToast :toast="toast" @cerrar="dismiss" />
+    <template #icon="{ toast }">
+        <Avatar :tipo="toast.type" />
     </template>
-</KoreToaster>
-
-<KoreToaster>
-    <template #icon="{ toast }"><Avatar :tipo="toast.type" /></template>
 </KoreToaster>
 ```
 
-`#toast` sustituye el interior de la tarjeta, botón de cerrar incluido (se conservan la barra, el tiempo y el deslizar); no afecta a los que traen `component`. Dentro de contenido propio, marca con `data-no-swipe` lo que no deba arrastrar el toast.
+Marca con `data-no-swipe` lo que no deba arrastrar el aviso, como un control deslizante.
 
-### Promesas y tiempo
+## Props
 
-- `promise()` y el tipo `default`.
-- El tiempo se para también con el foco dentro y con la pestaña oculta, y no se reinicia si el `<KoreToaster>` se vuelve a montar (un layout no persistente).
+| Prop | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `stacked` | `boolean` | `false` | Los apila uno detrás de otro, en lugar de en columna |
 
-## Diferencias con el original
+## Slots
 
-- Las acciones son funciones, no nombres de método Livewire. `hooks.close` es `onClose`.
-- El tiempo lo lleva un temporizador y no la animación de la barra: con movimiento reducido el toast ya no se cierra al instante.
-- `dismissible: false` con `timeout` sí caduca (en el original se quedaba fijo).
-- No hay `spacing` ni `z_index`: la separación es de 12 px, y los toasts salen siempre por encima de los modales.
-- El título ocupa hasta dos líneas en lugar de una.
-- Se desliza agarrando cualquier punto que no sea un control.
-- El agrupado tiene en cuenta la posición.
-- `success`, `info` y `default` usan `toast.timeout`.
-- Los anuncios salen de regiones vivas aparte.
-- El cuerpo se pliega con una transición de `grid-template-rows` en lugar de `x-collapse`.
+| Slot | Datos | Descripción |
+|---|---|---|
+| `toast` | `{ toast, dismiss }` | El interior de cada aviso, con el botón de cerrar incluido. No afecta a los que llevan `component` |
+| `icon` | `{ toast }` | Solo el icono |
+
+## Métodos
+
+Los de `useToast()`. Los que abren un aviso devuelven su `id`, para `update()` y `dismiss()`:
+
+| Método | Descripción |
+|---|---|
+| `show(opciones \| título)` | Un aviso con todas sus opciones |
+| `success(título, opciones?)` | También `error`, `warning`, `info`, `question` y `loading` |
+| `promise(promesa, textos)` | Carga y resultado (`loading`, `success` y `error`). Devuelve la misma promesa |
+| `undo(título, opciones)` | Con botón «Deshacer», `onUndo` y `onCommit` |
+| `update(id, opciones)` | Cambia uno que está en pantalla |
+| `dismiss(id)` | Cierra uno |
+| `clear()` | Los quita todos |
+
+## Configuración
+
+Los valores de toda la aplicación van en `createKoreUi({ toast: { … } })`:
+
+| Clave | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `position` | `string` | `top-right` | Dónde salen |
+| `timeout` | `number` | `5` | Segundos de `success`, `info` y `default` |
+| `dismissible` | `boolean` | `true` | Si se pueden cerrar |
+| `maxVisible` | `number` | `5` | Cuántos se ven a la vez en cada posición |
+| `expandDelay` | `number` | `150` | Milisegundos hasta desplegarse |
+| `collapseDelay` | `number` | `300` | Milisegundos hasta plegarse |
+| `swipeToDismiss` | `boolean` | `true` | Cerrar al deslizar |
+| `hotkey` | `string \| false` | `F8` | La tecla que lleva el foco a los avisos |
+
+## Teclado
+
+F8 lleva el foco a los avisos, también con un modal abierto, y lo devuelve al pulsarla otra vez. Se cambia o se quita con `hotkey`.
+
+## Accesibilidad
+
+- Los avisos se anuncian desde dos regiones que ya están en la página: una con `role="status"` y otra con `role="alert"`, que solo usan los errores.
+- Ninguno mueve el foco al salir. Si se cierra con el foco dentro, vuelve a donde estaba.
+- Salen por encima de los modales y se pueden usar con uno abierto.
