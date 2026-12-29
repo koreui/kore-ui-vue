@@ -43,6 +43,10 @@ const subiendo = ref(false);
 En Laravel para Rust:
 
 ```rust
+use laravel::http::UploadedFile;
+use laravel::prelude::*;
+use serde_json::{Value, json};
+
 #[laravel::input]
 #[validate(authenticated)]
 pub struct Subida {
