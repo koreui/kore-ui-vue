@@ -346,8 +346,14 @@ watch(() => props.existing?.length, () => {
     if (at === -1 || (document.activeElement && document.activeElement !== document.body)) return;
     const buttons = fileList.value?.querySelectorAll<HTMLElement>('[data-remove-existing]') ?? [];
     const next = buttons[at] ?? buttons[at - 1];
+    // Fijo no tiene campo al que volver: el foco se queda en la lista, y no al principio de la página.
+    const box = root.value;
     if (next) next.focus();
-    else focus();
+    else if (input.value) focus();
+    else if (box) {
+        box.tabIndex = -1;
+        box.focus({ preventScroll: true });
+    }
 }, { flush: 'post' });
 
 async function dropExisting(file: KoreExistingFile): Promise<void> {
@@ -469,7 +475,7 @@ const ICON_BUTTON = 'shrink-0 rounded-kore-sm text-kore-muted-fg kore-transition
 
 <template>
     <KoreField :label :hint :error-message :field-id :required :labelable="!static && !readonly" :data-kore-motion="motion">
-        <div v-bind="$attrs" ref="root" class="relative" @paste="onPaste">
+        <div v-bind="$attrs" ref="root" class="relative outline-none" @paste="onPaste">
             <RequiredInput :guard :form="(attrs.form as string | undefined)" />
             <template v-if="!static && !readonly">
                 <!-- El control de verdad, invisible pero con foco: así es un «botón de archivo» para el teclado y los lectores. -->

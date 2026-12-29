@@ -9,6 +9,7 @@ import { createDataTable, KORE_DATA_TABLE, type DataRow, type DataTableProps, ty
 import { useKeptFocus } from '../composables/kept-focus';
 import { useLook } from '../composables/look';
 import { EXPAND, SELECT, type TableColumn } from '../composables/table-columns';
+import { useRescuedFocus } from '../composables/rescued-focus';
 import { useSteadyFocus } from '../composables/steady-focus';
 import { useTableKeyboard } from '../composables/table-keyboard';
 import { useLiveSlots } from '../composables/live-slots';
@@ -221,6 +222,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 const isInert = computed(() => isCovered.value && !table.editing.value);
 useKeptFocus(root, () => isInert.value);
 useSteadyFocus(root, table.patch);
+useRescuedFocus(root, [table.query, table.rows, table.editing, table.actionError, isInert], () => table.editing.value !== null);
 const isWaiting = computed(() => props.rows === null || props.rows === undefined);
 
 // ── Teclado y selección ─────────────────────────────────────────────────────

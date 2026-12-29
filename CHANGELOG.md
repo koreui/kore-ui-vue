@@ -28,6 +28,7 @@
 - `KoreNumber` sin decimales lee «12.500» como doce mil quinientos en los idiomas con coma decimal; antes, 13. `KoreUpload` admite `accept="*/*"`.
 - `KoreEditor` ya no da un error al borrar desde un párrafo hasta el interior de una lista anidada. Al pasar a Markdown se conservan `&ntilde;` y los demás acentos escritos como entidad.
 - Firefox anima también los cierres: ventanas, cajones, menús, listas y avisos.
+- El foco del teclado ya no se pierde al usar algo que desaparece: quitar un filtro o un orden de `KoreDataTable`, cambiar una celda que saca su fila de la lista, cerrar dos avisos seguidos o quitar el último archivo de un `KoreUpload` con `static`.
 - `required`: frena también en `KoreCheckboxGroup`, `KoreTransfer`, `KoreKeyValue` y `KoreRepeater`; el foco solo se mueve al enviar o con `reportValidity()`, no con `checkValidity()`; llega al calendario y a los colores con `inline`; `KoreUpload` cuenta lo que se va a enviar. La etiqueta de `KoreFloatLabel` y la ayuda de `KoreTooltip` van al control.
 - `KoreDataTable`: abrir una celda no mueve las columnas. Las fechas no se parten en dos líneas. En Safari, «Por página» y las celdas con opciones miden lo que los demás campos.
 - El pie de `KoreCard` y `KoreStepper` no parte en columnas un texto con enlaces.

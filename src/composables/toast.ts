@@ -7,8 +7,12 @@
  * ve, así que los que esperan turno detrás de `maxVisible` no caducan.
  */
 import { hasInjectionContext, inject, markRaw, shallowReactive, type Component, type InjectionKey } from 'vue';
+
 import type { KoreConfig, KoreIconSource, KoreToastPosition } from '../config';
 import { isAbort } from '../utils/error-text';
+
+/** Lo último que tuvo el foco fuera de los avisos. */
+export const KORE_TOAST_ORIGIN: InjectionKey<() => HTMLElement | null> = Symbol('kore-toast-origin');
 
 export type KoreToastType = 'default' | 'success' | 'error' | 'warning' | 'info' | 'question' | 'loading';
 

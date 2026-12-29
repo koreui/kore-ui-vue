@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /** Dónde salen los toasts. Se pone UNA vez, en el layout. */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue';
 import { useKoreConfig, type KoreToastPosition } from '../config';
-import { useToast, type InternalToastStore, type KoreToastItem } from '../composables/toast';
+import { KORE_TOAST_ORIGIN, useToast, type InternalToastStore, type KoreToastItem } from '../composables/toast';
 import { focusableWithin } from '../utils/focus-trap';
 import KoreToastStack from './toast/KoreToastStack.vue';
 
@@ -75,6 +75,11 @@ const onVisibility = () => (tabHidden.value = document.visibilityState === 'hidd
 
 const root = ref<HTMLElement>();
 let before: HTMLElement | null = null;
+provide(KORE_TOAST_ORIGIN, () => before);
+
+function onFocusin({ relatedTarget }: FocusEvent): void {
+    if (relatedTarget instanceof HTMLElement && !root.value?.contains(relatedTarget)) before = relatedTarget;
+}
 
 function onKeydown(event: KeyboardEvent): void {
     const { hotkey } = config.toast;
@@ -107,7 +112,7 @@ onBeforeUnmount(() => {
 <template>
     <Teleport v-if="mounted" to="body">
         <!-- data-kore-layer: con un modal abierto, pulsar o enfocar un toast no es salirse de él. -->
-        <div ref="root" class="pointer-events-none" role="region" :aria-keyshortcuts="config.toast.hotkey || undefined" :aria-label="config.messages.ui.notifications" data-kore-layer data-kore-toaster>
+        <div ref="root" class="pointer-events-none" role="region" :aria-keyshortcuts="config.toast.hotkey || undefined" :aria-label="config.messages.ui.notifications" data-kore-layer data-kore-toaster @focusin="onFocusin">
             <div class="sr-only" role="status" aria-live="polite" aria-atomic="false">
                 <div v-for="a in announcements.filter((a) => !a.urgent)" :key="a.key">{{ a.text }}</div>
             </div>

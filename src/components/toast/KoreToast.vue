@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { CircleCheck, CircleQuestionMark, CircleX, Info, LoaderCircle, TriangleAlert, X } from '@lucide/vue';
-import { computed, onBeforeUnmount, onMounted, onUpdated, ref, shallowRef, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, onUpdated, ref, shallowRef, watch } from 'vue';
 import { useHover } from '../../composables/hover';
 import { useKoreConfig } from '../../config';
-import type { KoreToastCloseReason, KoreToastItem, KoreToastType, ToastButton } from '../../composables/toast';
+import { KORE_TOAST_ORIGIN, type KoreToastCloseReason, type KoreToastItem, type KoreToastType, type ToastButton } from '../../composables/toast';
 import KoreIcon from '../KoreIcon.vue';
 import KoreSpinner from '../KoreSpinner.vue';
 
@@ -125,6 +125,7 @@ watch(
 
 /** De dónde vino el foco: al cerrarse vuelve allí, y no se pierde lo que se estaba escribiendo. */
 let previous: HTMLElement | null = null;
+const origin = inject(KORE_TOAST_ORIGIN, () => null);
 
 function onFocusIn(event: FocusEvent): void {
     if (!focused.value) previous = event.relatedTarget as HTMLElement | null;
@@ -134,7 +135,11 @@ function onFocusIn(event: FocusEvent): void {
 watch(
     () => props.toast.leaving,
     (leaving) => {
-        if (leaving && previous?.isConnected && root.value?.contains(document.activeElement)) previous.focus({ preventScroll: true });
+        if (!leaving || !root.value?.contains(document.activeElement)) return;
+        // Puede venir de otro aviso que ya se ha cerrado.
+        const isGone = !previous?.isConnected || previous.closest('[data-kore-leaving]');
+        const target = isGone ? origin() : previous;
+        if (target?.isConnected) target.focus({ preventScroll: true });
     },
 );
 
@@ -238,6 +243,7 @@ onBeforeUnmount(() => {
         :style="swipeStyle"
         :data-type="toast.type"
         :data-resolving="resolving"
+        :data-kore-leaving="toast.leaving || undefined"
         @mouseenter="hovered = true"
         @mouseleave="hovered = false"
         @focusin="onFocusIn"
