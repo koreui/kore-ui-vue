@@ -12,6 +12,8 @@ export function useTableColumns(options: {
     hidden: Ref<string[]>;
     pins: Ref<Record<string, KorePinSide | null>>;
     utilities: () => string[];
+    /** Las que no se pintan en su sitio porque no caben. */
+    folded: () => readonly TableColumn[];
     root: Readonly<Ref<HTMLElement | null>>;
 }) {
     const { hidden, pins, root } = options;
@@ -54,8 +56,10 @@ export function useTableColumns(options: {
     const widthOf = (key: string): number => measured.value[key] ?? (key === SELECT || key === EXPAND ? 48 : (all.value.find((c) => c.key === key)?.width ?? 150));
 
     const offsets = computed(() => {
+        const folded = new Set(options.folded().map((c) => c.key));
+        const shown = visible.value.filter((c) => !folded.has(c.key));
         const result: Record<string, { side: KorePinSide; offset: number; isEdge: boolean }> = {};
-        const left = visible.value.filter((c) => pinOf(c) === 'left').map((c) => c.key);
+        const left = shown.filter((c) => pinOf(c) === 'left').map((c) => c.key);
         // La casilla va por delante de las fijas: si no se fijara, pasarían por encima de ella.
         const start = left.length ? [...options.utilities(), ...left] : [];
         let at = 0;
@@ -64,7 +68,7 @@ export function useTableColumns(options: {
             at += widthOf(key);
         }
         at = 0;
-        const end = visible.value.filter((c) => pinOf(c) === 'right').map((c) => c.key).reverse();
+        const end = shown.filter((c) => pinOf(c) === 'right').map((c) => c.key).reverse();
         for (const key of end) {
             result[key] = { side: 'right', offset: at, isEdge: key === end.at(-1) };
             at += widthOf(key);

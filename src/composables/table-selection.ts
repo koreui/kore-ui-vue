@@ -14,6 +14,8 @@ export function useTableSelection(options: {
     /** Las filas de esta página. */
     page: () => readonly SelectableRow[];
     total: () => number | null;
+    /** Cuántas se pueden elegir de todas las que coinciden, si se sabe. */
+    eligible: () => number | null;
     query: () => KoreTableQuery;
     /** Las filas que se conocen de otras páginas: todas, si están en el navegador. */
     known: () => readonly SelectableRow[];
@@ -27,13 +29,14 @@ export function useTableSelection(options: {
     const isSelected = (id: KoreRowId): boolean => all.value || chosen.value.has(String(id));
     const isPageSelected = computed(() => selectable.value.length > 0 && selectable.value.every(({ id }) => isSelected(id)));
     const isPagePartial = computed(() => !isPageSelected.value && selectable.value.some(({ id }) => isSelected(id)));
-    const count = computed(() => (all.value ? (options.total() ?? ids.value.length) : ids.value.length));
+    const available = computed(() => options.eligible() ?? options.total());
+    const count = computed(() => (all.value ? (available.value ?? ids.value.length) : ids.value.length));
     const hasOthers = computed(() => {
         if (all.value) return false;
         const here = new Set(options.page().map(({ id }) => String(id)));
         return ids.value.some((id) => !here.has(String(id)));
     });
-    const canSelectAll = computed(() => !all.value && isPageSelected.value && (options.total() ?? 0) > ids.value.length);
+    const canSelectAll = computed(() => !all.value && isPageSelected.value && (available.value ?? 0) > ids.value.length);
 
     const add = (list: readonly SelectableRow[]): void => {
         const extra = list.filter(({ id }) => !chosen.value.has(String(id))).map(({ id }) => id);
@@ -43,12 +46,10 @@ export function useTableSelection(options: {
         const gone = new Set(list.map(({ id }) => String(id)));
         ids.value = ids.value.filter((id) => !gone.has(String(id)));
     };
-    /** Salir de «todas» deja elegidas las que se ven. */
-    const leaveAll = (): boolean => {
-        if (!all.value) return false;
-        all.value = false;
-        ids.value = selectable.value.map(({ id }) => id);
-        return true;
+    /** Suelta filas que ya no existen. */
+    const drop = (gone: readonly KoreRowId[]): void => {
+        const names = new Set(gone.map(String));
+        if (ids.value.some((id) => names.has(String(id)))) ids.value = ids.value.filter((id) => !names.has(String(id)));
     };
 
     function toggle(id: KoreRowId, isRange = false): void {
@@ -59,10 +60,11 @@ export function useTableSelection(options: {
         const from = isRange && last.value !== null ? list.findIndex((item) => String(item.id) === last.value) : -1;
         last.value = String(id);
         const range = from === -1 ? [list[at]!] : list.slice(Math.min(from, at), Math.max(from, at) + 1);
-        const hadAll = leaveAll();
-        // Con `ids` recién cambiado por el padre, `chosen` ya está al día.
-        if (wasSelected && (hadAll || from === -1 || chosen.value.has(String(id)))) remove(range);
-        else add(range);
+        if (!all.value) return wasSelected ? remove(range) : add(range);
+        // Salir de «todas» deja elegidas las que se ven, menos estas. De una vez: el `v-model` tarda en volver.
+        const gone = new Set(range.map((item) => String(item.id)));
+        all.value = false;
+        ids.value = list.filter((item) => !gone.has(String(item.id))).map((item) => item.id);
     }
 
     function togglePage(): void {
@@ -85,5 +87,5 @@ export function useTableSelection(options: {
         query: options.query(),
     });
 
-    return { isSelected, isPageSelected, isPagePartial, count, hasOthers, canSelectAll, toggle, togglePage, clear, selection, selectAll: () => void (all.value = true) };
+    return { isSelected, isPageSelected, isPagePartial, available, count, hasOthers, canSelectAll, toggle, togglePage, clear, drop, selection, selectAll: () => void (all.value = true) };
 }

@@ -1,6 +1,6 @@
 <!-- Una celda que se está editando. Intro guarda, Escape lo deja como estaba y salir también guarda. -->
 <script setup lang="ts">
-import { computed, nextTick, onMounted, useId, useTemplateRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue';
 import { useDataTable, type DataRow } from '../../composables/data-table';
 import type { TableColumn } from '../../composables/table-columns';
 import { replaceText } from '../../utils/text';
@@ -11,21 +11,30 @@ const { messages } = table.config;
 const control = useTemplateRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('control');
 const errorId = useId();
 
-const editor = computed(() => table.editorOf(props.column)!);
-const kind = computed(() => editor.value.input ?? (editor.value.options ? 'select' : props.column.type === 'number' ? 'number' : props.column.type === 'date' ? 'date' : 'text'));
+const { kind, isRetry } = table.editing.value!;
+const draft = computed(() => table.editing.value?.draft ?? '');
+const options = computed(() => table.editorOf(props.column)?.options ?? []);
+/** El valor de ahora no está entre las opciones: sin la suya, parecería vacío. */
+const isUnknown = computed(() => draft.value !== '' && !options.value.some((o) => String(o.value) === draft.value));
 const error = computed(() => table.cellErrorOf(props.item, props.column));
-const draft = String(table.editing.value?.draft ?? '');
 let isDone = false;
 
 onMounted(() => {
+    // Si el servidor lo rechaza cuando ya se está escribiendo en otro sitio, no se lleva el foco.
+    if (isRetry && document.activeElement !== document.body) return;
     control.value?.focus({ preventScroll: true });
     if (control.value && 'select' in control.value) control.value.select();
 });
+// Al quitarla, el navegador le hace perder el foco, y eso no es salir de ella.
+onBeforeUnmount(() => (isDone = true));
 
-function read(): unknown {
-    const text = control.value!.value;
-    if (kind.value === 'select') return editor.value.options?.find((o) => String(o.value) === text)?.value ?? text;
-    if (kind.value === 'number') return text === '' ? null : Number(text);
+function onInput(event: Event): void {
+    if (table.editing.value) table.editing.value.draft = (event.target as HTMLInputElement).value;
+}
+
+function read(text: string): unknown {
+    if (kind === 'select') return options.value.find((o) => String(o.value) === text)?.value ?? text;
+    if (kind === 'number') return text === '' ? null : Number(text);
     return text;
 }
 
@@ -36,12 +45,22 @@ async function backToCell(cell: HTMLElement | null | undefined): Promise<void> {
 }
 
 function commit(byKey: boolean): void {
-    if (isDone || !table.isEditing(props.item, props.column)) return;
-    const cell = control.value?.closest<HTMLElement>('[data-cell]');
-    void table.saveCell(props.item, props.column, read());
+    const el = control.value;
+    if (isDone || !el || !table.isEditing(props.item, props.column)) return;
+    // «1-2» llega como vacío: guardarlo borraría el número que había.
+    if (el.validity?.badInput) return table.failCell(props.item, props.column, messages.vue.table_bad_number);
+    const cell = el.closest<HTMLElement>('[data-cell]');
+    if (table.editing.value!.draft === table.editing.value!.original) table.cancelEdit();
+    else void table.saveCell(props.item, props.column, read(el.value));
     if (table.isEditing(props.item, props.column)) return;
     isDone = true;
     if (byKey) void backToCell(cell);
+}
+
+function onBlur(): void {
+    // Se ha ido a otra ventana, o Vue está moviendo la fila.
+    if (document.activeElement === control.value || table.patch.isOn) return;
+    commit(false);
 }
 
 function cancel(): void {
@@ -51,7 +70,15 @@ function cancel(): void {
     void backToCell(cell);
 }
 
+/** En Windows, cada flecha sobre una lista cerrada ya la cambia: solo se guarda sola si se ha elegido con el puntero. */
+let isByPointer = false;
+function onChange(event: Event): void {
+    onInput(event);
+    if (isByPointer) commit(true);
+}
+
 function onKeydown(event: KeyboardEvent): void {
+    isByPointer = false;
     if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') {
         // Dentro de un modal, solo se cierra la celda.
@@ -74,11 +101,12 @@ const shared = computed(() => ({
 
 <template>
     <div>
-        <textarea v-if="kind === 'textarea'" ref="control" rows="2" :value="draft" v-bind="shared" @keydown="onKeydown" @blur="commit(false)" />
-        <select v-else-if="kind === 'select'" ref="control" :value="draft" v-bind="shared" @keydown="onKeydown" @change="commit(true)" @blur="commit(false)">
-            <option v-for="option in editor.options" :key="option.value" :value="String(option.value)">{{ option.label }}</option>
+        <textarea v-if="kind === 'textarea'" ref="control" rows="2" :value="draft" v-bind="shared" @input="onInput" @keydown="onKeydown" @blur="onBlur" />
+        <select v-else-if="kind === 'select'" ref="control" :value="draft" v-bind="shared" @pointerdown="isByPointer = true" @keydown="onKeydown" @change="onChange" @blur="onBlur">
+            <option v-if="isUnknown" :value="draft">{{ draft }}</option>
+            <option v-for="option in options" :key="option.value" :value="String(option.value)">{{ option.label }}</option>
         </select>
-        <input v-else ref="control" :type="kind" :step="kind === 'number' ? 'any' : undefined" :value="kind === 'date' ? draft.slice(0, 10) : draft" v-bind="shared" @keydown="onKeydown" @blur="commit(false)" />
+        <input v-else ref="control" :type="kind" :step="kind === 'number' ? 'any' : undefined" :value="draft" v-bind="shared" @input="onInput" @keydown="onKeydown" @blur="onBlur" />
         <p v-if="error" :id="errorId" role="alert" class="mt-1 text-xs whitespace-normal text-kore-destructive-text">{{ error }}</p>
     </div>
 </template>

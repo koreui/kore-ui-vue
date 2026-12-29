@@ -9,14 +9,16 @@ import { createDataTable, KORE_DATA_TABLE, type DataRow, type DataTableProps, ty
 import { useKeptFocus } from '../composables/kept-focus';
 import { useLook } from '../composables/look';
 import { EXPAND, SELECT, type TableColumn } from '../composables/table-columns';
+import { useSteadyFocus } from '../composables/steady-focus';
 import { useTableKeyboard } from '../composables/table-keyboard';
 import type { KoreIconSource } from '../config';
 import type { KorePaginator } from '../utils/paginator';
 import type { KoreBulkAction, KoreColumn, KorePinSide, KoreRowId, KoreTableFilter, KoreTablePreset, KoreTableQuery, KoreTableSelection, KoreTableView } from '../utils/table-types';
-import { formatNumber, valueAt } from '../utils/table-values';
+import { formatDate, formatNumber, valueAt } from '../utils/table-values';
 import { replaceText } from '../utils/text';
 import DataCards from './data-table/DataCards.vue';
 import DataCell from './data-table/DataCell.vue';
+import DataDescribed from './data-table/DataDescribed.vue';
 import DataHeaderMenu from './data-table/DataHeaderMenu.vue';
 import DataPills from './data-table/DataPills.vue';
 import DataToolbar from './data-table/DataToolbar.vue';
@@ -24,6 +26,7 @@ import KoreEmptyState from './KoreEmptyState.vue';
 import KoreLoading from './KoreLoading.vue';
 import KorePagination, { type KorePaginationVariant } from './KorePagination.vue';
 import KoreSkeletonTable from './KoreSkeletonTable.vue';
+import type { KoreTableSort } from './KoreTable.vue';
 
 const props = withDefaults(
     defineProps<{
@@ -46,6 +49,8 @@ const props = withDefaults(
         searchPlaceholder?: string;
         /** `false`: ordenar por una columna quita las demás. */
         multiSort?: boolean;
+        /** El orden con el que empieza el servidor. Lo pone `useTableVisit`. */
+        defaultSorts?: readonly KoreTableSort[];
         /** `false`: con las filas en el navegador, todas seguidas. */
         paginated?: boolean;
         perPageOptions?: readonly number[];
@@ -108,6 +113,11 @@ const slots = defineSlots<
     }
 >();
 
+const emit = defineEmits<{
+    /** La página pedida ya no existe. Justo después llega `update:query` con la última que hay. */
+    correctPage: [page: number];
+}>();
+
 const query = defineModel<Partial<KoreTableQuery> | null>('query');
 /** Los `id` elegidos, también los de otras páginas. */
 const selected = defineModel<KoreRowId[]>('selected', { default: () => [] });
@@ -157,7 +167,10 @@ const collapsed = computed<TableColumn[]>(() => {
 });
 const shown = computed(() => columns.visible.value.filter((c) => !collapsed.value.includes(c)));
 const canExpand = computed(() => Boolean(slots.detail) || collapsed.value.length > 0);
-watchEffect(() => (table.hasDetail.value = canExpand.value && !isCards.value));
+watchEffect(() => {
+    table.hasDetail.value = canExpand.value && !isCards.value;
+    table.folded.value = collapsed.value;
+});
 const utilities = computed(() => (canExpand.value ? 1 : 0) + (table.canSelect.value ? 1 : 0));
 
 /** Una zona que se desplaza y no tiene nada que enfocar no se puede recorrer con el teclado. */
@@ -188,7 +201,10 @@ watch(() => props.loading, (now) => {
 });
 onMounted(() => props.loading && (isCovered.value = true));
 onBeforeUnmount(() => clearTimeout(timer));
-useKeptFocus(root, () => isCovered.value);
+/** Con una celda abierta no se bloquea: perdería el foco, y con él lo que se está escribiendo. */
+const isInert = computed(() => isCovered.value && !table.editing.value);
+useKeptFocus(root, () => isInert.value);
+useSteadyFocus(root, table.patch);
 const isWaiting = computed(() => props.rows === null || props.rows === undefined);
 
 // ── Teclado y selección ─────────────────────────────────────────────────────
@@ -255,8 +271,9 @@ const titleOf = (item: DataRow, column: TableColumn): string | undefined => {
 function aggregateText(column: TableColumn): string {
     const value = table.aggregates.value?.[column.key];
     if (value === null || value === undefined) return '';
-    const format = column.type === 'number' && column.aggregate !== 'count' ? column : { decimals: undefined };
-    return formatNumber(value, format, config.form.number.locale);
+    const { locale } = config.form.number;
+    if (column.type === 'date' && column.aggregate !== 'count') return formatDate(value, column.dateFormat ?? { dateStyle: 'short' }, column.locale ?? locale, column.timezone ?? config.chart.timezone) ?? String(value);
+    return formatNumber(value, column.type === 'number' && column.aggregate !== 'count' ? column : {}, locale);
 }
 
 // ── Páginas ─────────────────────────────────────────────────────────────────
@@ -280,6 +297,7 @@ function goTo(page: number): void {
         if (cursor) table.update({ cursor });
         return;
     }
+    if (info?.pages && table.page.value > info.pages) emit('correctPage', page);
     table.update({ page, cursor: null });
 }
 const hasFooter = computed(() => props.paginated !== false && !isWaiting.value);
@@ -328,7 +346,7 @@ defineExpose({
         </div>
 
         <KoreSkeletonTable v-if="isWaiting" :columns="shown.length || 4" :rows="Math.min(table.perPage.value, 10)" :density class="rounded-none border-0" />
-        <div v-else class="relative" :inert="isCovered || undefined">
+        <div v-else class="relative" :inert="isInert || undefined">
             <div
                 ref="scroller"
                 class="max-sm:contain-inline-size kore-focus-inset"
@@ -338,10 +356,9 @@ defineExpose({
                 :role="overflows ? 'region' : undefined"
                 :aria-label="overflows ? (caption ?? messages.vue.table_rows) : undefined"
             >
-                <DataCards v-if="isCards && table.rows.value.length" @select="onSelect">
+                <DataCards v-if="isCards && table.rows.value.length" :row="keyboard.row.value" :cell="keyboard.cell.value" @select="onSelect">
                     <template #default="{ item, column }">
-                        <slot :name="(`cell-${column.key}` as 'cell-.')" :row="item.row" :value="valueAt(item.row, column.key)" :index="item.index"><DataCell :item :column /></slot>
-                        <span v-if="column.description?.(item.row)" class="mt-0.5 block text-xs font-normal text-kore-muted-fg">{{ column.description(item.row) }}</span>
+                        <DataDescribed :column :row="item.row"><slot :name="(`cell-${column.key}` as 'cell-.')" :row="item.row" :value="valueAt(item.row, column.key)" :index="item.index"><DataCell :item :column /></slot></DataDescribed>
                     </template>
                     <template v-if="$slots.detail" #detail="{ item }"><slot name="detail" :row="item.row" :index="item.index" /></template>
                 </DataCards>
@@ -417,9 +434,7 @@ defineExpose({
                                     :style="{ ...pinStyle(column.key), maxWidth: px(column.maxWidth) }"
                                     :title="titleOf(item, column)"
                                 >
-                                    <span v-if="column.descriptionPosition === 'above' && column.description?.(item.row)" class="mb-0.5 block text-xs text-kore-muted-fg">{{ column.description(item.row) }}</span>
-                                    <slot :name="(`cell-${column.key}` as 'cell-.')" :row="item.row" :value="valueAt(item.row, column.key)" :index><DataCell :item :column /></slot>
-                                    <span v-if="column.descriptionPosition !== 'above' && column.description?.(item.row)" class="mt-0.5 block text-xs text-kore-muted-fg">{{ column.description(item.row) }}</span>
+                                    <DataDescribed :column :row="item.row"><slot :name="(`cell-${column.key}` as 'cell-.')" :row="item.row" :value="valueAt(item.row, column.key)" :index><DataCell :item :column /></slot></DataDescribed>
                                 </td>
                             </tr>
                             <tr v-if="isExpanded(item)" class="bg-kore-muted/20">
@@ -427,7 +442,7 @@ defineExpose({
                                     <dl v-if="collapsed.length" class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                                         <div v-for="column in collapsed" :key="column.key" class="min-w-0">
                                             <dt class="text-xs text-kore-muted-fg">{{ column.label }}</dt>
-                                            <dd data-cell class="mt-0.5 break-words text-kore-fg"><slot :name="(`cell-${column.key}` as 'cell-.')" :row="item.row" :value="valueAt(item.row, column.key)" :index><DataCell :item :column /></slot></dd>
+                                            <dd data-cell class="mt-0.5 break-words text-kore-fg"><DataDescribed :column :row="item.row"><slot :name="(`cell-${column.key}` as 'cell-.')" :row="item.row" :value="valueAt(item.row, column.key)" :index><DataCell :item :column /></slot></DataDescribed></dd>
                                         </div>
                                     </dl>
                                     <slot name="detail" :row="item.row" :index />

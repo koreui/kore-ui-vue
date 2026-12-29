@@ -13,14 +13,20 @@ export function formatNumber(value: unknown, format: KoreNumberFormat, locale: s
     return `${format.prefix ?? ''}${text}${format.suffix ?? ''}`;
 }
 
+/** Una dirección que viene de los datos no puede ejecutar código. El navegador se salta los caracteres de control. */
+export function safeHref(url: string | null | undefined): string | undefined {
+    return url && !/^(?:javascript|vbscript|data):/i.test(url.replace(/[\u0000-\u0020]/g, '')) ? url : undefined;
+}
+
 /** Con su zona es un instante; sin ella, un día y una hora de calendario que no se mueven. */
-function parseDate(value: unknown): { date: Date; isInstant: boolean } | null {
+export function parseDate(value: unknown): { date: Date; isInstant: boolean } | null {
     if (value instanceof Date || typeof value === 'number') {
         const date = new Date(value);
         return Number.isNaN(date.getTime()) ? null : { date, isInstant: true };
     }
     if (typeof value !== 'string') return null;
-    const text = value.trim().replace(' ', 'T');
+    // Rust escribe la zona detrás del desfase: `-06:00[America/Mexico_City]`.
+    const text = value.trim().replace(/\[[^\]]*\]$/, '').replace(' ', 'T');
     if (!/^\d{4}-\d{2}-\d{2}/.test(text)) return null;
     const isInstant = /T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(text);
     const date = new Date(isInstant ? text : `${text.includes('T') ? text : `${text}T00:00`}Z`);
@@ -30,6 +36,18 @@ function parseDate(value: unknown): { date: Date; isInstant: boolean } | null {
 export function formatDate(value: unknown, options: Intl.DateTimeFormatOptions, locale: string, timezone: string): string | null {
     const parsed = parseDate(value);
     return parsed && new Intl.DateTimeFormat(localeTag(locale), { ...options, timeZone: parsed.isInstant ? timezone : 'UTC' }).format(parsed.date);
+}
+
+const days = new Map<string, Intl.DateTimeFormat>();
+
+/** El día de calendario, `2026-01-31`, en la zona en la que se enseña. */
+export function dayIn(value: unknown, timezone: string): string | null {
+    const parsed = parseDate(value);
+    if (!parsed) return null;
+    if (!parsed.isInstant) return parsed.date.toISOString().slice(0, 10);
+    let format = days.get(timezone);
+    if (!format) days.set(timezone, (format = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' })));
+    return format.format(parsed.date);
 }
 
 const STEPS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31_536_000], ['month', 2_592_000], ['week', 604_800], ['day', 86_400], ['hour', 3600], ['minute', 60], ['second', 1]];
@@ -72,14 +90,16 @@ export function cellText(column: KoreColumn, row: unknown, config: KoreConfig): 
  * Excel ejecuta lo que empieza por `=`, `+`, `-` o `@`: un nombre puesto por un usuario
  * no puede llegar como fórmula. Un número negativo sí es un número.
  */
-function csvCell(text: string): string {
-    const safe = /^[=+\-@\t\r]/.test(text) && !/^[+-]?\d+(?:[.,]\d+)*$/.test(text) ? `'${text}` : text;
+function csvCell(text: string, isNumber = false): string {
+    const isPlain = /^[+-]/.test(text) && (isNumber || /^[+-]?\d+(?:[.,]\d+)*$/.test(text));
+    const safe = /^[=+\-@\t\r]/.test(text) && !isPlain ? `'${text}` : text;
     return /[",;\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
 export function toCsv(columns: readonly KoreColumn[], rows: readonly unknown[], config: KoreConfig): string {
     const shown = columns.filter(({ type }) => type !== 'actions');
-    const lines = [shown.map((c) => c.label ?? c.key), ...rows.map((row) => shown.map((c) => cellText(c, row, config)))];
+    const isNumber = (c: KoreColumn, row: unknown): boolean => c.type === 'number' && !c.format && Number.isFinite(Number(valueAt(row, c.key)));
+    const lines = [shown.map((c) => csvCell(c.label ?? c.key)), ...rows.map((row) => shown.map((c) => csvCell(cellText(c, row, config), isNumber(c, row))))];
     // La marca del principio es para que Excel lea bien los acentos.
-    return `\uFEFF${lines.map((line) => line.map(csvCell).join(',')).join('\r\n')}`;
+    return `\uFEFF${lines.map((line) => line.join(',')).join('\r\n')}`;
 }

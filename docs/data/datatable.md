@@ -20,7 +20,7 @@ const columns: KoreColumn<Producto>[] = [
 
 ## Con el servidor
 
-Con un paginador de Laravel, cada cambio es una visita de Inertia que queda en la dirección: se puede recargar, compartir y volver atrás.
+Con un paginador de Laravel, cada cambio es una visita de Inertia que queda en la dirección: se puede recargar, compartir y volver atrás. Si la página pedida ya no existe, se pide la última que haya.
 
 ```vue
 <script setup lang="ts">
@@ -41,7 +41,7 @@ const tabla = useTableVisit({ filters, only: ['clientes'] });
 |---|---|
 | `filters` | Los de la tabla. `v-bind` se los pasa |
 | `only` | Las props que se vuelven a pedir. Sin ella, todas |
-| `defaults` | `{ perPage, sorts }`: lo que el servidor hace si no se le dice nada. No se escribe en la dirección |
+| `defaults` | `{ perPage, sorts }`: lo que el servidor hace si no se le dice nada. No se escribe en la dirección, y ese orden no se suma al que elija el usuario |
 | `name` | Un prefijo, si hay varias tablas en la página: `altas_page` |
 | `visit` | Lo demás que admite `router.get` |
 
@@ -60,6 +60,8 @@ const tabla = useTableVisit({ filters, only: ['clientes'] });
 | `date-range` | `alta_from=2026-01-01&alta_to=2026-01-31` |
 | Páginas | `page=2&per_page=50`, o `cursor=…` |
 | Filtro guardado | `preset=deudores` |
+
+Por eso un filtro no se puede llamar `q`, `sort`, `page`, `per_page`, `preset` ni `cursor`, ni como el extremo de otro (`saldo_min`). En desarrollo se avisa.
 
 ```rust
 #[laravel::query]
@@ -110,11 +112,11 @@ Lo que llega lo puede escribir cualquiera: compara el campo de `sort` con una li
 
 Para cualquier otra cosa, el slot `cell-<key>`.
 
-Con el servidor, los totales los calcula él: `:aggregates="{ saldo: 1200 }"`. En el navegador se suma lo filtrado, no solo la página.
+En las fechas sirven `min`, `max` y `count`. Con el servidor, los totales los calcula él: `:aggregates="{ saldo: 1200 }"`. En el navegador se suma lo filtrado, no solo la página.
 
 ## Filtros
 
-`type` es `text`, `select`, `multiselect`, `boolean`, `number`, `number-range`, `date` o `date-range`. Todos llevan `key`, `label`, `placeholder`, `hidden`, `pill` (el texto de su pastilla) y, para filtrar en el navegador, `column` o `match(fila, valor)`. En `number`, `operator` compara con `=`, `>=`, `<=`, `>` o `<`.
+`type` es `text`, `select`, `multiselect`, `boolean`, `number`, `number-range`, `date` o `date-range`. Todos llevan `key`, `label`, `placeholder`, `hidden`, `pill` (el texto de su pastilla) y, para filtrar en el navegador, `column` o `match(fila, valor)`. En `number`, `operator` compara con `=`, `>=`, `<=`, `>` o `<`. En el navegador, los de fecha buscan el día que se ve, en la zona de su columna.
 
 `filter-layout` los pone en un `popover`, desplegables bajo la barra (`slide-down`), siempre a la vista (`inline`) o en un cajón (`drawer`).
 
@@ -122,7 +124,7 @@ Los filtros guardados son `presets`: `{ key, label, icon, filters, sorts, search
 
 ## Selección y acciones
 
-`selectable` pone las casillas; si hay `bulkActions`, ya vienen. Una función dice qué filas se pueden elegir. Mayús+clic elige un tramo, y lo elegido se conserva al cambiar de página.
+`selectable` pone las casillas; si hay `bulkActions`, ya vienen. Una función dice qué filas se pueden elegir. Mayús+clic elige un tramo. Lo elegido se conserva al cambiar de página, y se suelta al buscar o filtrar.
 
 ```ts
 const bulkActions: KoreBulkAction<Cliente>[] = [
@@ -151,10 +153,12 @@ Las acciones de una fila son una columna `type: 'actions'`, con `label`, `icon`,
 { key: 'nombre', label: 'Nombre', editable: { validate: (v) => (v ? null : 'Escribe un nombre') } }
 
 const guardar = (cliente: Cliente, campo: string, valor: unknown) =>
-    visitAsync((visita) => router.patch(`/clientes/${cliente.id}`, { [campo]: valor }, { preserveState: true, preserveScroll: true, ...visita }));
+    visitAsync((visita) => router.patch(`/clientes/${cliente.id}`, { [campo]: valor }, { async: true, preserveState: true, preserveScroll: true, ...visita }));
 ```
 
-Intro guarda y Escape lo deja. Si el servidor lo rechaza, la celda se abre otra vez con lo escrito y el motivo. `editable.input` es `text`, `number`, `email`, `date`, `textarea` o `select`; una columna `boolean` se cambia con un interruptor.
+`async` es necesario: sin él, Inertia cancela un guardado en cuanto se guarda otra celda o se cambia de página, y la tabla lo da por fallido.
+
+Intro y salir de la celda guardan, y Escape lo deja. Si no se ha cambiado el texto, no se guarda nada. Si el servidor lo rechaza, la celda se abre otra vez con lo escrito y el motivo. En una fecha con hora se edita el día, y se guarda sin la hora. `editable.input` es `text`, `number`, `email`, `date`, `textarea` o `select`; una columna `boolean` se cambia con un interruptor.
 
 ## Exportar
 
@@ -164,7 +168,7 @@ Intro guarda y Escape lo deja. Si el servidor lo rechaza, la celda se abre otra 
 const exportar = (formato: string, { query, columns, selection }: KoreTableExport) => window.open(`/clientes/exportar?formato=${formato}`);
 ```
 
-`export-formats` son los que se ofrecen, y `file-name` el nombre. Un texto que empiece por `=`, `+`, `-` o `@` sale con un apóstrofo delante, para que Excel no lo ejecute.
+`export-formats` son los que se ofrecen, y `file-name` el nombre. Un texto que empiece por `=`, `+`, `-` o `@` sale con un apóstrofo delante, para que Excel no lo ejecute; los números negativos, no.
 
 ## Props
 
@@ -177,6 +181,7 @@ const exportar = (formato: string, { query, columns, selection }: KoreTableExpor
 | `caption` | — | El nombre de la tabla |
 | `searchable`, `searchPlaceholder` | `true` | |
 | `multiSort` | `true` | Ordenar por varias columnas |
+| `defaultSorts` | — | El orden con el que empieza el servidor. Lo pone `useTableVisit` |
 | `paginated` | `true` | `false`, todas seguidas |
 | `perPageOptions`, `paginatorVariant` | `datatable` | `default`, `simple`, `compact` o `minimal` |
 | `filtersOpen` | `false` | Con `slide-down`, empieza abierto |
@@ -191,13 +196,15 @@ const exportar = (formato: string, { query, columns, selection }: KoreTableExpor
 
 `v-model:query`, `v-model:selected`, `v-model:all-selected`, `v-model:hidden`, `v-model:pins` y `v-model:views` son opcionales. Los valores de fábrica se cambian en `createKoreUi({ datatable: { … } })`.
 
+Eventos: los de `v-model`, y `correct-page` cuando la página pedida ya no existe, justo antes de pedir la última que hay.
+
 Slots: `cell-<key>`, `header-<key>`, `filter-<key>` (`filter`, `value`, `set`), `detail` (lo que se despliega bajo la fila), `bulk`, `empty`, `before-toolbar`, `after-toolbar`, `toolbar-end` y `after-table`.
 
 Con un `ref`: `query`, `update()`, `selection()`, `clearSelection()` y `exportAs()`.
 
 ## Teclado
 
-`↑` y `↓` recorren las filas y `←` y `→`, sus celdas. `Espacio` elige la fila (con Mayús, un tramo), `Intro` abre o edita la celda, `/` va al buscador y `Escape` deja de recorrer.
+`↑` y `↓` recorren las filas y `←` y `→`, sus celdas. `Espacio` elige la fila (con Mayús, un tramo), `Intro` abre o edita la celda marcada, `/` va al buscador y `Escape` deja de recorrer.
 
 ## Diferencias con kore-ui
 

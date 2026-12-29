@@ -5,7 +5,7 @@ import { computed, onMounted, shallowRef } from 'vue';
 import { useDataTable, type DataRow } from '../../composables/data-table';
 import type { TableColumn } from '../../composables/table-columns';
 import { useLinkTag } from '../../composables/link';
-import { valueAt, cellText, formatDate, formatRelative } from '../../utils/table-values';
+import { valueAt, cellText, formatDate, formatRelative, safeHref } from '../../utils/table-values';
 import { replaceText } from '../../utils/text';
 import type { KoreTone } from '../../utils/palette';
 import KoreAvatar from '../KoreAvatar.vue';
@@ -62,11 +62,7 @@ const LINK = {
     destructive: 'text-kore-destructive-text hover:text-kore-destructive/80',
     info: 'text-kore-info-text hover:text-kore-info/80',
 };
-const href = computed(() => {
-    const url = props.column.href?.(row.value);
-    // Una dirección que viene de los datos no puede ejecutar código.
-    return url && !/^[\s\u0000-\u001f]*(?:javascript|vbscript|data):/i.test(url) ? url : null;
-});
+const href = computed(() => safeHref(props.column.href?.(row.value)));
 const target = computed(() => (props.column.newTab ? '_blank' : undefined));
 
 const imageName = computed(() => {
@@ -111,7 +107,7 @@ const editLabel = computed(() => replaceText(messages.vue.table_edit, { column: 
         :is="isEditable ? 'button' : href ? linkTag(href, target) : 'span'"
         v-else
         :type="isEditable ? 'button' : undefined"
-        :href="isEditable ? undefined : (href ?? undefined)"
+        :href="isEditable ? undefined : href"
         :target="isEditable ? undefined : target"
         :rel="!isEditable && href && target ? 'noopener noreferrer' : undefined"
         :data-activate="isEditable || undefined"
@@ -120,6 +116,7 @@ const editLabel = computed(() => replaceText(messages.vue.table_edit, { column: 
         :class="[
             isEditable && 'group/edit relative -mx-1 inline-block min-h-6 min-w-10 max-w-full rounded-kore-sm ps-1 pe-5 text-inherit hover:bg-kore-accent kore-transition kore-focus',
             isEditable && (column.align === 'right' ? 'text-end' : column.align === 'center' ? 'text-center' : 'text-start'),
+            isEditable && column.maxWidth && 'truncate align-bottom',
             isSaving && 'opacity-60',
             !isEditable && href && (column.type === 'link' ? ['inline-flex items-center gap-1 rounded-kore-sm font-medium underline-offset-2 hover:underline kore-transition kore-focus', LINK[column.color ?? 'primary']] : 'rounded-kore-sm text-kore-primary-text underline underline-offset-2 hover:text-kore-primary/80 kore-transition kore-focus'),
         ]"

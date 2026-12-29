@@ -315,7 +315,8 @@ export const es = {
         "filter_any": "Cualquiera",
         "filter_min": "mínimo",
         "filter_max": "máximo",
-        "table_rows": "Tabla"
+        "table_rows": "Tabla",
+        "table_bad_number": "Escribe un número"
     }
 };
 

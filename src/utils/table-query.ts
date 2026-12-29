@@ -100,10 +100,36 @@ function filterEntries(filter: KoreTableFilter, value: KoreFilterValue, prefix: 
 }
 
 const prefixOf = (name?: string): string => (name ? `${name}_` : '');
-const splitUrl = (url: string): [string, URLSearchParams] => {
-    const [path = '', query = ''] = url.split('#')[0]!.split('?');
-    return [path, new URLSearchParams(query)];
+const splitUrl = (url: string): [string, URLSearchParams, string] => {
+    const [rest = '', ...anchor] = url.split('#');
+    const [path = '', query = ''] = rest.split('?');
+    return [path, new URLSearchParams(query), anchor.length ? `#${anchor.join('#')}` : ''];
 };
+const OWN = ['q', 'sort', 'page', 'per_page', 'preset', 'cursor'];
+
+/** Los nombres que se pisan en la dirección: con los de la propia tabla, o entre filtros. */
+export function clashingNames(filters: readonly KoreTableFilter[]): string[] {
+    const seen = new Set(OWN);
+    return filters.flatMap((filter) => namesOf(filter, '').map((name) => name.replace(/\[\]$/, ''))).filter((name) => seen.has(name) || !seen.add(name));
+}
+
+/** El valor es de ese tipo de filtro. Una vista guardada puede ser de cuando era otro. */
+export function fitsFilter(filter: KoreTableFilter, value: unknown): boolean {
+    switch (filter.type) {
+        case 'multiselect':
+        case 'date-range':
+            return Array.isArray(value);
+        case 'number-range':
+            return typeof value === 'object' && value !== null && !Array.isArray(value);
+        case 'boolean':
+        case 'number':
+            return typeof value === filter.type;
+        case 'select':
+            return typeof value === 'string' || typeof value === 'number';
+        default:
+            return typeof value === 'string';
+    }
+}
 
 export function readTableQuery(url: string, options: TableUrlOptions & { perPage: number }): KoreTableQuery {
     const [, params] = splitUrl(url);
@@ -130,9 +156,9 @@ export function readTableQuery(url: string, options: TableUrlOptions & { perPage
 
 /** La misma dirección con el estado de la tabla. Los parámetros que no son suyos se quedan. */
 export function writeTableQuery(url: string, query: KoreTableQuery, options: TableUrlOptions & { perPage: number }): string {
-    const [path, params] = splitUrl(url);
+    const [path, params, anchor] = splitUrl(url);
     const prefix = prefixOf(options.name);
-    const names = new Set(['q', 'sort', 'page', 'per_page', 'preset', 'cursor'].map((name) => prefix + name));
+    const names = new Set(OWN.map((name) => prefix + name));
     for (const filter of options.filters ?? []) for (const name of namesOf(filter, prefix)) names.add(name.replace(/\[\]$/, ''));
     for (const name of [...params.keys()]) if (names.has(name.replace(/\[\d*\]$/, ''))) params.delete(name);
 
@@ -148,12 +174,12 @@ export function writeTableQuery(url: string, query: KoreTableQuery, options: Tab
 
     // `[]` y `,` son legales aquí y así la dirección se puede leer.
     const text = params.toString().replaceAll('%5B', '[').replaceAll('%5D', ']').replaceAll('%2C', ',');
-    return text ? `${path}?${text}` : path;
+    return `${path}${text && `?${text}`}${anchor}`;
 }
 
 /** Los dos parámetros iguales pintan la misma tabla. */
 export const sameQuery = (a: KoreTableQuery, b: KoreTableQuery): boolean => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
 const ordered = ({ filters, ...rest }: KoreTableQuery): unknown => [
     rest.search.trim(), rest.sorts.map(({ key, direction }) => [key, direction]), rest.page, rest.perPage, rest.preset, rest.cursor,
-    Object.entries(filters).filter(([, v]) => !isEmptyFilter(v)).sort(([x], [y]) => (x < y ? -1 : 1)),
+    Object.entries(filters).filter(([, v]) => !isEmptyFilter(v)).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v] as const).sort(([x], [y]) => (x < y ? -1 : 1)),
 ];

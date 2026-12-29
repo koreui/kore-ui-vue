@@ -1,7 +1,7 @@
 <!-- Encima de las filas: filtros guardados, búsqueda, filtros, columnas y acciones en bloque. -->
 <script setup lang="ts">
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Columns3, Download, Ellipsis, FunnelX, Funnel, Search, X } from '@lucide/vue';
-import { computed, shallowRef, useId, useTemplateRef } from 'vue';
+import { computed, nextTick, shallowRef, useId, useTemplateRef } from 'vue';
 import { useDataTable } from '../../composables/data-table';
 import type { KoreBulkAction } from '../../utils/table-types';
 import { replaceText } from '../../utils/text';
@@ -54,6 +54,22 @@ const isAnyBulkBusy = computed(() => bulk.value.some(isBusy));
 const sortable = computed(() => table.columns.visible.value.filter((c) => c.sortable));
 const count = (n: number): string => new Intl.NumberFormat(table.config.form.number.locale.replaceAll('_', '-')).format(n);
 
+/** El navegador ya ha cambiado la lista; manda el `v-model`, que puede no aceptarlo. */
+async function setPerPage(event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    const asked = Number(select.value);
+    table.update({ perPage: asked });
+    await nextTick();
+    if (table.query.value.perPage !== asked) select.value = String(table.perPage.value);
+}
+/** Al salir del buscador se ve lo que se está buscando, también si el padre no lo ha aceptado. */
+const searchKey = shallowRef(0);
+async function onSearchLeave(event: FocusEvent): Promise<void> {
+    const text = (event.target as HTMLInputElement).value?.trim();
+    await nextTick();
+    if (text !== undefined && event.target instanceof HTMLInputElement && text !== table.query.value.search.trim()) searchKey.value++;
+}
+
 defineExpose({ focusSearch: () => (search.value ? (search.value.focus(), true) : false) });
 const COUNT = 'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-kore-primary px-1 text-xs font-medium text-kore-primary-fg';
 </script>
@@ -84,9 +100,10 @@ const COUNT = 'inline-flex h-5 min-w-5 items-center justify-center rounded-full 
     <div class="border-b border-kore-border">
         <div class="flex flex-col items-start justify-between gap-3 px-4 py-3 sm:flex-row sm:items-center">
             <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                <div v-if="searchable" class="min-w-44 flex-1 sm:min-w-65 sm:flex-none">
+                <div v-if="searchable" class="min-w-44 flex-1 sm:min-w-65 sm:flex-none" @focusout="onSearchLeave">
                     <KoreInput
                         ref="search"
+                        :key="searchKey"
                         type="search"
                         size="sm"
                         :icon="Search"
@@ -162,7 +179,7 @@ const COUNT = 'inline-flex h-5 min-w-5 items-center justify-center rounded-full 
                 </KoreDropdown>
                 <div v-if="table.props.paginated !== false" class="flex items-center gap-2 text-[0.8125rem] text-kore-muted-fg">
                     <label :for="perPageId">{{ texts.per_page }}</label>
-                    <select :id="perPageId" class="min-h-(--kore-control-sm) py-0 ps-2 pe-7 text-[0.8125rem] pointer-coarse:text-base kore-control" :value="table.perPage.value" @change="table.update({ perPage: Number(($event.target as HTMLSelectElement).value) })">
+                    <select :id="perPageId" class="min-h-(--kore-control-sm) py-0 ps-2 pe-7 text-[0.8125rem] pointer-coarse:text-base kore-control" :value="table.perPage.value" @change="setPerPage">
                         <option v-for="size in sizes" :key="size" :value="size">{{ size }}</option>
                     </select>
                 </div>
@@ -175,7 +192,7 @@ const COUNT = 'inline-flex h-5 min-w-5 items-center justify-center rounded-full 
                 {{ count(table.selection.count.value) }} {{ texts.selected }}
                 <span v-if="table.selection.hasOthers.value">{{ messages.vue.table_other_pages }}</span>
             </span>
-            <button v-if="table.selection.canSelectAll.value" type="button" class="rounded-kore-sm text-sm font-medium text-kore-primary-text hover:underline kore-focus" @click="table.selection.selectAll">{{ replaceText(messages.vue.table_select_matching, { total: count(table.total.value ?? 0) }) }}</button>
+            <button v-if="table.selection.canSelectAll.value" type="button" class="rounded-kore-sm text-sm font-medium text-kore-primary-text hover:underline kore-focus" @click="table.selection.selectAll">{{ replaceText(messages.vue.table_select_matching, { total: count(table.selection.available.value ?? 0) }) }}</button>
             <button type="button" class="rounded-kore-sm text-sm font-medium text-kore-primary-text hover:underline kore-focus" @click="table.selection.clear">{{ messages.vue.table_clear_selection }}</button>
             <slot name="bulk" :selection="table.selection.selection()" :clear="table.selection.clear" />
             <KoreDropdown v-if="bulk.length" :width="240" :aria-label="texts.actions">

@@ -317,6 +317,7 @@ export const en: KoreMessages = {
         "filter_any": "Any",
         "filter_min": "minimum",
         "filter_max": "maximum",
-        "table_rows": "Table"
+        "table_rows": "Table",
+        "table_bad_number": "Enter a number"
     }
 };

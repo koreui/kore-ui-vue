@@ -17,7 +17,10 @@ export function useTableKeyboard(options: {
     const { root } = options;
     const row = shallowRef(-1);
     const cell = shallowRef(-1);
-    const reset = (): void => void (row.value = cell.value = -1);
+    /** Donde estaba el foco al empezar a recorrer: desde entonces manda la celda marcada. */
+    let left: Element | null = null;
+    let holdsSpace = false;
+    const reset = (): void => void ((row.value = cell.value = -1), (left = null));
     const rowNode = (): HTMLElement | null => root.value?.querySelectorAll<HTMLElement>('[data-row]')[row.value] ?? null;
 
     // Otra página: la tercera fila ya no es la misma.
@@ -50,31 +53,50 @@ export function useTableKeyboard(options: {
         if (key === 'ArrowDown' || key === 'ArrowUp') {
             if (!count) return;
             event.preventDefault();
+            left = active;
             row.value = row.value === -1 ? 0 : Math.min(count - 1, Math.max(0, row.value + (key === 'ArrowDown' ? 1 : -1)));
             return rowNode()?.scrollIntoView?.({ block: 'nearest' });
         }
         if (row.value === -1) return;
         if (key === 'ArrowRight' || key === 'ArrowLeft') {
             event.preventDefault();
+            left = active;
             const isRtl = getComputedStyle(root.value!).direction === 'rtl';
             const step = (key === 'ArrowRight') === !isRtl ? 1 : -1;
             cell.value = Math.min(options.columns() - 1, Math.max(0, cell.value + step));
             return rowNode()?.querySelectorAll('[data-cell]')[cell.value]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
         }
-        // Con un botón enfocado, Intro y Espacio son suyos.
-        if (active instanceof HTMLElement && active.closest('button, a[href], [role=button]')) return;
+        // Con un botón recién enfocado, Intro y Espacio son suyos.
+        if (active !== left && active instanceof HTMLElement && active.closest('button, a[href], [role=button]')) return;
         if (key === 'Enter') {
             const target = rowNode()?.querySelectorAll('[data-cell]')[Math.max(0, cell.value)]?.querySelector<HTMLElement>('[data-activate], a[href], button');
-            if (target) event.preventDefault();
+            event.preventDefault();
             target?.click();
         } else if (key === ' ') {
             event.preventDefault();
+            holdsSpace = true;
             const id = options.ids()[row.value];
             if (id !== undefined) options.toggleRow(id, event.shiftKey);
         }
     }
 
-    onMounted(() => document.addEventListener('keydown', onKeydown));
-    onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
+    /** Firefox pulsa el botón al soltar la barra, aunque la pulsación se haya usado para otra cosa. */
+    function onKeyup(event: KeyboardEvent): void {
+        if (event.key !== ' ' || !holdsSpace) return;
+        holdsSpace = false;
+        event.preventDefault();
+    }
+    const onFocus = (event: FocusEvent): void => void (event.target !== left && (left = null));
+
+    onMounted(() => {
+        document.addEventListener('keydown', onKeydown);
+        document.addEventListener('keyup', onKeyup);
+        document.addEventListener('focusin', onFocus);
+    });
+    onBeforeUnmount(() => {
+        document.removeEventListener('keydown', onKeydown);
+        document.removeEventListener('keyup', onKeyup);
+        document.removeEventListener('focusin', onFocus);
+    });
     return { row, cell, reset };
 }

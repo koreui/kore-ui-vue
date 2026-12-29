@@ -41,11 +41,18 @@ function setDates(filter: KoreTableFilter, value: unknown): void {
     if (dates.length === 1) drafts[filter.key] = [dates[0]!, null];
     else now(filter, dates.length ? dates : null);
 }
+function discard(): void {
+    timers.forEach(clearTimeout);
+    timers.clear();
+    for (const key of Object.keys(drafts)) delete drafts[key];
+}
 // Quitar los filtros gana a lo que estuviera a medio escribir.
+watch(table.filterResets, discard, { flush: 'sync' });
 watch(() => table.query.value.filters, () => {
     for (const key of Object.keys(drafts)) if (!timers.has(key)) delete drafts[key];
 });
-onBeforeUnmount(() => [...timers.keys()].forEach(commit));
+// Al cerrar el panel se pide lo escrito. Al irse la tabla con su página, ya no.
+onBeforeUnmount(() => (table.isAlive() ? [...timers.keys()].forEach(commit) : discard()));
 
 const yesNo = (filter: KoreTableFilter): { value: string; label: string }[] =>
     filter.type === 'boolean' ? [{ value: '1', label: filter.trueLabel ?? messages.ui.yes }, { value: '0', label: filter.falseLabel ?? messages.ui.no }] : [];

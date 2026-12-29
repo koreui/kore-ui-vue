@@ -6,6 +6,7 @@ import { useDataTable, type DataRow } from '../../composables/data-table';
 import { useLinkTag } from '../../composables/link';
 import type { TableColumn } from '../../composables/table-columns';
 import type { KoreRowAction } from '../../utils/table-types';
+import { safeHref } from '../../utils/table-values';
 import KoreDropdown from '../KoreDropdown.vue';
 import KoreDropdownItem from '../KoreDropdownItem.vue';
 import KoreDropdownSeparator from '../KoreDropdownSeparator.vue';
@@ -23,10 +24,11 @@ const actions = computed<readonly KoreRowAction[]>(() => {
     return list.filter(({ hidden }) => !(typeof hidden === 'function' ? hidden(item.row) : hidden));
 });
 const isInline = computed(() => props.column.type === 'actions' && props.column.display === 'inline');
-const isOff = (action: KoreRowAction): boolean => Boolean(typeof action.disabled === 'function' ? action.disabled(props.item.row) : action.disabled);
+const hrefOf = (action: KoreRowAction): string | undefined => safeHref(action.href?.(props.item.row));
+/** Un enlace sin dirección a la que ir tampoco se puede pulsar. */
+const isOff = (action: KoreRowAction): boolean => (action.href && !hrefOf(action)) || Boolean(typeof action.disabled === 'function' ? action.disabled(props.item.row) : action.disabled);
 const isBusy = (action: KoreRowAction): boolean => table.running.has(`${String(props.item.id)}:${action.label}`);
 const isAnyBusy = computed(() => actions.value.some(isBusy));
-const hrefOf = (action: KoreRowAction): string | undefined => action.href?.(props.item.row);
 
 function onSelect(action: KoreRowAction): void {
     if (!action.href && !isOff(action)) void table.runRowAction(action, props.item);

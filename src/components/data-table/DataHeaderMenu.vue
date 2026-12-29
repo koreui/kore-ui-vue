@@ -13,6 +13,15 @@ const table = useDataTable();
 const { datatable: texts } = table.config.messages;
 const direction = computed(() => table.directionOf(props.column));
 const pin = computed(() => table.columns.pinOf(props.column));
+/** El botón se va con su columna: el foco pasa a la que queda en su sitio. */
+function hide(): void {
+    const at = table.columns.visible.value.findIndex(({ key }) => key === props.column.key);
+    table.columns.toggleHidden(props.column.key);
+    table.rescueFocus((root) => {
+        const next = table.columns.visible.value[Math.min(at, table.columns.visible.value.length - 1)];
+        return next && root.querySelector<HTMLElement>(`th[data-column="${CSS.escape(next.key)}"] button`);
+    });
+}
 const label = computed(() => `${texts.column_options}: ${props.column.label}`);
 </script>
 
@@ -37,7 +46,7 @@ const label = computed(() => `${texts.column_options}: ${props.column.label}`);
         <KoreDropdownItem :icon="Pin" :label="pin === 'right' ? texts.unpin : texts.pin_right" :color="pin === 'right' ? 'primary' : undefined" @click="table.columns.togglePin(column.key, 'right')" />
         <template v-if="canHide && column.hideable !== false">
             <KoreDropdownSeparator />
-            <KoreDropdownItem :icon="EyeOff" :label="texts.hide_column" @click="table.columns.toggleHidden(column.key)" />
+            <KoreDropdownItem :icon="EyeOff" :label="texts.hide_column" @click="hide" />
         </template>
     </KoreDropdown>
 </template>

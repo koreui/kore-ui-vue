@@ -1,14 +1,14 @@
 /** El estado de `KoreDataTable` y todo lo que se puede hacer con él. Sus piezas lo reciben con `inject`. */
-import { computed, inject, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef, watch, type InjectionKey, type Ref } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef, watch, type InjectionKey, type Ref } from 'vue';
 import type { KoreTableSort } from '../components/KoreTable.vue';
 import { useKoreConfig } from '../config';
 import { announce } from '../utils/announce';
 import { readPaginator, type KorePaginator } from '../utils/paginator';
 import { equalPlain } from '../utils/plain';
 import { aggregateRows, filterRows, sortRows } from '../utils/table-local';
-import { isEmptyFilter, newQuery } from '../utils/table-query';
+import { fitsFilter, isEmptyFilter, newQuery, sameQuery } from '../utils/table-query';
 import type { KoreBulkAction, KoreColumn, KoreEditable, KoreFilterValue, KorePinSide, KoreRowAction, KoreRowId, KoreTableFilter, KoreTablePreset, KoreTableQuery, KoreTableSelection, KoreTableView } from '../utils/table-types';
-import { toCsv, valueAt } from '../utils/table-values';
+import { dayIn, toCsv, valueAt } from '../utils/table-values';
 import { replaceText } from '../utils/text';
 import { useConfirm, type KoreConfirmOptions } from './confirm';
 import { EXPAND, SELECT, useTableColumns, type TableColumn } from './table-columns';
@@ -24,6 +24,7 @@ export interface DataTableProps {
     bulkActions?: readonly KoreBulkAction[];
     selectable?: boolean | ((row: any) => boolean);
     multiSort?: boolean;
+    defaultSorts?: readonly KoreTableSort[];
     perPageOptions?: readonly number[];
     exporter?: boolean | ((format: string, context: KoreTableExport) => unknown);
     fileName?: string;
@@ -61,6 +62,20 @@ export type DataTable = ReturnType<typeof createDataTable>;
 export const KORE_DATA_TABLE: InjectionKey<DataTable> = Symbol('kore-data-table');
 export const useDataTable = (): DataTable => inject(KORE_DATA_TABLE)!;
 
+type EditorKind = NonNullable<KoreEditable<any>['input']>;
+interface Editing {
+    cell: string;
+    id: KoreRowId;
+    kind: EditorKind;
+    draft: string;
+    /** El texto con el que se abrió. Si sigue igual, no hay nada que guardar. */
+    original: string;
+    /** La ha vuelto a abrir un rechazo, y puede que ya se esté escribiendo en otro sitio. */
+    isRetry: boolean;
+}
+const sameSorts = (a: readonly KoreTableSort[], b: readonly KoreTableSort[]): boolean =>
+    a.length === b.length && a.every(({ key, direction }, i) => key === b[i]!.key && direction === b[i]!.direction);
+
 const cellKey = (id: KoreRowId, key: string): string => `${String(id)}\u0000${key}`;
 
 /** Una copia de la fila con otro valor en esa celda. */
@@ -92,15 +107,28 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
 
     const activeView = shallowRef<string | null>(null);
 
+    /** Lo pedido en esta misma tarea: el `v-model` del padre todavía no ha vuelto. */
+    let ahead: KoreTableQuery | null = null;
+    /** Sube cuando se quitan o se cambian los filtros de golpe: gana a lo que se esté escribiendo. */
+    const filterResets = shallowRef(0);
+
     function update(patch: Partial<KoreTableQuery>): void {
-        const next = { ...query.value, ...patch };
-        if (!('page' in patch) && !('cursor' in patch)) Object.assign(next, { page: 1, cursor: null });
-        const changesRows = 'search' in patch || 'filters' in patch;
+        if ('filters' in patch) filterResets.value++;
+        apply(patch);
+    }
+    function apply(patch: Partial<KoreTableQuery>): void {
+        const base = ahead ?? query.value;
+        const next = { ...base, ...patch };
+        const isSame = sameQuery(next, base);
+        if (!isSame && !('page' in patch) && !('cursor' in patch)) Object.assign(next, { page: 1, cursor: null });
+        const changesRows = !isSame && ('search' in patch || 'filters' in patch);
         // Tocar un filtro a mano ya no es el filtro guardado, ni la vista.
         if (changesRows && !('preset' in patch)) next.preset = null;
         if (!('page' in patch) && !('cursor' in patch)) activeView.value = null;
         // Lo elegido puede haber quedado fuera, y una acción sobre algo que no se ve es un susto.
         if (changesRows) selection.clear();
+        ahead = next;
+        void nextTick(() => (ahead = null));
         models.query.value = next;
     }
 
@@ -152,8 +180,19 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
         all: models.all,
         page: () => rows.value,
         total: () => total.value,
+        eligible: () => (isLocal.value ? eligible.value : null),
         query: () => query.value,
         known: () => (isLocal.value ? seenIds(matching.value) : rows.value),
+    });
+
+    const eligible = computed(() => {
+        const can = props.selectable;
+        return typeof can === 'function' ? matching.value.filter((row) => can(row)).length : matching.value.length;
+    });
+    // Una fila que ya no está no puede seguir contando, ni ir en la próxima acción.
+    const localIds = computed(() => new Set(seenIds(props.rows as readonly any[]).map(({ id }) => String(id))));
+    watch(() => (isLocal.value && models.selected.value.length ? localIds.value : null), (now, before) => {
+        if (now && before) selection.drop([...before].filter((id) => !now.has(id)));
     });
 
     // ── Columnas ────────────────────────────────────────────────────────────
@@ -163,8 +202,10 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
         set: (value) => (models.hidden.value = value),
     });
     const hasDetail = shallowRef(false);
+    /** Las que están plegadas porque no caben. */
+    const folded = shallowRef<readonly TableColumn[]>([]);
     const columns = useTableColumns({
-        columns: () => props.columns, hidden, pins: models.pins, root,
+        columns: () => props.columns, hidden, pins: models.pins, root, folded: () => folded.value,
         utilities: () => [...(hasDetail.value ? [EXPAND] : []), ...(canSelect.value ? [SELECT] : [])],
     });
 
@@ -173,10 +214,13 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
     const sortKeyOf = (column: KoreColumn): string => column.sortKey ?? column.key;
     const directionOf = (column: KoreColumn): 'asc' | 'desc' | undefined => query.value.sorts.find((s) => s.key === sortKeyOf(column))?.direction;
 
+    /** El orden con el que empieza el servidor. No es de nadie: no lleva pastilla, y no se suma al que se elija. */
+    const isDefaultSort = computed(() => sameSorts(query.value.sorts, props.defaultSorts ?? []));
+
     function setSort(column: KoreColumn, direction: 'asc' | 'desc' | null): void {
         const key = sortKeyOf(column);
         const { sorts } = query.value;
-        const others = props.multiSort === false ? [] : sorts.filter((s) => s.key !== key);
+        const others = props.multiSort === false || (isDefaultSort.value && !directionOf(column)) ? [] : sorts.filter((s) => s.key !== key);
         if (direction === null) return update({ sorts: sorts.filter((s) => s.key !== key) });
         const isKnown = sorts.some((s) => s.key === key);
         // Al cambiar de sentido conserva su puesto: el que manda sigue mandando.
@@ -186,19 +230,22 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
     /** Ascendente, descendente y sin orden. */
     function toggleSort(column: KoreColumn): void {
         const now = directionOf(column);
-        setSort(column, now === undefined ? 'asc' : now === 'asc' ? 'desc' : null);
+        // Quitar el de fábrica lo volvería a poner: se pasa al otro sentido.
+        const next = now === undefined ? 'asc' : now === 'asc' ? 'desc' : null;
+        setSort(column, isDefaultSort.value && now ? (now === 'asc' ? 'desc' : 'asc') : next);
     }
     const sortPills = computed(() =>
-        query.value.sorts.map((sort) => ({ ...sort, label: columns.all.value.find((c) => sortKeyOf(c) === sort.key)?.label ?? sort.key })),
+        isDefaultSort.value ? [] : query.value.sorts.map((sort) => ({ ...sort, label: columns.all.value.find((c) => sortKeyOf(c) === sort.key)?.label ?? sort.key })),
     );
 
     // ── Filtros ─────────────────────────────────────────────────────────────
 
     const setFilter = (key: string, value: KoreFilterValue): void => {
-        const filters = { ...query.value.filters };
+        const before = (ahead ?? query.value).filters;
+        const filters = { ...before };
         if (isEmptyFilter(value)) delete filters[key];
         else filters[key] = value;
-        if (!equalPlain(filters, query.value.filters)) update({ filters });
+        if (!equalPlain(filters, before)) apply({ filters });
     };
     const activeFilters = computed(() => filterDefs.value.filter((f) => !isEmptyFilter(query.value.filters[f.key])));
 
@@ -227,7 +274,9 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
         if (activeView.value === view.id) return clearView();
         models.hidden.value = [...view.hidden];
         models.pins.value = { ...view.pins };
-        update({ ...view.query, preset: null });
+        // Desde que se guardó, un filtro puede haber cambiado de tipo o ya no existir.
+        const filters = Object.fromEntries(Object.entries(view.query.filters ?? {}).filter(([key, value]) => filterDefs.value.some((f) => f.key === key && fitsFilter(f, value))));
+        update({ ...view.query, filters, preset: null });
         activeView.value = view.id;
     }
     function deleteView(id: string): void {
@@ -286,8 +335,29 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
         }
     }
 
-    const runRowAction = (action: KoreRowAction, { row, id }: DataRow): Promise<boolean> =>
-        run(`${String(id)}:${action.label}`, typeof action.confirm === 'function' ? action.confirm(row) : action.confirm, () => action.run?.(row));
+    async function runRowAction(action: KoreRowAction, { row, id, index }: DataRow): Promise<void> {
+        const asked = query.value;
+        const isDone = await run(`${String(id)}:${action.label}`, typeof action.confirm === 'function' ? action.confirm(row) : action.confirm, () => action.run?.(row));
+        await nextTick();
+        if (!isDone || !isAlive || !sameQuery(asked, query.value) || rows.value.some((item) => item.id === id)) return;
+        if (!isLocal.value) selection.drop([id]);
+        // El botón se ha ido con su fila: el foco pasa a la que ocupa su sitio.
+        rescueFocus((el) => {
+            const nodes = el.querySelectorAll('[data-row]');
+            const buttons = nodes[Math.min(index, nodes.length - 1)]?.querySelectorAll<HTMLElement>('button');
+            return buttons?.[buttons.length - 1];
+        });
+    }
+
+    /** Si el foco se ha quedado en ninguna parte, lo lleva a otro sitio de la tabla. Un diálogo tarda en devolverlo. */
+    function rescueFocus(find: (root: HTMLElement) => HTMLElement | null | undefined): void {
+        for (const delay of [0, 150, 400]) {
+            setTimeout(() => {
+                if (!isAlive || !root.value || document.activeElement !== document.body) return;
+                (find(root.value) ?? root.value.querySelector<HTMLElement>('button, input'))?.focus({ preventScroll: true });
+            }, delay);
+        }
+    }
 
     async function runBulk(action: KoreBulkAction): Promise<void> {
         const chosen = selection.selection();
@@ -297,7 +367,10 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
             ? { ...confirm, title: fill(confirm.title), description: confirm.description === undefined ? undefined : fill(confirm.description) }
             : confirm === undefined ? undefined : fill(confirm);
         const isDone = await run(`bulk:${action.label}`, question, () => action.run(chosen));
-        if (isDone && !action.keepSelection) selection.clear();
+        if (!isDone || action.keepSelection || !isAlive) return;
+        // Lo que se haya elegido mientras tanto se queda.
+        if (!chosen.all) selection.drop(chosen.ids);
+        else if (models.all.value) selection.clear();
     }
 
     // ── Exportar ────────────────────────────────────────────────────────────
@@ -324,7 +397,9 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
 
     // ── Editar en su sitio ──────────────────────────────────────────────────
 
-    const editing = ref<{ cell: string; draft: unknown } | null>(null);
+    const editing = ref<Editing | null>(null);
+    /** Vue está moviendo nodos: lo que pierda el foco no lo ha dejado nadie. */
+    const patch = { isOn: false };
     const cellErrors = shallowReactive(new Map<string, string>());
     /** Lo que se acaba de escribir, mientras el servidor contesta. */
     const pending = shallowReactive(new Map<string, unknown>());
@@ -339,10 +414,33 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
         return pending.has(cell) ? withValue(item.row, column.key, pending.get(cell)) : item.row;
     };
 
+    function editorText(column: KoreColumn, value: unknown, kind: EditorKind): string {
+        if (kind !== 'date') return String(value ?? '').replace(/\r\n?/g, '\n');
+        return dayIn(value, (column.type === 'date' && column.timezone) || config.chart.timezone) ?? '';
+    }
+    function openEditor(item: DataRow, column: KoreColumn, draft: unknown, isRetry: boolean): void {
+        const value: unknown = valueAt(item.row, column.key);
+        const editor = editorOf(column);
+        const guess = editor?.options ? 'select' : column.type === 'number' || column.type === 'date' ? column.type : 'text';
+        const given = editor?.input ?? guess;
+        // Un `<input>` se comería los saltos de línea.
+        const kind = given === 'text' && typeof value === 'string' && /[\r\n]/.test(value) ? 'textarea' : given;
+        editing.value = { cell: cellKey(item.id, column.key), id: item.id, kind, isRetry, draft: editorText(column, draft, kind), original: editorText(column, value, kind) };
+    }
     function startEdit(item: DataRow, column: KoreColumn): void {
         if (isSaving(item, column)) return;
-        editing.value = { cell: cellKey(item.id, column.key), draft: valueAt(item.row, column.key) ?? '' };
+        if (editing.value) cellErrors.delete(editing.value.cell);
+        cellErrors.delete(cellKey(item.id, column.key));
+        openEditor(item, column, valueAt(item.row, column.key), false);
     }
+    const failCell = (item: DataRow, column: KoreColumn, text: string): void => void cellErrors.set(cellKey(item.id, column.key), text);
+    // La fila que se editaba ya no está, y no puede reaparecer abierta en otra página.
+    watch(rows, (list) => {
+        if (!editing.value && !cellErrors.size) return;
+        const here = new Set(list.map(({ id }) => String(id)));
+        if (editing.value && !here.has(String(editing.value.id))) cancelEdit();
+        for (const cell of cellErrors.keys()) if (!here.has(cell.split('\u0000')[0]!)) cellErrors.delete(cell);
+    });
     function cancelEdit(): void {
         if (editing.value) cellErrors.delete(editing.value.cell);
         editing.value = null;
@@ -367,12 +465,13 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
         } catch (error) {
             if (!isAlive) return;
             const text = errorText(error);
+            if (!rows.value.some(({ id }) => id === item.id)) return void (actionError.value = text);
             cellErrors.set(cell, text);
             if (column.type === 'boolean') {
                 if (root.value) announce(text, root.value);
             }
             // Vuelve con lo que se escribió, para corregirlo; si se está editando otra, no se la quita.
-            else editing.value ??= { cell, draft: value };
+            else if (!editing.value) openEditor(item, column, value, true);
         } finally {
             pending.delete(cell);
         }
@@ -391,11 +490,11 @@ export function createDataTable(props: Readonly<DataTableProps>, models: Models,
     const toggleExpanded = (id: KoreRowId): void => void (expanded.delete(String(id)) || expanded.add(String(id)));
 
     return {
-        props, config, isLocal, query, update, rows, total, page, perPage, server, canSelect, selection, columns, hasDetail,
+        props, config, isLocal, query, update, filterResets, isAlive: () => isAlive, rows, total, page, perPage, server, canSelect, selection, columns, hasDetail, folded, isDefaultSort,
         directionOf, setSort, toggleSort, sortPills, filterDefs, activeFilters, setFilter,
         applyPreset, clearPreset, views: models.views, activeView, saveView, applyView, clearView, deleteView,
-        actionError, running, runRowAction, runBulk, canExport, exportAs,
-        editing, editorOf, isEditing, isSaving, cellErrorOf, shownRow, startEdit, cancelEdit, saveCell,
+        actionError, running, runRowAction, rescueFocus, runBulk, canExport, exportAs,
+        editing, editorOf, isEditing, isSaving, cellErrorOf, shownRow, startEdit, cancelEdit, saveCell, failCell, patch,
         aggregates, expanded, toggleExpanded,
     };
 }
