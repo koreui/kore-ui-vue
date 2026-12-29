@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar
+
+- La librería se publica en un archivo por módulo: cada página de tu aplicación carga solo los componentes que usa. Antes, una página con un botón cargaba también la tabla y los gráficos si otra los usaba. No cambia cómo se importa.
+- `KoreInput` y `KoreDataTable`: documentos nuevos, con todas las props, y una guía para quien viene de la versión Livewire.
+
 ## 0.1.0 (2026-12-29)
 
 - Repaso página a página contra la demo de kore-ui. Se corrigen el foco que perdía `KoreTagInput` tras la primera etiqueta, la lista de `KoreSelect` que bajaba al llegar a `max`, el calendario de meses y años a todo el ancho, el código que no se veía en `KoreColorPicker` con pocas columnas, los iconos que ignoraban una clase de tamaño menor y varios detalles de aspecto.

@@ -5,7 +5,7 @@ export default defineConfig({
     plugins: [vue()],
     build: {
         lib: {
-            entry: { index: 'src/index.ts', inertia: 'src/inertia/index.ts' },
+            entry: { index: 'src/index.ts', 'inertia/index': 'src/inertia/index.ts' },
             formats: ['es'],
         },
         // Tailwind lee las clases de dist/: minificar no las rompe, pero sin
@@ -14,6 +14,9 @@ export default defineConfig({
         sourcemap: true,
         rollupOptions: {
             external: [/^vue($|\/)/, /^@inertiajs\//, /^@floating-ui\//, /^@lucide\//],
+            // Un archivo por módulo: con uno solo, el bundler de la aplicación junta en el
+            // mismo trozo todos los componentes que usa, y cada página los carga todos.
+            output: { preserveModules: true, preserveModulesRoot: 'src', entryFileNames: '[name].js' },
         },
     },
     test: {

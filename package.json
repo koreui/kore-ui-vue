@@ -22,7 +22,7 @@
         },
         "./inertia": {
             "types": "./dist/inertia/index.d.ts",
-            "import": "./dist/inertia.js"
+            "import": "./dist/inertia/index.js"
         },
         "./theme.css": "./theme/index.css"
     },
