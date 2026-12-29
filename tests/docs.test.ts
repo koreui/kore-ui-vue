@@ -1,0 +1,110 @@
+/**
+ * Los documentos de `docs/` contra el código: que las tablas digan las props que hay, ni una más ni una menos.
+ * Para cubrir otro, se añade a `CUBIERTOS` cuando ya tenga el formato de CLAUDE.md.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import * as kore from '../src';
+import { resolveConfig, type KoreConfig } from '../src/config';
+
+/** Los componentes de cada documento. Con más de uno, cada tabla va bajo su `### KoreNombre`. */
+const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: keyof KoreConfig }> = {
+    'form/input.md': { componentes: ['KoreInput'] },
+    'data/datatable.md': { componentes: ['KoreDataTable'], config: 'datatable' },
+};
+
+const COLUMNAS = ['Tipo', 'De fábrica', 'Descripción'];
+
+/** Lo que hay entre un título y el siguiente de su nivel o de uno superior. */
+function seccion(markdown: string, titulo: string): string {
+    const nivel = /^#+/.exec(titulo)![0].length;
+    const lineas = markdown.split('\n');
+    const desde = lineas.indexOf(titulo);
+    if (desde < 0) throw new Error(`Falta «${titulo}».`);
+    const hasta = lineas.findIndex((l, i) => i > desde && (/^(#+) /.exec(l)?.[1]?.length ?? 9) <= nivel);
+    return lineas.slice(desde + 1, hasta < 0 ? undefined : hasta).join('\n');
+}
+
+const celdas = (linea: string): string[] => linea.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim());
+
+/** Cada nombre con su valor de fábrica, sin comillas invertidas. */
+function tabla(texto: string, cabecera: string): Map<string, string> {
+    const lineas = texto.split('\n').filter((l) => l.startsWith('|'));
+    expect(celdas(lineas[0] ?? '')).toEqual([cabecera, ...COLUMNAS]);
+    const filas = lineas.slice(2).map(celdas);
+    for (const fila of filas) {
+        expect(fila, fila[0]).toHaveLength(4);
+        // Una por fila: el MCP y kore-docs las leen de una en una.
+        expect(fila[0]).toMatch(/^`[\w:-]+`$/);
+    }
+    const nombres = filas.map(([nombre]) => nombre!.slice(1, -1));
+    expect(new Set(nombres).size).toBe(nombres.length);
+    return new Map(filas.map(([, , valor], i) => [nombres[i]!, valor!.replaceAll('`', '')]));
+}
+
+/** `v-model:all-selected` es la prop `allSelected`, y `v-model`, `modelValue`. */
+const propDe = (nombre: string): string =>
+    nombre === 'v-model' ? 'modelValue' : nombre.replace(/^v-model:/, '').replace(/-(\w)/g, (_, letra: string) => letra.toUpperCase());
+
+/** Como se escribe en la tabla. `undefined`: no se puede comparar, porque es un componente o sale de la configuración. */
+function escrito(valor: unknown): string | undefined {
+    if (Array.isArray(valor)) return `[${valor.map((v) => (typeof v === 'string' ? `'${v}'` : String(v))).join(', ')}]`;
+    if (valor && typeof valor === 'object') return Object.keys(valor).length ? undefined : '{}';
+    return ['string', 'number', 'boolean'].includes(typeof valor) ? String(valor) : undefined;
+}
+
+interface Declarada {
+    type?: unknown;
+    required?: boolean;
+    default?: unknown;
+}
+
+function deFabrica(prop: Declarada): string | undefined {
+    if (prop.required) return 'obligatoria';
+    if ('default' in prop) return escrito(typeof prop.default === 'function' ? prop.default() : prop.default);
+    // Vue convierte en `false` una booleana ausente.
+    return [prop.type].flat().includes(Boolean) ? 'false' : '—';
+}
+
+describe.each(Object.entries(CUBIERTOS))('%s', (archivo, { componentes, config }) => {
+    const markdown = readFileSync(join(import.meta.dirname, '../docs', archivo), 'utf8');
+
+    it.each(componentes)('la tabla de %s lleva sus props y sus valores de fábrica', (nombre) => {
+        const { props } = kore[nombre] as unknown as { props: Record<string, Declarada> };
+        const reales = Object.keys(props).filter((prop) => !prop.endsWith('Modifiers'));
+        const texto = seccion(markdown, '## Props');
+        const escritas = new Map([...tabla(componentes.length > 1 ? seccion(texto, `### ${nombre}`) : texto, 'Prop')].map(([k, v]) => [propDe(k), v]));
+
+        expect([...escritas.keys()].sort()).toEqual(reales.sort());
+        for (const prop of reales) {
+            const valor = deFabrica(props[prop]!);
+            // `—` es que no hay ninguno: el documento puede decir de dónde sale («el del idioma»).
+            if (valor !== undefined && valor !== '—') expect(escritas.get(prop), prop).toBe(valor);
+        }
+    });
+
+    it.runIf(config)('la tabla de configuración lleva todas las claves y sus valores', () => {
+        const valores = resolveConfig()[config!] as Record<string, unknown>;
+        const escritas = tabla(seccion(markdown, '## Configuración'), 'Clave');
+
+        expect([...escritas.keys()].sort()).toEqual(Object.keys(valores).sort());
+        for (const [clave, valor] of Object.entries(valores)) if (escrito(valor) !== undefined) expect(escritas.get(clave), clave).toBe(escrito(valor));
+    });
+
+    it('se dirige a quien solo usa Vue, y cada bloque de código dice su lenguaje', () => {
+        // Lo que solo interesa a quien viene de Livewire va en `venir-de-livewire.md`.
+        expect(markdown.match(/Livewire|Blade|Alpine|wire:|x-kore|frente a kore-ui|diferencias con/gi)).toBeNull();
+        const vallas = markdown.split('\n').filter((l) => l.trim().startsWith('```'));
+        expect(vallas.filter((v, i) => i % 2 === 0 && v.trim() === '```')).toEqual([]);
+    });
+
+    it('los enlaces a otros documentos y secciones llevan a algún sitio', () => {
+        const ancla = (titulo: string): string => titulo.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-');
+        for (const [, destino] of markdown.matchAll(/\]\((?!https?:)([^)\s]+)\)/g)) {
+            const [ruta, seccionPedida] = destino!.split('#') as [string, string?];
+            const texto = ruta ? readFileSync(join(import.meta.dirname, '../docs', archivo, '..', ruta), 'utf8') : markdown;
+            if (seccionPedida) expect([...texto.matchAll(/^#+ (.+)$/gm)].map(([, t]) => ancla(t!)), destino).toContain(seccionPedida);
+        }
+    });
+});
