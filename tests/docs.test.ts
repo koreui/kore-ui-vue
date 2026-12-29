@@ -11,6 +11,16 @@ import { resolveConfig, type KoreConfig } from '../src/config';
 /** Los componentes de cada documento. Con más de uno, cada tabla va bajo su `### KoreNombre`. */
 const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: keyof KoreConfig }> = {
     'form/input.md': { componentes: ['KoreInput'] },
+    'form/radio.md': { componentes: ['KoreRadioGroup', 'KoreRadio'] },
+    'form/range.md': { componentes: ['KoreRange'] },
+    'form/rating.md': { componentes: ['KoreRating'] },
+    'form/repeater.md': { componentes: ['KoreRepeater'] },
+    'form/select.md': { componentes: ['KoreSelect'] },
+    'form/tag-input.md': { componentes: ['KoreTagInput'] },
+    'form/textarea.md': { componentes: ['KoreTextarea'] },
+    'form/time-picker.md': { componentes: ['KoreTimePicker'] },
+    'form/toggle.md': { componentes: ['KoreToggle'] },
+    'form/upload.md': { componentes: ['KoreUpload'] },
     'data/datatable.md': { componentes: ['KoreDataTable'], config: 'datatable' },
 };
 

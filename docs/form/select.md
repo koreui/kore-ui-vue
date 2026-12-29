@@ -1,6 +1,6 @@
-# Select
+# KoreSelect
 
-Personalizado o nativo, con búsqueda, múltiple con chips, grupos, carga remota por páginas, creación de opciones, slots y teclado completo.
+Desplegable para elegir una o varias opciones de una lista, propio o nativo, con búsqueda, carga remota y creación de opciones. Para pocas opciones, [KoreRadioGroup](radio.md) las enseña todas.
 
 ## Uso básico
 
@@ -30,45 +30,43 @@ provideKoreErrors(() => form.errors);
 
 ## Props
 
-| Prop | Tipo | Por defecto | Descripción |
-|------|------|---------|-------------|
+| Prop | Tipo | De fábrica | Descripción |
+|---|---|---|---|
 | `v-model` | `string \| number \| boolean \| null`, o una lista con `multiple` | — | El valor elegido, con el tipo que tiene en `options` |
-| `label` | `string` | — | Etiqueta |
-| `hint` | `string` | — | Texto de ayuda |
-| `name` | `string` | — | Nombre en el formulario y clave del error |
-| `id` | `string` | generado | Id del control |
-| `error` | `string \| string[]` | — | Error manual |
-| `size` | `'sm' \| 'md' \| 'lg'` | `form.size` | Tamaño |
-| `options` | lista u objeto | `[]` | Ver [formato](#formato-de-las-opciones) |
-| `optionLabel` | `string` | `'label'` | Clave del texto |
-| `optionValue` | `string` | `'value'` | Clave del valor |
-| `optionDescription` | `string` | — | Clave del texto secundario |
-| `optionImage` | `string` | — | Clave de la URL de la imagen |
-| `optionDisabled` | `string` | `'disabled'` | Clave que marca una opción como no elegible |
+| `options` | lista u objeto | — | Ver [formato](#formato-de-las-opciones) |
+| `optionLabel` | `string` | `label` | Clave del texto |
+| `optionValue` | `string` | `value` | Clave del valor |
+| `optionDescription` | `string` | — | Clave del texto secundario. No se aplica con `native` |
+| `optionImage` | `string` | — | Clave de la URL de la imagen. No se aplica con `native` |
+| `optionDisabled` | `string` | `disabled` | Clave que marca una opción como no elegible |
 | `placeholder` | `string` | — | Texto cuando no hay valor |
 | `searchable` | `boolean` | `false` | Caja de búsqueda. Ignora mayúsculas y acentos |
 | `filter` | `(option, search) => boolean` | — | Sustituye a la búsqueda por etiqueta |
 | `clearable` | `boolean` | `false` | Botón de limpiar |
 | `multiple` | `boolean` | `false` | Varias, con chips |
-| `max` | `number` | — | Máximo de elegidas (solo `multiple`) |
-| `selectAll` | `boolean` | `false` | Botón de elegir o quitar todas (solo `multiple`) |
-| `maxChips` | `number` | —; con `selectAll`, 20 | Chips a la vista; el resto se resume en «N más» |
+| `max` | `number` | — | Máximo de elegidas, con `multiple` |
+| `selectAll` | `boolean` | `false` | Botón de elegir o quitar todas, con `multiple` |
+| `maxChips` | `number` | — | Chips a la vista; el resto se resume en «N más». Con `selectAll`, 20 |
 | `native` | `boolean` | `false` | `<select>` del navegador |
 | `grouped` | `boolean` | `false` | `options` es `{ grupo: opciones }` |
 | `async` | `string \| (search, signal, page) => Promise` | — | Búsqueda remota. Implica `searchable` |
-| `debounce` | `number` | `form.select.debounce` (300) | Espera antes de buscar, en ms |
-| `minSearch` | `number` | `form.select.minSearch` (2) | Letras mínimas para buscar. Con `0` carga al abrir |
-| `creatable` | `boolean \| (text) => opción` | `false` | Crear opciones. Implica `searchable` |
-| `virtual` | `boolean \| 'auto'` | `'auto'` | Pintar solo las filas visibles. `'auto'`: con más de 100 |
-| `disabled` | `boolean` | `false` | Apagado: no se envía |
+| `debounce` | `number` | `300` | Espera antes de buscar, en ms. Sale de `form.select.debounce` |
+| `minSearch` | `number` | `2` | Letras mínimas para buscar. Con `0` carga al abrir. Sale de `form.select.minSearch` |
+| `creatable` | `boolean \| (texto) => opción` | `false` | Crear opciones. Implica `searchable` |
+| `virtual` | `boolean \| 'auto'` | `auto` | Pintar solo las filas visibles. `auto`: con más de 100 |
+| `label` | `string` | — | Etiqueta |
+| `hint` | `string` | — | Ayuda bajo el campo. Con un error, se enseña el error |
+| `name` | `string` | — | Nombre en el formulario y clave del error |
+| `id` | `string` | generado | El del control |
+| `error` | `string \| string[]` | — | Mensaje de error. Manda sobre el de `provideKoreErrors()` |
+| `showError` | `boolean` | `true` | `false` no enseña el error ni marca el campo |
+| `size` | `sm \| md \| lg` | `md` | Tamaño |
+| `disabled` | `boolean` | `false` | No se puede usar ni se envía |
 | `readonly` | `boolean` | `false` | No se edita, pero se envía |
-| `required` | `boolean` | `false` | Obligatorio: vacío, el formulario no se envía y el campo lo dice |
-| `showError` | `boolean` | `true` | Enseñar el error |
+| `required` | `boolean` | `false` | Vacío, el formulario no se envía y el campo lo dice |
 | `animated` | `boolean` | `true` | `false` apaga las transiciones del campo y de su panel |
 
 Los `aria-*` van al control; el resto de atributos (`class`, `data-*`, eventos), al contenedor. En nativo van todos al `<select>`.
-
-Por `ref` expone `focus()`, `open()` y `close()`.
 
 ## Slots
 
@@ -202,6 +200,25 @@ Con `name`, el valor viaja en inputs ocultos. En múltiple hay uno por valor, co
 
 El `reset()` del formulario y el de `<Form>` devuelven el select a su valor. Para reiniciar solo un múltiple, el nombre es el del input: `reset('etiquetas[]')`. En nativo, `reset('campo')` no avisa: el `v-model` se pone al día en el siguiente repintado. Si ese múltiple está vacío no tiene ningún input que reiniciar, y sigue vacío.
 
+## Métodos
+
+Con una `ref` al componente:
+
+| Método | Descripción |
+|---|---|
+| `focus()` | Enfoca el control |
+| `open()` | Abre el panel |
+| `close()` | Lo cierra |
+
+## Configuración
+
+Van en `createKoreUi({ form: { select: { … } } })`.
+
+| Clave | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `debounce` | `number` | `300` | Valor por defecto de `debounce`, en milisegundos |
+| `minSearch` | `number` | `2` | Valor por defecto de `minSearch` |
+
 ## Teclado
 
 | Tecla | Cerrado | Abierto |
@@ -219,42 +236,11 @@ Las flechas saltan las opciones deshabilitadas. Con páginas pendientes, `ArrowD
 
 Con más de 100 solo se pinta el tramo visible, así que 10.000 abren y filtran sin espera. Las filas pueden medir distinto, por la descripción, los grupos o el slot `option`. `:virtual="false"` lo apaga. `async` sigue mereciendo la pena para no enviarlas todas a la página.
 
-## Novedades frente a kore-ui
+## Accesibilidad
 
+- El control es un `combobox` con `aria-expanded`, y dice cuál es la opción resaltada con `aria-activedescendant`. La lista es un `listbox` y cada opción, un `option` con `aria-selected`.
+- El control y la lista toman su nombre de `label`. Sin ella, pon un `aria-label`.
+- La ayuda y el error se unen con `aria-describedby`. «Sin resultados» y los avisos de la búsqueda remota se anuncian.
 - Sin buscador, escribir el principio de una opción lleva hasta ella; con el panel cerrado, la elige.
-- Con `max`, el límite se ve al pie de la lista.
-- Tipos: el `v-model`, los slots y `filter` se deducen de las opciones.
-- Slots `option`, `selected`, `empty`, `header` y `footer`.
-- Grupos en el personalizado, con búsqueda y teclado. En Blade solo existen en nativo.
-- Opciones deshabilitadas.
-- Lista virtual.
-- `selectAll` y `maxChips`.
-- `async` como función, por páginas, con reintento y pista de letras mínimas.
-- `filter` propio, y búsqueda que ignora acentos.
-- `creatable` como función asíncrona, y `Enter` crea directamente si no hay coincidencias.
-- `open()`, `close()` y `focus()` por `ref`.
-- Opción de valor `null`. En Blade vale su posición en la lista.
-
-## Diferencias con el original
-
-**Por ser Vue**
-
-- Con `native`, sin `placeholder` y sin valor, sale vacío. El navegador enseñaría la primera opción, que el `v-model` no tiene: pon un `placeholder`.
-- El valor conserva su tipo. En Blade siempre vuelve como cadena; aquí un `number` sigue siendo `number`. Para encontrar la opción se compara como cadena: `'7'` encuentra a `7`.
-- Una lista de valores usa el propio valor. En PHP `['rojo', 'verde']` da `0` y `1`.
-- `async` activa la búsqueda por sí solo.
-- El múltiple se envía como `name[]`.
-
-**Defectos corregidos**
-
-- Los botones de quitar y limpiar iban dentro del botón que abre el panel. Es HTML inválido, y `Enter` sobre un chip abría el panel.
-- El control no era un `combobox` ni decía cuál era la opción resaltada (`aria-activedescendant`). Tampoco exponía error, ayuda ni obligatorio.
-- El aviso de «Sin resultados» estaba dentro del `listbox` y no se anunciaba.
-- Las imágenes no tenían `alt`.
-- Al elegir o salir con `Tab` desde el buscador, el foco se perdía.
-- Pulsar la etiqueta abría el panel. Ahora solo enfoca, como un `<select>`.
-- Al abrir no se resaltaba ni se mostraba la opción elegida.
-- Un select deshabilitado se enviaba con el formulario.
-- En remoto: lo que devolvía el servidor se volvía a filtrar por etiqueta, lo elegido perdía su nombre en la búsqueda siguiente, y borrar el texto no cancelaba la petición en curso.
-- Un fallo de la búsqueda remota no se veía.
-- Pintaba todas las opciones: con 10.000, más de un segundo para abrir.
+- Pulsar la etiqueta enfoca el control sin abrirlo.
+- Los textos del panel y los nombres de sus botones salen de `messages`.
