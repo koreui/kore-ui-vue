@@ -11,6 +11,7 @@ import { resolveConfig, type KoreConfig } from '../src/config';
 /** Los componentes de cada documento. Con más de uno, cada tabla va bajo su `### KoreNombre`. */
 const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: keyof KoreConfig }> = {
     'form/input.md': { componentes: ['KoreInput'] },
+    'ui/table.md': { componentes: ['KoreTable', 'KorePagination'] },
     'data/datatable.md': { componentes: ['KoreDataTable'], config: 'datatable' },
 };
 
