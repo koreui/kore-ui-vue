@@ -100,6 +100,22 @@ function fieldOf(at: number, unit: TimeUnit, zone: string): number {
     return unit === 'year' ? date.getUTCFullYear() : date.getUTCFullYear() * 12 + date.getUTCMonth();
 }
 
+/** Lo más grueso en lo que caen todas las fechas. */
+export type Grain = 'day' | 'month' | 'year';
+
+/** Con un dato por día, un tick a las 12:00 señalaría un sitio donde no hay nada. `null` si traen hora. */
+export function grainOf(values: readonly (number | null)[], zone: string): Grain | null {
+    let grain: Grain = 'year';
+    for (const at of values) {
+        if (at === null) continue;
+        while (floorTime(at, grain, zone) !== at) {
+            if (grain === 'day') return null;
+            grain = grain === 'year' ? 'month' : 'day';
+        }
+    }
+    return grain;
+}
+
 /** Con qué unidad hay que recorrer el rango para que salgan unos `count` ticks. */
 export function timeStep(start: number, stop: number, count: number): { unit: TimeUnit; step: number } {
     const target = Math.abs(stop - start) / Math.max(1, count);
@@ -114,11 +130,12 @@ export function timeStep(start: number, stop: number, count: number): { unit: Ti
 }
 
 /** Las fronteras del calendario que caen dentro del rango. */
-export function timeTicks(start: number, stop: number, count: number, zone = 'UTC'): number[] {
+export function timeTicks(start: number, stop: number, count: number, zone = 'UTC', grain: Grain | null = null): number[] {
     if (count <= 0 || stop < start) return [];
     if (start === stop) return [start];
 
-    const { unit, step } = timeStep(start, stop, count);
+    const wanted = timeStep(start, stop, count);
+    const { unit, step } = grain && LENGTH[wanted.unit] < LENGTH[grain] ? { unit: grain, step: 1 } : wanted;
     const isAligned = (at: number): boolean => fieldOf(at, unit, zone) % step === 0;
     const forward = (at: number, by: number): number => floorTime(shiftTime(at, unit, by, zone), unit, zone);
 

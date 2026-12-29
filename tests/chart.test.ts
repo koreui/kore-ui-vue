@@ -104,6 +104,66 @@ describe('lo que se pinta', () => {
     });
 });
 
+describe('lo que se ve al usarlo', () => {
+    const dias = Array.from({ length: 60 }, (_, i) => ({ dia: `2026-01-${String(1 + (i % 28)).padStart(2, '0')}`.replace('-01-', i < 28 ? '-01-' : i < 56 ? '-02-' : '-03-'), n: 10 + i }));
+
+    it('con un dato por día no hay marcas a las 12:00, por mucho que se amplíe', () => {
+        for (const tramo of [null, [40, 45], [40, 43.5], [41, 44.6]]) {
+            const w = chart({ data: dias, x: 'dia', window: tramo }, () => h(KoreChartBar, { y: 'n' }));
+            const textos = w.findAll('.kore-chart-gutter-x .kore-chart-tick').map((el) => el.text());
+            expect(textos.length).toBeGreaterThan(0);
+            expect(textos.filter((texto) => texto.includes(':'))).toEqual([]);
+        }
+    });
+
+    it('con un dato por mes, solo meses; con horas, siguen las horas', () => {
+        const eje = (data: unknown[]) => chart({ data, x: 'x' }, () => h(KoreChartBar, { y: 'n' })).findAll('.kore-chart-gutter-x .kore-chart-tick').map((el) => el.text());
+        expect(eje([{ x: '2026-01-01', n: 1 }, { x: '2026-02-01', n: 2 }, { x: '2026-03-01', n: 3 }])).toEqual(['2026', 'feb', 'mar']);
+        expect(eje([{ x: '2026-01-01T00:00', n: 1 }, { x: '2026-01-01T12:00', n: 2 }]).some((texto) => texto.includes(':'))).toBe(true);
+    });
+
+    it('una barra cortada por el borde también se señala', async () => {
+        const active = ref<number | null>(null);
+        const w = chart({ data: dias, x: 'dia', window: [40.6, 45.4], 'onUpdate:active': (n: number | null) => (active.value = n) }, () => [h(KoreChartBar, { y: 'n' }), h(KoreChartTooltip)]);
+        const caja = medir(w);
+        const vistas = w.findAll('.kore-chart-bar').map((barra) => ({ row: Number(barra.attributes('data-row')), x: Number((barra.element as HTMLElement).style.getPropertyValue('--kx')), w: Number((barra.element as HTMLElement).style.getPropertyValue('--kw')) }))
+            .filter((barra) => barra.x + barra.w > 1 && barra.x < 99);
+        expect(vistas[0]!.x).toBeLessThan(0);
+        caja.element.dispatchEvent(puntero('pointermove', 1));
+        await espera();
+        expect(active.value).toBe(vistas[0]!.row);
+        caja.element.dispatchEvent(puntero('pointermove', 199));
+        await espera();
+        expect(active.value).toBe(vistas.at(-1)!.row);
+    });
+
+    it('en uno bajito, menos números en el eje; los que se piden, siempre', () => {
+        const eje = (props: object, hijos: any = () => h(KoreChartLine, { y: 'n' })) => chart({ data: dias, x: 'dia', ...props }, hijos).findAll('.kore-chart-gutter-y .kore-chart-tick').length;
+        expect(eje({ height: '8rem' })).toBeLessThan(eje({}));
+        expect(eje({ height: 128 })).toBe(eje({ height: '8rem' }));
+        expect(eje({ height: '8rem' }, () => [h(KoreChartLine, { y: 'n' }), h(KoreChartAxisY, { ticks: 7 })])).toBeGreaterThan(eje({ height: '8rem' }));
+    });
+
+    it('el nombre de una referencia va encima de las líneas', () => {
+        const w = chart({}, () => [h(KoreChartReference, { y: 15, label: 'Meta' }), h(KoreChartLine, { y: 'a' })]);
+        const nombre = w.findAll('.kore-chart-plot span').find((el) => el.text() === 'Meta')!;
+        expect(w.get('svg').element.compareDocumentPosition(nombre.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('tras un clic, Mayús sola no enciende el marco de foco; una flecha, sí', async () => {
+        const caja = chart({ tooltip: true }).get('.kore-chart-plot');
+        caja.element.dispatchEvent(puntero('pointerdown', 20));
+        expect(caja.attributes()).toHaveProperty('data-kore-pointer');
+        await caja.trigger('keydown', { key: 'Shift' });
+        expect(caja.element.hasAttribute('data-kore-pointer')).toBe(true);
+        await caja.trigger('keydown', { key: 'ArrowRight' });
+        expect(caja.element.hasAttribute('data-kore-pointer')).toBe(false);
+        caja.element.dispatchEvent(puntero('pointerdown', 20));
+        await caja.trigger('focusout');
+        expect(caja.element.hasAttribute('data-kore-pointer')).toBe(false);
+    });
+});
+
 describe('leyenda', () => {
     it('apaga y enciende sin cambiar los colores, y va en v-model:hidden', async () => {
         const apagadas = ref<string[]>([]);

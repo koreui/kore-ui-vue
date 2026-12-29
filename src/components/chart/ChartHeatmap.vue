@@ -4,6 +4,7 @@ import type { HeatmapFigure } from '../../charts/figures';
 import type { ChartState, ChartTipContent } from '../../composables/chart-view';
 import { useColumnTicks } from '../../composables/chart-ticks';
 import { useKoreConfig } from '../../config';
+import { quietFocus } from '../../utils/quiet-focus';
 import ChartTip from './ChartTip.vue';
 
 const props = defineProps<{ figure: HeatmapFigure; name: string; label: string; state: ChartState; hasTip: boolean; hasLegend: boolean; isSelectable: boolean }>();
@@ -97,10 +98,11 @@ function onKeydown(event: KeyboardEvent): void {
             </div>
             <div
                 ref="box"
-                class="kore-chart-heatmap-plot kore-focus rounded-kore-sm"
+                class="kore-chart-heatmap-plot kore-focus rounded-kore-sm data-kore-pointer:outline-none"
                 :class="isSelectable && 'cursor-pointer'"
                 tabindex="0"
                 role="group"
+                v-bind="quietFocus"
                 :aria-label="`${label}. ${messages.vue.chart_explore}`"
                 @pointermove="onMove"
                 @pointerdown="onMove"

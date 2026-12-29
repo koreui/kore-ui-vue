@@ -13,11 +13,11 @@ const references = computed(() =>
         if (to < from) return [];
         const isBand = to > from;
         const isRow = reference.axis === 'y';
+        const place = { [isRow ? 'top' : 'left']: `${from}%`, ...(isBand && { [isRow ? 'height' : 'width']: `${to - from}%` }) };
         return [{
-            ...reference, isBand, isRow, isEnd: !isRow && from > 70,
+            ...reference, isBand, isRow, isEnd: !isRow && from > 70, place,
             style: {
-                [isRow ? 'top' : 'left']: `${from}%`,
-                ...(isBand && { [isRow ? 'height' : 'width']: `${to - from}%` }),
+                ...place,
                 [isBand ? 'background' : 'borderColor']: isBand ? `color-mix(in oklch, ${reference.color} 14%, transparent)` : reference.color,
             },
         }];
@@ -48,13 +48,7 @@ const barStyle = (serie: Serie, bar: Bar) => ({ '--kore-series': serie.color, '-
         class="pointer-events-none absolute"
         :class="[reference.isRow ? 'inset-x-0' : 'inset-y-0', !reference.isBand && (reference.isRow ? 'border-t border-dashed' : 'border-l border-dashed')]"
         :style="reference.style"
-    >
-        <span
-            v-if="reference.label"
-            class="absolute rounded-kore-sm bg-kore-surface/80 px-1 py-0.5 text-xs leading-none whitespace-nowrap text-kore-muted-fg"
-            :class="reference.isRow ? ['right-0', reference.pos < 10 ? 'top-0' : 'bottom-full'] : ['top-0', reference.isEnd ? 'right-full' : 'left-0']"
-        >{{ reference.label }}</span>
-    </div>
+    />
     <!-- Una capa por cada grupo seguido de marcas del mismo medio: el orden en que se escriben es el orden en que se pintan. -->
     <template v-for="(layer, i) in plot.layers" :key="i">
         <!-- Aquí dentro solo hay trazos: con el escalado sin proporción, un círculo o un texto saldrían deformados. -->
@@ -90,4 +84,12 @@ const barStyle = (serie: Serie, bar: Bar) => ({ '--kore-series': serie.color, '-
             </template>
         </div>
     </template>
+    <!-- Los nombres, al final: debajo de una línea no se leerían. -->
+    <div v-for="(reference, i) in references" :key="`l${i}`" aria-hidden="true" class="pointer-events-none absolute" :class="reference.isRow ? 'inset-x-0' : 'inset-y-0'" :style="reference.place">
+        <span
+            v-if="reference.label"
+            class="absolute rounded-kore-sm bg-kore-surface/90 px-1 py-0.5 text-xs leading-none whitespace-nowrap text-kore-muted-fg"
+            :class="reference.isRow ? ['right-0', reference.pos < 10 ? 'top-0' : 'bottom-full'] : ['top-0', reference.isEnd ? 'right-full' : 'left-0']"
+        >{{ reference.label }}</span>
+    </div>
 </template>

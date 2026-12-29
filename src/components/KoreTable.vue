@@ -30,6 +30,7 @@ import { computed, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vu
 import { useKeptFocus } from '../composables/kept-focus';
 import { useLook } from '../composables/look';
 import { useKoreConfig, type KoreIconSource } from '../config';
+import { quietFocus } from '../utils/quiet-focus';
 import { hasPages, type KorePaginator } from '../utils/paginator';
 import { replaceText } from '../utils/text';
 import KoreEmptyState from './KoreEmptyState.vue';
@@ -171,9 +172,10 @@ onBeforeUnmount(() => observer?.disconnect());
              En el móvil, sin `contain`, la tabla ensancharía la rejilla o el flex que la contiene; y sin `w-full`, no mediría nada. -->
         <div
             ref="scroller"
-            class="overflow-x-auto max-sm:contain-inline-size kore-focus-inset"
+            class="overflow-x-auto max-sm:contain-inline-size kore-focus-inset data-kore-pointer:outline-none"
             :class="maxHeight && 'overflow-y-auto'"
             :style="maxHeight ? { maxHeight } : undefined"
+            v-bind="quietFocus"
             :tabindex="overflows ? 0 : undefined"
             :role="overflows && caption ? 'region' : undefined"
             :aria-label="overflows && caption ? caption : undefined"

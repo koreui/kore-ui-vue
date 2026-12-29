@@ -2,7 +2,7 @@
 import { textWidth, type ChartFormat } from './format';
 import { round } from './path';
 import { nice, ticks, tickStep } from './ticks';
-import { tickLabel, timeTicks } from './time';
+import { floorTime, tickLabel, timeTicks, type Grain } from './time';
 
 export interface XTick {
     label: string;
@@ -114,7 +114,7 @@ function continuousScale(kind: 'time' | 'linear', values: readonly (number | nul
     };
 }
 
-export function timeScale(values: readonly (number | null)[], read: (value: unknown) => number | null, options: Omit<ContinuousOptions, 'label'> & { locale: string; zone: string }): XScale {
+export function timeScale(values: readonly (number | null)[], read: (value: unknown) => number | null, options: Omit<ContinuousOptions, 'label'> & { locale: string; zone: string; grain: Grain | null }): XScale {
     return continuousScale('time', values, read, {
         ...options,
         label: (at) => at.map((value, i) => {
@@ -122,9 +122,9 @@ export function timeScale(values: readonly (number | null)[], read: (value: unkn
             return tick(label, 0, context);
         }),
     }, (from, to, count) => {
-        const found = timeTicks(from, to, count, options.zone);
+        const found = timeTicks(from, to, count, options.zone, options.grain);
         // En medio segundo no cae ninguna frontera, y el eje no diría ni qué día es.
-        return found.length ? found : [from];
+        return found.length ? found : [options.grain ? floorTime(from, options.grain, options.zone) : from];
     });
 }
 

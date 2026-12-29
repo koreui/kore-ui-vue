@@ -73,11 +73,16 @@ const heatmap = computed(() => {
 const zoom = useChartZoom(props.state.window, () => props.data.length);
 const canZoom = computed(() => props.spec.zoom !== null && !alone.value && !props.isHorizontal);
 const hidden = computed(() => new Set(props.state.hidden.value));
+/** En uno bajito, los números del eje se pisarían. Solo se sabe si el alto está en `px` o `rem`. */
+const ticks = computed(() => {
+    const [, size, unit] = /^([\d.]+)(px|rem)$/.exec(props.aspect === undefined ? (typeof props.height === 'number' ? `${props.height}px` : (props.height ?? chart.height).trim()) : '') ?? [];
+    return size ? Math.max(2, Math.min(chart.ticks, Math.floor((Number(size) * (unit === 'rem' ? 16 : 1) - 40) / 28))) : chart.ticks;
+});
 const input = computed((): PlotInput => ({
     data: props.data, x: props.x, spec: props.spec, hidden: hidden.value, isHorizontal: props.isHorizontal, format: format.value,
     xFormat: props.spec.axisX.format ? createChartFormat(props.spec.axisX.format, chart.locale, chart.currency) : plain,
     locale: chart.locale, timezone: chart.timezone,
-    settings: { ticks: chart.ticks, xTicks: chart.xTicks, maxXLabels: chart.maxXLabels, barPadding: chart.barPadding },
+    settings: { ticks: ticks.value, xTicks: chart.xTicks, maxXLabels: chart.maxXLabels, barPadding: chart.barPadding },
 }));
 const rows = computed(() => (alone.value ? null : readRows(input.value)));
 /** También sin controles de zoom: así un gráfico puede seguir a otro. */

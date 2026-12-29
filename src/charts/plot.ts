@@ -9,7 +9,7 @@ import { seriesColor } from './palette';
 import { bandScale, domainOf, FULL, keyOf, linearScale, timeScale, type Window, type XScale, type XTick } from './scales';
 import type { ChartSpec, Mark } from './spec';
 import { ticks, tickStep } from './ticks';
-import { duration, looksLikeDate, rowLabel, toInstant } from './time';
+import { grainOf, duration, looksLikeDate, rowLabel, toInstant } from './time';
 
 export interface Bar {
     row: number;
@@ -76,6 +76,8 @@ export interface Plot {
     /** El ancho de la columna de etiquetas de la izquierda, en `ch`. */
     gutter: number;
     references: Reference[];
+    /** Si algo de la fila cae en el tramo que se ve: a una barra la puede cortar el borde. */
+    isSeen: (row: number) => boolean;
     isHorizontal: boolean;
     isEmpty: boolean;
 }
@@ -163,23 +165,24 @@ export function readRows(input: Omit<PlotInput, 'window'>) {
         const at = isDated || value instanceof Date ? toInstant(value, zone) : null;
         return at === null ? String(value ?? '') : rowLabel(at, input.locale, zone);
     });
-    return { marks, zone, raw, kind, read, order, xs, values, texts };
+    return { marks, zone, raw, kind, read, order, xs, grain: kind === 'time' ? grainOf(xs!, zone) : null, values, texts };
 }
 
 export function buildPlot(input: PlotInput, rows: PlotRows = readRows(input)): Plot {
     const { spec, data, isHorizontal = false, window = FULL, format, settings } = input;
-    const { marks, zone, raw, kind, read, order, xs, values, texts } = rows;
+    const { marks, zone, raw, kind, read, order, xs, grain, values, texts } = rows;
     const has = (...types: MarkType[]): boolean => marks.some((mark) => types.includes(mark.type));
 
     const hasBands = has('bar', 'waterfall');
     const padding = hasBands ? Math.max(0, Math.min(0.95, settings.barPadding)) : 0;
     const x =
-        kind === 'time' ? timeScale(xs!, read, { padding, hasBands, window, zone, locale: input.locale })
+        kind === 'time' ? timeScale(xs!, read, { padding, hasBands, window, zone, grain, locale: input.locale })
         : kind === 'linear' ? linearScale(xs!, read, { padding, hasBands, window, format: input.xFormat })
         : bandScale(texts, raw.map(keyOf), { padding, isPoint: !hasBands && !isHorizontal, window });
     const isSeen = (row: number): boolean => {
         const pos = x.at(row);
-        return pos !== null && pos >= -0.01 && pos <= 100.01;
+        const reach = hasBands ? x.bandwidth / 2 - 0.1 : 0.01;
+        return pos !== null && pos >= -reach && pos <= 100 + reach;
     };
     const label = (row: number): string =>
         kind === 'time' ? (xs![row] == null ? '' : rowLabel(xs![row]!, input.locale, zone))
@@ -303,7 +306,7 @@ export function buildPlot(input: PlotInput, rows: PlotRows = readRows(input)): P
     const longest = (texts: { label: string }[]): number => texts.reduce((max, { label: text }) => Math.max(max, textWidth(text)), 0);
 
     return {
-        series, order, x, label, valueTicks, bandTicks, isHorizontal, isEmpty,
+        series, order, x, label, valueTicks, bandTicks, isSeen, isHorizontal, isEmpty,
         rows: order.length,
         id: (row) => (xs ? String(xs[row]) : keyOf(raw[row])),
         layers: series.reduce<Plot['layers']>((layers, serie) => {

@@ -7,6 +7,7 @@ import type { ChartSpec } from '../../charts/spec';
 import type { ChartState, ChartTipContent, ChartZoom } from '../../composables/chart-view';
 import { usePlotTicks } from '../../composables/chart-ticks';
 import { useKoreConfig } from '../../config';
+import { quietFocus } from '../../utils/quiet-focus';
 import ChartMarks from './ChartMarks.vue';
 import ChartTip from './ChartTip.vue';
 
@@ -29,12 +30,12 @@ const hasTip = computed(() => props.spec.tooltip !== null);
 const canZoom = computed(() => props.spec.zoom !== null && !props.plot.isHorizontal);
 const hasScatter = computed(() => props.plot.series.some((serie) => serie.type === 'scatter'));
 
-/** Las filas que se ven, de menor a mayor posición. */
+/** Las filas que se ven, de menor a mayor posición. Una barra cortada por el borde también se ve. */
 const spots = computed(() => {
     const seen: { row: number; pos: number }[] = [];
     for (let row = 0; row < props.plot.rows; row++) {
         const pos = props.plot.x.at(row);
-        if (pos !== null && pos >= -0.01 && pos <= 100.01) seen.push({ row, pos });
+        if (pos !== null && props.plot.isSeen(row)) seen.push({ row, pos: Math.max(0, Math.min(100, pos)) });
     }
     return seen;
 });
@@ -267,10 +268,11 @@ const spoken = computed(() => (isByKeyboard.value && content.value ? [content.va
         <div
             ref="box"
             class="kore-chart-plot"
-            :class="[(hasTip || isSelectable) && 'kore-focus rounded-kore-sm', isSelectable && 'cursor-pointer', (hasTip || canZoom) && (plot.isHorizontal ? 'touch-pan-x' : 'touch-pan-y'), canZoom && 'select-none']"
+            :class="[(hasTip || isSelectable) && 'kore-focus rounded-kore-sm data-kore-pointer:outline-none', isSelectable && 'cursor-pointer', (hasTip || canZoom) && (plot.isHorizontal ? 'touch-pan-x' : 'touch-pan-y'), canZoom && 'select-none']"
             :tabindex="hasTip || isSelectable ? 0 : undefined"
             :role="hasTip || isSelectable ? 'group' : undefined"
             :aria-label="hasTip || isSelectable ? `${label}. ${messages.vue.chart_explore}` : undefined"
+            v-bind="quietFocus"
             @pointerdown="onDown"
             @mousedown="onMousedown"
             @pointermove="onMove"

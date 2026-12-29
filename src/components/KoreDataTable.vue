@@ -12,6 +12,7 @@ import { EXPAND, SELECT, type TableColumn } from '../composables/table-columns';
 import { useSteadyFocus } from '../composables/steady-focus';
 import { useTableKeyboard } from '../composables/table-keyboard';
 import type { KoreIconSource } from '../config';
+import { quietFocus } from '../utils/quiet-focus';
 import type { KorePaginator } from '../utils/paginator';
 import type { KoreBulkAction, KoreColumn, KorePinSide, KoreRowId, KoreTableFilter, KoreTablePreset, KoreTableQuery, KoreTableSelection, KoreTableView } from '../utils/table-types';
 import { formatDate, formatNumber, valueAt } from '../utils/table-values';
@@ -349,9 +350,10 @@ defineExpose({
         <div v-else class="relative" :inert="isInert || undefined">
             <div
                 ref="scroller"
-                class="max-sm:contain-inline-size kore-focus-inset"
+                class="max-sm:contain-inline-size kore-focus-inset data-kore-pointer:outline-none"
                 :class="[maxHeight ? 'overflow-auto' : 'overflow-x-auto', 'max-sm:w-full']"
                 :style="maxHeight ? { maxHeight } : undefined"
+                v-bind="quietFocus"
                 :tabindex="overflows ? 0 : undefined"
                 :role="overflows ? 'region' : undefined"
                 :aria-label="overflows ? (caption ?? messages.vue.table_rows) : undefined"
