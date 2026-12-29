@@ -101,6 +101,8 @@ Es la página actual si coincide la ruta de `href`; lo que lleve en la query tie
 
 La cabecera. `sticky` (`true`), `bordered` (`true`), `toggle` (`true`, el botón de la barra) y `toggleFor`. Slots `start`, el principal y `end`.
 
+Para esconderla a partir de un ancho, `class="lg:hidden!"`, con la exclamación: el estilo de `.kore-navbar` y `.kore-sidebar` está fuera de las capas de Tailwind y gana a las clases normales.
+
 ## KoreSidebarToggle y useSidebar()
 
 `KoreSidebarToggle` abre el cajón en el móvil y reduce la barra en lo demás. Props `for`, `label` e `icon`.

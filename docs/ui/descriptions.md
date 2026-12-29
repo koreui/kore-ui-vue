@@ -32,4 +32,4 @@ Slots: `default` e `item-<key>`.
 
 ## Novedades frente a kore-ui
 
-`emptyText` y los slots `item-<key>`, que sustituyen al `html` de los datos. Las etiquetas quedan alineadas aunque un dato ocupe varias columnas.
+`true` y `false` se escriben «Sí» y «No». `emptyText` y los slots `item-<key>`, que sustituyen al `html` de los datos. Las etiquetas quedan alineadas aunque un dato ocupe varias columnas.

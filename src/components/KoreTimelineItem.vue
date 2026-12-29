@@ -32,7 +32,7 @@ const TINT = {
             <KoreIcon v-if="icon" :name="icon" class="relative size-4" :class="TEXT[tone]" />
             <span v-else class="relative size-2 rounded-full" :class="FILL[tone]" />
         </div>
-        <div class="min-w-0 flex-1 pt-0.5 kore-timeline-content">
+        <div class="min-w-0 flex-1 pt-0.5 wrap-break-word kore-timeline-content">
             <p v-if="label" class="text-sm font-semibold text-kore-fg">{{ label }}</p>
             <p v-if="timestamp" class="text-xs text-kore-muted-fg"><time v-if="datetime" :datetime>{{ timestamp }}</time><template v-else>{{ timestamp }}</template></p>
             <div v-if="$slots.default" class="mt-1 text-sm text-kore-muted-fg"><slot /></div>

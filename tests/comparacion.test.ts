@@ -3,8 +3,8 @@ import { Star } from '@lucide/vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h, nextTick } from 'vue';
 import {
-    KoreAlert, KoreCard, KoreChart, KoreChartFunnel, KoreChartLine, KoreCheckbox, KoreColorPicker, KoreDataTable, KoreDatepicker, KoreDescriptions, KoreIcon, KoreInput, KoreInputOtp, KoreKbd, KoreKeyValue, KoreModal, KoreNumber, KoreProse,
-    KoreRating, KoreRepeater, KoreResult, KoreSelect, KoreSidebar, KoreSpotlight, KoreTagInput, KoreTextarea, KoreThemeSwitch, KoreToaster, KoreTooltip, KoreTransfer, KoreUpload, type KoreOptions,
+    KoreAlert, KoreBreadcrumbs, KoreCard, KoreChart, KoreChartFunnel, KoreChartLine, KoreCheckbox, KoreColorPicker, KoreDataTable, KoreDatepicker, KoreDescriptions, KoreIcon, KoreInput, KoreInputOtp, KoreKbd, KoreKeyValue, KoreModal, KoreNumber, KoreProse,
+    KoreRating, KoreRepeater, KoreResult, KoreSelect, KoreSidebar, KoreSpotlight, KoreTab, KoreTabItem, KoreTagInput, KoreTextarea, KoreThemeSwitch, KoreToaster, KoreTooltip, KoreTransfer, KoreUpload, type KoreOptions,
 } from '../src';
 import { createChartFormat } from '../src/charts/format';
 import { montar } from './helpers';
@@ -420,5 +420,41 @@ describe('ventanas y avisos', () => {
         q('[data-toast-body] button').click();
         kore.toast.dismiss(kore.toast.success('c', { onClose }));
         expect(onClose.mock.calls.flat()).toEqual(['timeout', 'action', 'api']);
+    });
+});
+
+describe('segundo repaso: interfaz', () => {
+    it('un enlace de las migas enseña el foco', () => {
+        const w = m(KoreBreadcrumbs, { items: [{ label: 'Inicio', href: '/' }, { label: 'Aquí' }] });
+        expect(w.get('a').classes()).toContain('kore-focus');
+        expect(w.get('a').classes()).not.toContain('outline-none');
+    });
+
+    it('al cerrar la última pestaña sale `empty` y el foco pasa a `actions`', async () => {
+        vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function (this: HTMLElement) { return this.parentElement; });
+        const w = montar(KoreTab, { slots: { default: () => h(KoreTabItem, { id: 'a', label: 'A', closeable: true }, () => 'x'), actions: () => h('button', { id: 'nueva' }, '+'), empty: () => 'Nada abierto' } as never }).wrapper;
+        expect(w.text()).not.toContain('Nada abierto');
+        w.get<HTMLElement>('[role=tab]').element.focus();
+        await w.get('[role=tab]').trigger('keydown', { key: 'Delete' });
+        await nextTick(); await nextTick();
+        expect(w.text()).toContain('Nada abierto');
+        expect(document.activeElement?.id).toBe('nueva');
+        w.unmount();
+        vi.restoreAllMocks();
+    });
+
+    it('cerrar un aviso con el teclado devuelve el foco a donde estaba', async () => {
+        const antes = document.body.appendChild(document.createElement('button'));
+        const w = montar(KoreAlert, { props: { title: 'a', closeable: true } }).wrapper;
+        antes.focus();
+        w.get<HTMLElement>('button').element.focus();
+        await w.get('button').trigger('click');
+        expect(document.activeElement).toBe(antes);
+        w.unmount();
+    });
+
+    it('un dato booleano se escribe con palabras, y uno que falta sigue vacío', () => {
+        const w = m(KoreDescriptions, { emptyText: '—', items: [{ label: 'a', value: true }, { label: 'b', value: false }, { label: 'c' }] });
+        expect(w.findAll('dd').map((d) => d.text())).toEqual(['Sí', 'No', '—']);
     });
 });

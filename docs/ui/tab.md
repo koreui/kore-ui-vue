@@ -19,7 +19,7 @@ Sin `v-model`, o con un `id` que no existe, se abre la primera que se pueda eleg
 | `beforeClose` | `(id) => unknown` | — | Si devuelve `false`, la pestaña sigue abierta. Puede ser asíncrona |
 | `ariaLabel`, `animated` | | | |
 
-El slot `actions` va al final de la lista: un botón de «nueva pestaña», por ejemplo.
+El slot `actions` va al final de la lista: un botón de «nueva pestaña», por ejemplo. El slot `empty` sale cuando se han cerrado todas, y el foco pasa a `actions`.
 
 ## KoreTabItem
 
@@ -43,4 +43,4 @@ Si al enviar falta un campo obligatorio de una pestaña cerrada, se abre y el ca
 
 ## Novedades frente a kore-ui
 
-`beforeClose`, `activation`, `block`, slots `label` y `actions`. Si no caben, la lista siempre se desplaza (no hay `scrollable`) y trae a la vista la elegida.
+`beforeClose`, `activation`, `block`, slots `label`, `actions` y `empty`. Si no caben, la lista siempre se desplaza (no hay `scrollable`) y trae a la vista la elegida.

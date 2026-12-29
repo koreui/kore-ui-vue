@@ -18,4 +18,4 @@ Un sí o un no como icono, por ejemplo en una tabla.
 
 ## Novedades frente a kore-ui
 
-`null` y `showLabel`.
+`null` y `showLabel`. El icono va centrado con el texto, y la fila de una tabla mide unos píxeles menos.

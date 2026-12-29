@@ -81,7 +81,7 @@ onBeforeUnmount(keepFocus);
     >
         <span v-if="isCheckable()" class="size-4 shrink-0"><Check v-if="checked" class="size-4" aria-hidden="true" /></span>
         <KoreIcon v-if="icon" :name="icon" size="md" class="shrink-0" :class="!color && 'text-kore-muted-fg'" />
-        <span class="min-w-0 flex-1">
+        <span class="min-w-0 flex-1 wrap-break-word">
             <span v-if="label" class="block">{{ label }}</span>
             <slot />
             <span v-if="description" class="block text-xs text-kore-muted-fg">{{ description }}</span>

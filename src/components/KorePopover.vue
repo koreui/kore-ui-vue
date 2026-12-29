@@ -91,7 +91,7 @@ defineExpose({ show: popover.show, hide: () => popover.hide() });
                 :aria-label="ariaLabel ?? (title ? undefined : (label ?? messages.vue.content))"
                 tabindex="-1"
                 class="kore-pop fixed z-[9999] kore-panel w-max max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-auto text-sm outline-none"
-                :class="padding && 'p-4'"
+                :class="[padding && 'p-4', width === 'auto' && 'has-[.kore-field]:min-w-64']"
                 :style="{ zIndex: z }"
                 @keydown.tab="onTab"
             >

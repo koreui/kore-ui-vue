@@ -28,9 +28,9 @@ defineSlots<{ default?(): unknown; icon?(): unknown; action?(): unknown }>();
         >
             <slot name="icon"><KoreIcon :name="icon!" :class="size === 'sm' ? 'size-4' : 'size-5'" /></slot>
         </div>
-        <component :is="titleAs" v-if="title" class="font-semibold text-kore-fg" :class="size === 'sm' ? 'text-sm' : 'text-base'">{{ title }}</component>
-        <p v-if="description" class="mt-1 max-w-sm text-sm text-pretty text-kore-muted-fg">{{ description }}</p>
+        <component :is="titleAs" v-if="title" class="font-semibold wrap-anywhere text-kore-fg" :class="size === 'sm' ? 'text-sm' : 'text-base'">{{ title }}</component>
+        <p v-if="description" class="mt-1 max-w-sm text-sm text-pretty wrap-anywhere text-kore-muted-fg">{{ description }}</p>
         <div v-if="$slots.default" class="mt-2"><slot /></div>
-        <div v-if="$slots.action" class="mt-4"><slot name="action" /></div>
+        <div v-if="$slots.action" class="mt-4 flex flex-wrap items-center justify-center gap-2"><slot name="action" /></div>
     </div>
 </template>

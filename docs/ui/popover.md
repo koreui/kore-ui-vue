@@ -17,7 +17,7 @@ Un panel con cualquier contenido, junto a un botón. No existe en kore-ui.
 | `label` | `string` | — | El texto del botón. O pon otro disparador en el slot `trigger` |
 | `title` | `string` | — | El nombre del panel. Sin él, `ariaLabel` o `label` |
 | `position` | `bottom-start`, `top`… | `bottom-start` | |
-| `width` | `auto \| sm \| md \| lg \| number` | `auto` | |
+| `width` | `auto \| sm \| md \| lg \| number` | `auto` | `auto`: el de su contenido. Con un campo dentro, como poco 16 rem |
 | `padding` | `boolean` | `true` | |
 | `persistent`, `disabled`, `ariaLabel`, `animated` | | | Como en `KoreDropdown` |
 

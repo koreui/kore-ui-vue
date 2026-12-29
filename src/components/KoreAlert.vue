@@ -62,6 +62,8 @@ let since = 0;
 /** Basta con una de las dos para que espere. */
 const hovered = useHover(useTemplateRef('root'));
 let focused = false;
+/** Quien tenía el foco antes de entrar: al cerrarse el aviso, vuelve allí. */
+let previous: HTMLElement | null = null;
 let away = false;
 
 function pause(): void {
@@ -87,6 +89,7 @@ function start(): void {
 function close(): void {
     clearTimeout(timer);
     timer = undefined;
+    if (focused && previous?.isConnected) previous.focus({ preventScroll: true });
     // Lo que desaparece bajo el ratón no avisa de que se ha ido.
     hovered.value = focused = false;
     open.value = false;
@@ -95,6 +98,7 @@ function close(): void {
 
 watch(hovered, (now) => (now ? pause() : resume()));
 function onFocus(event: FocusEvent): void {
+    if (event.type === 'focusin' && !focused) previous = event.relatedTarget as HTMLElement | null;
     focused = event.type === 'focusin' || (event.currentTarget as Element).contains(event.relatedTarget as Node | null);
     if (focused) pause();
     else resume();
@@ -128,7 +132,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     >
         <div class="flex gap-3">
             <div v-if="showIcon" class="mt-0.5 shrink-0"><slot name="icon"><KoreIcon :name="icon ?? ICONS[type]" class="size-5" /></slot></div>
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 wrap-break-word">
                 <component :is="titleAs" v-if="title" class="text-sm font-medium">{{ title }}</component>
                 <!-- Sin bajar la opacidad: el texto ya va justo de contraste sobre su tinte. -->
                 <p v-if="description" class="text-sm" :class="title && 'mt-1'">{{ description }}</p>
@@ -139,7 +143,7 @@ onBeforeUnmount(() => clearTimeout(timer));
                 v-if="closeable"
                 type="button"
                 :aria-label="messages.ui.close"
-                class="inline-flex size-6 shrink-0 items-center justify-center rounded-kore-md hover:bg-current/15 kore-transition kore-focus"
+                class="inline-flex size-6 shrink-0 items-center justify-center rounded-kore-md hover:bg-current/15 kore-transition kore-focus focus-visible:outline-current!"
                 @click="close"
             >
                 <X class="size-4" aria-hidden="true" />

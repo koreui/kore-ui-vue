@@ -36,4 +36,4 @@ await carga.during(() => visitAsync((v) => router.post('/informes', {}, v)), 'Ge
 
 ## Diferencias con el original
 
-- Con `overlay`, el velo sigue las esquinas de su contenedor y hay 8 px más entre el giro y el texto.
+- Con `overlay`, el velo sigue las esquinas de su contenedor y hay 8 px más entre el giro y el texto. En `KorePageLoading`, el conjunto queda centrado de verdad: en kore-ui el texto sale 16 px más arriba.

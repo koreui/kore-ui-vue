@@ -23,4 +23,4 @@ Dentro de otro `KoreAccordionItem`, envuelve los elementos en su propio `KoreAcc
 
 ## Novedades frente a kore-ui
 
-Los títulos son encabezados, el contenido puede ser `lazy`, y lo cerrado queda fuera del tabulador: antes se llegaba a enlaces que no se veían.
+Los títulos son encabezados, el contenido puede ser `lazy`, y lo cerrado queda fuera del tabulador: antes se llegaba a enlaces que no se veían. El panel mide 4 px más: es lo que necesita el anillo de foco de su primera línea para no cortarse.

@@ -4,13 +4,14 @@ import { useKoreConfig, type KoreIconSource, type KoreSize } from '../config';
 import { KORE_DESCRIPTIONS } from './KoreDescriptions.vue';
 import KoreIcon from './KoreIcon.vue';
 
-const props = withDefaults(defineProps<{ label: string; value?: string | number | null; icon?: KoreIconSource; span?: 1 | 2 | 3 }>(), { span: 1 });
+const props = withDefaults(defineProps<{ label: string; value?: string | number | boolean | null; icon?: KoreIconSource; span?: 1 | 2 | 3 }>(), { span: 1, value: undefined });
 defineSlots<{ default?(): unknown }>();
 
-const { ui } = useKoreConfig();
+const { ui, messages } = useKoreConfig();
 const list = inject(KORE_DESCRIPTIONS, null);
 const horizontal = computed(() => (list?.layout.value ?? ui.descriptions.layout) === 'horizontal');
 const bordered = computed(() => list?.bordered.value ?? false);
+const text = computed(() => (typeof props.value === 'boolean' ? messages.ui[props.value ? 'yes' : 'no'] : props.value === '' ? list?.empty.value : (props.value ?? list?.empty.value)));
 const size = computed(() => list?.size.value ?? ui.descriptions.size);
 
 // Más ancho que la lista, la rejilla inventaría columnas.
@@ -33,7 +34,7 @@ const ICON: Record<KoreSize, string> = { sm: 'size-3.5', md: 'size-4', lg: 'size
             {{ label }}
         </dt>
         <dd class="min-w-0 wrap-anywhere text-kore-fg" :class="[VALUE[size], horizontal && 'flex-1']">
-            <slot>{{ value === '' ? list?.empty.value : (value ?? list?.empty.value) }}</slot>
+            <slot>{{ text }}</slot>
         </dd>
     </div>
 </template>

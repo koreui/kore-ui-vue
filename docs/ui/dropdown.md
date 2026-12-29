@@ -26,7 +26,7 @@ El menú se abre con lo primero enfocable del slot. Si no hay nada, como en un a
 | `v-model:open` | `boolean` | `false` | |
 | `label` | `string` | «Menú» | El texto del botón, y el nombre del menú |
 | `position` | `bottom-start`, `top-end`… | `ui.dropdown.position` | Si no cabe, sale por el otro lado |
-| `width` | `auto \| sm \| md \| lg \| number` | `ui.dropdown.width` | `auto`: el de su contenido, y como poco el del disparador |
+| `width` | `auto \| sm \| md \| lg \| number` | `ui.dropdown.width` | `auto`: el de su contenido, como poco el del disparador y como mucho 24 rem |
 | `maxHeight` | `string` | `18rem` | Con scroll. Nunca más que la ventana |
 | `persistent` | `boolean` | `false` | No se cierra al pulsar fuera |
 | `disabled`, `ariaLabel`, `animated` | | | |

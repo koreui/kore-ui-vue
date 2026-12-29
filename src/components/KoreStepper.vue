@@ -221,7 +221,7 @@ defineExpose({ next, previous, select });
             </ol>
 
             <NodeOutlet :nodes="found.nodes" />
-            <div v-if="$slots.navigation" class="mt-6"><slot name="navigation" v-bind="found.navigation" /></div>
+            <div v-if="$slots.navigation" class="mt-6 [&>:is(button,a)+:is(button,a)]:ms-2"><slot name="navigation" v-bind="found.navigation" /></div>
         </template>
     </div>
 </template>

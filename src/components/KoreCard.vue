@@ -61,7 +61,7 @@ const linkAttrs = computed(() => pick(false));
 const root = useTemplateRef<HTMLElement>('root');
 useKeptFocus(root, () => props.loading);
 
-const LINK = 'outline-none focus-visible:after:ring-[length:var(--kore-ring-width)] focus-visible:after:ring-kore-ring focus-visible:after:ring-inset after:absolute after:inset-0 after:rounded-[inherit]';
+const LINK = 'outline-none focus-visible:after:ring-[length:var(--kore-ring-width)] focus-visible:after:ring-kore-ring focus-visible:after:ring-inset after:absolute after:inset-0 after:rounded-[calc(var(--kore-radius-lg)-1px)]';
 const headerId = useId();
 const folds = computed(() => props.collapsible && Boolean(props.title) && !slots.header);
 const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
@@ -110,7 +110,7 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
 
         <div class="min-w-0" :class="imagePosition === 'left' && 'flex-1'" :inert="loading || undefined">
             <div v-if="title || $slots.header || $slots.action" class="flex items-start justify-between gap-4" :class="folds ? ['relative', pad] : [padding ? 'px-6 pt-6' : 'px-4 pt-4', !$slots.default && (padding ? 'pb-6' : 'pb-4')]">
-                <div :id="headerId" class="min-w-0 flex-1">
+                <div :id="headerId" class="min-w-0 flex-1 wrap-anywhere">
                     <slot name="header">
                         <component :is="titleAs" v-if="title" class="text-base font-semibold text-kore-fg">
                             <button
@@ -148,11 +148,11 @@ const pad = computed(() => (padding.value ? 'px-6 py-4' : 'px-4 py-3'));
                 :class="open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
                 :inert="!open || undefined"
             >
-                <div class="overflow-hidden"><div v-if="$slots.default" :class="pad"><slot /></div></div>
+                <div class="overflow-hidden"><div v-if="$slots.default" class="wrap-break-word" :class="pad"><slot /></div></div>
             </div>
-            <div v-else-if="$slots.default" :id="bodyId" :class="pad"><slot /></div>
+            <div v-else-if="$slots.default" :id="bodyId" class="wrap-break-word" :class="pad"><slot /></div>
 
-            <div v-if="$slots.footer" class="relative z-10 border-t border-kore-border bg-kore-muted/30" :class="pad"><slot name="footer" /></div>
+            <div v-if="$slots.footer" class="relative z-10 border-t border-kore-border bg-kore-muted/30 [&>:is(button,a)+:is(button,a)]:ms-2" :class="pad"><slot name="footer" /></div>
         </div>
 
         <div v-if="hasImage && imagePosition === 'bottom'" class="overflow-hidden"><slot name="image"><img :src="image" :alt="imageAlt" class="h-auto w-full object-cover" /></slot></div>

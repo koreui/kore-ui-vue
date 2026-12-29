@@ -11,6 +11,7 @@ import { X } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, reactive, shallowRef, useId, useSlots, watch, type ComponentPublicInstance, type VNode } from 'vue';
 import { domId } from '../composables/lazy-panel';
 import { useKoreConfig, type KoreIconSource } from '../config';
+import { focusableWithin } from '../utils/focus-trap';
 import { isOn, NodeOutlet, slotItems, type SlotItem } from '../utils/slot-items';
 import KoreIcon from './KoreIcon.vue';
 import KoreTabItem from './KoreTabItem.vue';
@@ -35,7 +36,7 @@ const props = withDefaults(
 /** El `id` de la pestaña elegida. Sin él, la primera que se pueda elegir. */
 const model = defineModel<KoreTabId | null>();
 const emit = defineEmits<{ close: [id: KoreTabId] }>();
-defineSlots<{ default?(): unknown; actions?(): unknown }>();
+defineSlots<{ default?(): unknown; actions?(): unknown; /** Cuando no queda ninguna pestaña. */ empty?(): unknown }>();
 
 const { messages, ui } = useKoreConfig();
 const slots = useSlots();
@@ -43,6 +44,8 @@ const base = useId();
 /** Dentro de un `v-for`, la `ref` de siempre sería un array. */
 const list = shallowRef<HTMLElement | null>(null);
 const setList = (el: Element | ComponentPublicInstance | null): void => void (list.value = el as HTMLElement | null);
+const actions = shallowRef<HTMLElement | null>(null);
+const setActions = (el: Element | ComponentPublicInstance | null): void => void (actions.value = el as HTMLElement | null);
 const variant = computed(() => props.variant ?? ui.tab.variant);
 const isVertical = computed(() => props.orientation === 'vertical');
 
@@ -96,7 +99,8 @@ async function close(tab: SlotItem): Promise<void> {
     closed.add(tab.key);
     emit('close', tab.id);
     await nextTick();
-    if (hadFocus) buttonOf(current.value)?.focus();
+    // Cerrada la última, a lo que haya al lado: el botón de «nueva pestaña».
+    if (hadFocus) (buttonOf(current.value) ?? (actions.value && focusableWithin(actions.value)[0]))?.focus();
 }
 
 function onKeydown(event: KeyboardEvent): Promise<void> | undefined {
@@ -242,15 +246,15 @@ watch(model, (id) => closed.delete(String(id)), { flush: 'sync' });
                             type="button"
                             tabindex="-1"
                             :aria-label="`${messages.ui.close_tab}: ${tab.props.label ?? tab.id}`"
-                            class="-ml-1.5 mr-1.5 rounded-kore-sm p-0.5 kore-transition kore-focus hover:bg-kore-muted hover:text-kore-fg pointer-coarse:p-1.5"
-                            :class="tab.key === current && variant === 'line' ? 'text-kore-primary-text' : 'text-kore-muted-fg'"
+                            class="rounded-kore-sm p-0.5 kore-transition kore-focus hover:bg-kore-muted hover:text-kore-fg pointer-coarse:p-1.5"
+                            :class="[variant === 'line' ? '-ml-0.5 mr-3.5' : '-ml-1.5 mr-1.5', tab.key === current && variant === 'line' ? 'text-kore-primary-text' : 'text-kore-muted-fg']"
                             @click="close(tab)"
                         >
                             <X class="size-3" aria-hidden="true" />
                         </button>
                     </div>
                 </div>
-                <div v-if="$slots.actions" class="flex shrink-0 items-center" :class="isVertical ? 'pt-1' : 'pl-1'"><slot name="actions" /></div>
+                <div v-if="$slots.actions" :ref="setActions" class="flex shrink-0 items-center gap-1" :class="isVertical ? 'pt-1' : 'pl-1'"><slot name="actions" /></div>
             </div>
 
             <div
@@ -258,6 +262,7 @@ watch(model, (id) => closed.delete(String(id)), { flush: 'sync' });
                 :class="variant === 'enclosed' ? ['border border-kore-border p-4', isVertical ? 'rounded-r-kore-lg border-l-0' : 'rounded-b-kore-lg border-t-0'] : isVertical ? 'pl-4' : 'pt-4'"
             >
                 <NodeOutlet :nodes="found.nodes" />
+                <slot v-if="found.tabs.length === 0" name="empty" />
             </div>
         </template>
     </div>

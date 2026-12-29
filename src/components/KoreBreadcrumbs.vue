@@ -103,7 +103,7 @@ const schema = computed(() => {
 </script>
 
 <template>
-    <nav v-if="all.length > 0" class="flex min-w-0 items-center" :aria-label="messages.ui.breadcrumb" :data-kore-motion="animated ? undefined : 'off'">
+    <nav v-if="all.length > 0" class="flex min-w-0 items-center gap-2" :aria-label="messages.ui.breadcrumb" :data-kore-motion="animated ? undefined : 'off'">
         <slot name="left" />
         <ol ref="list" role="list" class="flex min-w-0 flex-wrap items-center" :class="look.gap">
             <template v-for="(crumb, i) in shown" :key="crumb.key">
@@ -133,8 +133,8 @@ const schema = computed(() => {
                             :aria-current="crumb.isCurrent ? 'page' : undefined"
                             :data-kore-crumb="crumb.key"
                             :tabindex="crumb.href && !crumb.isCurrent ? undefined : -1"
-                            class="flex min-w-0 items-center rounded-kore-sm outline-none"
-                            :class="[look.gap, look.text, crumb.href && !crumb.isCurrent ? 'text-kore-muted-fg kore-transition kore-focus hover:text-kore-fg' : crumb.isCurrent ? 'font-medium text-kore-fg' : 'text-kore-muted-fg']"
+                            class="flex min-w-0 items-center rounded-kore-sm"
+                            :class="[look.gap, look.text, crumb.href && !crumb.isCurrent ? 'text-kore-muted-fg kore-transition kore-focus hover:text-kore-fg' : crumb.isCurrent ? 'font-medium text-kore-fg outline-none' : 'text-kore-muted-fg outline-none']"
                         >
                             <slot name="item" :item="crumb.item" :current="crumb.isCurrent">
                                 <KoreIcon v-if="crumb.item.icon" :name="crumb.item.icon" :size="size ?? breadcrumbs.size" class="shrink-0" />

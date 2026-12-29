@@ -6,7 +6,8 @@ export interface KoreDescription {
     /** Para rellenarlo con el slot `item-<key>`. */
     key?: string;
     label: string;
-    value?: string | number | null;
+    /** `true` y `false` se escriben «Sí» y «No». */
+    value?: string | number | boolean | null;
     icon?: KoreIconSource;
     span?: 1 | 2 | 3;
 }

@@ -16,4 +16,6 @@
 
 La actual es la que lleve `current`, o la última. Slots `left`, `right` e `item` (`item`, `current`). Los valores de fábrica están en `breadcrumbs` de la configuración.
 
+El botón de los puntos mide 24 px, lo mínimo para el dedo; en kore-ui, 20.
+
 En kore-ui las migas se registran en PHP por nombre de ruta. Aquí llegan como datos: compártelas desde el servidor o calcúlalas en el layout.
