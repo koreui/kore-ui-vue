@@ -177,9 +177,9 @@ Los nombres de los botones salen de `messages.form`, en las claves que empiezan 
 
 ## Eventos
 
-| Evento | Datos | Descripción |
-|---|---|---|
-| `failed` | archivo, error | Una imagen no se admite, no se sube o se queda a medias porque el campo pasa a solo lectura |
+| Evento | Datos | De fábrica | Descripción |
+|---|---|---|---|
+| `failed` | archivo, error | — | Una imagen no se admite, no se sube o se queda a medias porque el campo pasa a solo lectura |
 
 ## Métodos
 

@@ -60,9 +60,9 @@ Un campo de fecha del navegador, un color, un archivo, un código o un `<select>
 
 ## Slots
 
-| Slot | Descripción |
-|---|---|
-| `default` | El campo al que se le pone la etiqueta |
+| Slot | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `default` | — | — | El campo al que se le pone la etiqueta |
 
 ## Accesibilidad
 
