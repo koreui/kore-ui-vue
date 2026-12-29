@@ -11,9 +11,14 @@ export const isSilentKey = (event: KeyboardEvent): boolean => SILENT.has(event.k
 let isWatching = false;
 let pressed: HTMLElement | null = null;
 
-/** Quién tiene el foco. Safari en Mac no se lo da a un botón al pulsarlo: entonces, lo último pulsado. */
-export const focusedOrPressed = (): Element | null =>
-    document.activeElement === document.body && pressed?.isConnected ? pressed : document.activeElement;
+/**
+ * Quién tiene el foco. Safari en Mac no se lo da a un botón al pulsarlo: se queda en la página o en la
+ * ventana que lo contiene. Entonces, lo último pulsado.
+ */
+export function focusedOrPressed(): Element | null {
+    const active = document.activeElement;
+    return pressed?.isConnected && active?.contains(pressed) ? pressed : active;
+}
 
 /** Basta con uno para toda la página. */
 export function watchPointerMode(): void {
@@ -25,6 +30,8 @@ export function watchPointerMode(): void {
         pressed = (event.target as Element).closest?.<HTMLElement>('button, a[href], [tabindex]');
     }, true);
     document.addEventListener('keydown', (event) => {
-        if (!isSilentKey(event)) delete dataset.korePointer;
+        if (isSilentKey(event)) return;
+        delete dataset.korePointer;
+        pressed = null;
     }, true);
 }

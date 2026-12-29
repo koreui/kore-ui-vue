@@ -281,3 +281,13 @@ describe('uso real y accesibilidad', () => {
         expect([chips({ selectAll: true }), chips({}), chips({ selectAll: true, maxChips: 3 })]).toEqual([20, 120, 3]);
     });
 });
+
+it('en Safari, lo pulsado dentro de una ventana recibe el foco al volver; tras una tecla, ya no cuenta', () => {
+    document.body.innerHTML = '<div id="v" tabindex="-1"><button id="b">b</button></div>';
+    const [v, b] = [document.getElementById('v')!, document.getElementById('b')!];
+    b.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    v.focus();
+    expect(focusedOrPressed()).toBe(b);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    expect(focusedOrPressed()).toBe(v);
+});
