@@ -5,6 +5,7 @@ export type { KoreMessages } from './locale/es';
 export { es } from './locale/es';
 export { en } from './locale/en';
 
+export { useLinkTag } from './composables/link';
 export { provideKoreErrors, type KoreError, type KoreErrorBag } from './composables/errors';
 export type { KoreFieldProps } from './composables/field';
 export type { KoreChoiceProps, KoreChoiceVariant } from './composables/choice';
