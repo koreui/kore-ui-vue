@@ -57,11 +57,11 @@ Dos preguntas seguidas salen una después de otra.
 |---|---|---|---|
 | `title` | `string` | obligatoria | La pregunta |
 | `description` | `string` | — | Texto bajo el título |
-| `type` | ver [Tipos](#tipos) | `question` | Icono, color y foco inicial |
+| `type` | `string` | `question` | Uno de los cinco tipos: icono, color y foco inicial |
 | `icon` | `Component \| string` | el del tipo | Otro icono |
 | `confirmText` | `string` | «Confirmar» | Texto del botón de confirmar |
 | `cancelText` | `string` | «Cancelar» | Texto del botón de cancelar |
-| `size` | `sm \| md \| lg` | `confirm.size` | Ancho del diálogo |
+| `size` | `sm \| md \| lg` | `md` | Ancho del diálogo |
 | `persistent` | `boolean` | `false` | Solo se cierra con los botones |
 | `onConfirm` | `() => unknown` | — | [Lo que se hace al confirmar](#esperar-a-la-acción), con el diálogo abierto |
 | `requireText` | `string` | — | [Texto que hay que escribir](#acciones-graves) para poder confirmar |

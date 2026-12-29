@@ -223,7 +223,7 @@ El servidor no pinta el modal aunque nazca abierto: se abre al montarse en el na
 |---|---|---|---|
 | `v-model:open` | `boolean` | `false` | Si está abierto |
 | `type` | `modal \| drawer \| bottom-sheet \| fullscreen` | `modal` | Tipo de ventana |
-| `size` | `sm \| md \| lg \| xl \| 2xl \| 3xl \| 4xl \| 5xl \| 6xl \| 7xl \| full` | el de `overlay.size` | Ancho máximo. `full` en los cajones de arriba y abajo; `fullscreen` lo ignora |
+| `size` | `sm \| md \| lg \| xl \| 2xl \| 3xl \| 4xl \| 5xl \| 6xl \| 7xl \| full` | el de `overlay` | Ancho máximo. `full` en los cajones de arriba y abajo; `fullscreen` lo ignora |
 | `position` | `right \| left \| top \| bottom` | `right` | De qué lado sale un `drawer` |
 | `title` | `string` | — | Título, y nombre para los lectores de pantalla |
 | `description` | `string` | — | Texto bajo el título |

@@ -156,9 +156,9 @@ Al abrirla sin nada escrito salen primero las últimas que se usaron. Se guardan
 | Prop | Tipo | De fábrica | Descripción |
 |---|---|---|---|
 | `items` | `KoreSpotlightItem[]` | `[]` | Las entradas |
-| `search` | `string \| (texto, signal) => Promise` | `spotlight.search` | Buscar también en el servidor |
-| `shortcut` | `string \| false` | `spotlight.shortcut` (`k`) | La tecla que la abre, con Ctrl o ⌘. `false`, ninguna |
-| `placeholder` | `string` | `spotlight.placeholder` | Texto del campo vacío. Sin él, el del idioma |
+| `search` | `string \| (texto, signal) => Promise` | `spotlight` | Buscar también en el servidor |
+| `shortcut` | `string \| false` | `spotlight` (`k`) | La tecla que la abre, con Ctrl o ⌘. `false`, ninguna |
+| `placeholder` | `string` | `spotlight` | Texto del campo vacío. Sin él, el del idioma |
 | `showResultsWithoutInput` | `boolean` | `spotlight` (`true`) | Enseñar las entradas antes de escribir |
 | `showRecent` | `boolean` | `spotlight` (`true`) | Enseñar las recientes |
 | `recentCount` | `number` | `spotlight` (`5`) | Cuántas recientes se enseñan |

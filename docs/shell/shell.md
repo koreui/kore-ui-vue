@@ -124,7 +124,7 @@ La segunda va en el slot `aside`, con otro `id`. El botón de la cabecera maneja
 
 ## Avisos en las entradas
 
-`badge` es un número o un texto corto. Un número mayor que `badgeMax` sale como «99+». `badge-variant="dot"` pinta solo un punto.
+`badge` es un número o un texto corto. Con la barra reducida pasa a la esquina del icono: un número mayor que `badgeMax` sale como «99+», y un texto de más de tres caracteres, como un punto. `badge-variant="dot"` pinta siempre solo un punto sobre el icono, y necesita `icon`.
 
 ```vue
 <KoreSidebarItem label="Pedidos" :badge="12" badge-color="destructive" />
@@ -224,7 +224,7 @@ En Laravel PHP, `$middleware->encryptCookies(except: ['kore_sidebar', 'kore_them
 | `badge` | `string \| number` | — | Aviso a la derecha |
 | `badgeVariant` | `soft \| solid \| dot` | — | Cómo se pinta. Sin ella, `soft` |
 | `badgeColor` | `primary \| success \| warning \| destructive \| info` | — | Su color. Sin ella, `primary` |
-| `badgeMax` | `number` | `shell.sidebar` (`99`) | Por encima sale con un `+` |
+| `badgeMax` | `number` | `shell.sidebar` (`99`) | Con la barra reducida, un número mayor sale como «99+» |
 | `disabled` | `boolean` | `false` | Se ve, pero no se puede usar |
 | `items` | `KoreSidebarLink[]` | — | El submenú como datos |
 

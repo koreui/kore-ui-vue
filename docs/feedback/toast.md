@@ -57,17 +57,17 @@ Van en el segundo argumento, o en el único de `show()` junto con el título:
 | Clave | Tipo | De fábrica | Descripción |
 |---|---|---|---|
 | `title` | `string` | obligatoria | El título. Solo en `show()` y `update()` |
-| `type` | ver [Tipos](#tipos) | `default` | Solo en `show()` y `update()` |
+| `type` | `string` | `default` | Uno de los siete tipos. Solo en `show()` y `update()` |
 | `description` | `string` | — | Texto bajo el título |
 | `icon` | `Component \| string` | el del tipo | Otro icono |
 | `timeout` | `number` | el del tipo | Segundos hasta que se cierra. `0` lo deja fijo |
-| `position` | `string` | `toast.position` | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center` o `bottom-right` |
-| `dismissible` | `boolean` | `toast.dismissible` | Botón de cerrar, y cerrarlo al deslizar. Con `false` sigue caducando |
+| `position` | `string` | `top-right` | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center` o `bottom-right` |
+| `dismissible` | `boolean` | `true` | Botón de cerrar, y cerrarlo al deslizar. Con `false` sigue caducando |
 | `action` | `{ label, onClick }` | — | Un botón. Ejecuta la función y cierra el aviso |
 | `actions` | `{ label, onClick }[]` | — | Varios botones |
 | `confirm` | `{ label, onClick }` | — | Botón principal de una pregunta |
 | `cancel` | `{ label, onClick? }` | — | Botón secundario de una pregunta |
-| `onClose` | `(motivo) => void` | — | Al cerrarse. Ver [Saber cuándo se cierra](#saber-cuándo-se-cierra) |
+| `onClose` | `(motivo) => void` | — | Al cerrarse, con el motivo: `timeout`, `button`, `swipe`, `action` o `api` |
 | `key` | `string` | — | Sustituye al aviso que ya tenga esa clave |
 | `sole` | `boolean` | `false` | Quita los demás antes de salir |
 | `group` | `boolean` | `true` | `false`: no se agrupa con otro igual |
@@ -206,19 +206,17 @@ Marca con `data-no-swipe` lo que no deba arrastrar el aviso, como un control des
 
 ## Métodos
 
-Los de `useToast()`:
+Los de `useToast()`. Los que abren un aviso devuelven su `id`, para `update()` y `dismiss()`:
 
-| Método | Devuelve | Descripción |
-|---|---|---|
-| `show(título \| opciones)` | `number` | Un aviso con todas sus opciones |
-| `success(título, opciones?)` | `number` | También `error`, `warning`, `info`, `question` y `loading` |
-| `promise(promesa, { loading, success, error })` | la misma promesa | Carga y resultado |
-| `undo(título, { onUndo, onCommit?, … })` | `number` | Con botón «Deshacer» |
-| `update(id, opciones)` | — | Cambia uno que está en pantalla |
-| `dismiss(id)` | — | Cierra uno |
-| `clear()` | — | Los quita todos |
-
-El número es el `id` para `update()` y `dismiss()`.
+| Método | Descripción |
+|---|---|
+| `show(opciones \| título)` | Un aviso con todas sus opciones |
+| `success(título, opciones?)` | También `error`, `warning`, `info`, `question` y `loading` |
+| `promise(promesa, textos)` | Carga y resultado (`loading`, `success` y `error`). Devuelve la misma promesa |
+| `undo(título, opciones)` | Con botón «Deshacer», `onUndo` y `onCommit` |
+| `update(id, opciones)` | Cambia uno que está en pantalla |
+| `dismiss(id)` | Cierra uno |
+| `clear()` | Los quita todos |
 
 ## Configuración
 
