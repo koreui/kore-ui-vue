@@ -23,6 +23,11 @@ const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: k
     'ui/splitter.md': { componentes: ['KoreSplitter', 'KoreSplitterPanel'] },
     'ui/stats.md': { componentes: ['KoreStats'] },
     'ui/stepper.md': { componentes: ['KoreStepper', 'KoreStepperItem'] },
+    'ui/tab.md': { componentes: ['KoreTab', 'KoreTabItem'] },
+    'ui/timeline.md': { componentes: ['KoreTimeline', 'KoreTimelineItem'] },
+    'ui/toolbar.md': { componentes: ['KoreToolbar'] },
+    'ui/tooltip.md': { componentes: ['KoreTooltip'] },
+    'ui/tree.md': { componentes: ['KoreTree'] },
     'ui/loading.md': { componentes: ['KoreLoading'] },
     'ui/page-loading.md': { componentes: ['KorePageLoading'] },
 };

@@ -151,3 +151,46 @@ Documento: [KoreStepper](ui/stepper.md).
 | `x-on:click="next()"`, `isFirst()` | `@click="next"`, `isFirst`, del slot `navigation` |
 
 Son nuevos `beforeChange`, `lazy`, los estados `complete` y `pending`, y que «Siguiente» salte los pasos deshabilitados.
+
+## KoreTab
+
+Documento: [KoreTab](ui/tab.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `selected="perfil"` | `v-model` con `ref('perfil')` |
+| `wire:model="pestana"` | `v-model="pestana"`, en los dos sentidos |
+| `scrollable` | No existe: la lista se desplaza siempre que no cabe |
+| `lazy` | `lazy="unmount"`; `lazy` a secas conserva el panel |
+
+Son nuevos `beforeClose`, `@close`, `activation`, `block` y los slots `label`, `actions` y `empty`.
+
+## KoreTimeline
+
+Documento: [KoreTimeline](ui/timeline.md).
+
+El `color` del contenedor sí cambia los marcadores. Son nuevos `items` y el slot `item`.
+
+## KoreToolbar
+
+Documento: [KoreToolbar](ui/toolbar.md).
+
+Con `role="toolbar"` las flechas, Inicio y Fin recorren los controles. Es nuevo `wrap`.
+
+## KoreTooltip
+
+Documento: [KoreTooltip](ui/tooltip.md).
+
+Las mismas props. Es nuevo que en pantalla táctil salga al mantener el dedo.
+
+## KoreTree
+
+Documento: [KoreTree](ui/tree.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `expandedKeys` | `v-model:expanded` |
+| `selectedKeys` | `v-model:selected` |
+| Evento `tree-selection-change` | `@update:selected` |
+
+El filtro abre las ramas con resultados. Los nodos pueden cambiar sin recargar y puede haber varios árboles en el mismo contenedor. Son nuevos `cascade`, `loadChildren`, `expandOnClick`, `nodeKey`, `nodeLabel`, `nodeChildren`, `disabled` e `icon` en un nodo, los slots `node` y `empty`, y los métodos.
