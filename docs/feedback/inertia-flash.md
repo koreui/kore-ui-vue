@@ -1,11 +1,17 @@
-# Flash desde el servidor (Inertia)
+# Avisos desde el servidor
+
+Con Inertia, el servidor puede dejar un aviso al redirigir y la página siguiente lo enseña. Lo recoge `useKoreFlash()`, de `@kore-ui/vue/inertia`, y lo pinta [KoreToaster](toast.md).
+
+## Uso básico
+
+Una vez, en el layout:
 
 ```vue
 <script setup lang="ts">
 import { KoreToaster } from '@kore-ui/vue';
 import { useKoreFlash } from '@kore-ui/vue/inertia';
 
-useKoreFlash(); // una vez, en el setup del layout
+useKoreFlash();
 </script>
 
 <template>
@@ -14,39 +20,32 @@ useKoreFlash(); // una vez, en el setup del layout
 </template>
 ```
 
+Y en el servidor, antes de redirigir:
+
 ```rust
 inertia::flash("toast", json!({ "type": "success", "title": "Guardado" }))?;
+
+Ok(Redirect::back())
 ```
 
-## `useKoreFlash(options?)`
+## Qué se puede enviar
 
-| Opción | Tipo | De fábrica |
-|---|---|---|
-| `key` | `string` | `'toast'` |
+- Un texto: `"Guardado"`.
+- Un objeto con `title`, que es obligatorio, y `type`, `description` y `timeout`, en segundos.
+- Una lista de lo anterior, para enseñar varios.
 
-`page.flash[key]` admite:
-
-- una cadena: `"Guardado"`;
-- un objeto `{ type, title, description, timeout }` (`title` obligatorio, `timeout` en segundos);
-- una lista de lo anterior.
-
-Lo que no tenga esa forma se ignora, con un aviso en desarrollo.
+Lo que no tenga esa forma se ignora, con un aviso en la consola durante el desarrollo. Las acciones, la posición y las demás opciones solo se pueden usar desde el navegador, con `useToast()`.
 
 ## Cuándo se muestra
 
-- El flash de la primera carga.
-- Cada respuesta que traiga flash, aunque repita el texto. Dos iguales seguidos se agrupan en un toast con «(2)».
-- `router.flash('toast', …)` desde el cliente. Con otra clave no repite el último aviso.
+- En la primera carga de la página, si trae un aviso.
+- Con cada respuesta que lo traiga, aunque repita el texto. Dos iguales seguidos se juntan en uno con «(2)».
+- Con `router.flash('toast', …)`, desde el navegador.
 
-No se repite con recargas parciales, props diferidas ni al volver atrás (tampoco hasta una página cargada entera), ni si el componente que llama a `useKoreFlash` se monta después (tras un `v-if`). En SSR no hace nada.
+No se repite con recargas parciales ni props diferidas, ni al volver atrás. Con SSR, el servidor no hace nada.
 
-## Novedades frente a kore-ui
+## Opciones
 
-- `key` para leer otra entrada del flash.
-- Una lista muestra varios toasts en una sola respuesta.
-
-## Diferencias con el original
-
-- El original envía el toast con `Toast::...->send()` (evento Livewire o flash de sesión); aquí viaja en el flash de Inertia.
-- No hay acciones desde el servidor, ni `position`, `sole` u otras opciones: solo los cuatro campos.
-- No hay resolución de `loading` desde el servidor (`kore:toast-resolve`).
+| Clave | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `key` | `string` | `toast` | La clave del flash que se lee: `useKoreFlash({ key: 'aviso' })` |

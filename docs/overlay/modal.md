@@ -1,17 +1,28 @@
-# Modal
+# KoreModal
+
+Ventana que se abre sobre la página: un modal centrado, un cajón lateral, una hoja inferior o una pantalla completa. Se escribe en la plantilla con `v-model:open`, o se abre un componente cualquiera desde el código con `useModal()` y se espera su resultado.
 
 ## Uso básico
 
 ```vue
 <script setup lang="ts">
+import { KoreButton, KoreInput, KoreModal } from '@kore-ui/vue';
+import { ref } from 'vue';
+
 const abierto = ref(false);
+const nombre = ref('');
+
+function guardar() {
+    // …
+    abierto.value = false;
+}
 </script>
 
 <template>
     <KoreButton label="Editar" @click="abierto = true" />
 
     <KoreModal v-model:open="abierto" title="Editar cliente" description="Los datos de contacto." size="lg">
-        <KoreInput v-model="form.nombre" label="Nombre" />
+        <KoreInput v-model="nombre" label="Nombre" />
 
         <template #footer="{ close }">
             <KoreButton label="Cancelar" variant="outline" color="secondary" @click="close" />
@@ -21,151 +32,266 @@ const abierto = ref(false);
 </template>
 ```
 
-## Props
+El título, la descripción, el botón de cerrar y los márgenes los pone `KoreModal`. El contenido no se monta hasta que se abre y, de fábrica, se destruye al cerrar. Con `:destroy-on-close="false"` se conserva lo escrito en él.
 
-| Prop | Tipo | Default | Descripción |
-|---|---|---|---|
-| `v-model:open` | `boolean` | `false` | |
-| `type` | `modal`, `drawer`, `bottom-sheet`, `fullscreen` | `modal` | |
-| `size` | `sm`, `md`, `lg`, `xl`, `2xl` … `7xl`, `full` | config | De fábrica `2xl`, y `full` en los cajones de arriba y abajo. `fullscreen` lo ignora |
-| `position` | `right`, `left`, `top`, `bottom` | `right` | De qué lado sale el `drawer` |
-| `title` / `description` | `string` | | Cabecera, nombre y descripción accesibles |
-| `closable` | `boolean` | `true` | Botón de cerrar |
-| `flush` | `boolean` | `false` | Contenido, pie y `#header` de borde a borde. Sin `title`, el botón de cerrar va sobre el contenido |
-| `closeOnClickAway` | `boolean` | config | |
-| `closeOnEscape` | `boolean` | config | |
-| `persistent` | `boolean` | `false` | Ver [Impedir el cierre](#impedir-el-cierre) |
-| `backdropBlur` | `boolean` | config | |
-| `destroyOnClose` | `boolean` | `true` | `false` conserva el contenido y lo escrito en él |
-| `beforeClose` | `(motivo) => boolean \| Promise<boolean>` | | |
-| `loading` | `boolean` | `false` | Tapa el contenido y el pie, y lo anuncia. El botón de cerrar sigue activo |
-| `initialFocus` | selector o función | | De fábrica, `[autofocus]` o el primer control del contenido; el panel, si ese control queda a más de una pantalla |
-| `returnFocus` | `boolean`, selector o función | `true` | De fábrica, a quien lo tenía al abrir |
-| `snapPoints` | `number[]` | | Solo `bottom-sheet` |
-| `v-model:snap` | `number` | `0` | Punto actual, de menor a mayor |
-| `role` | `dialog`, `alertdialog` | `dialog` | |
-| `animated` | `boolean` | `true` | |
+Para preguntar antes de una acción (borrar, descartar) usa [KoreConfirm](../feedback/confirm.md).
 
-Los demás atributos (`class`, `data-*`, `aria-label`) van al panel.
+## Abrir un componente desde el código
 
-## Slots y eventos
+`useModal()` abre un componente de Vue dentro de un modal y devuelve una promesa con su resultado. Necesita `<KoreModals />` una vez, en el layout:
 
-| Slot | Datos |
+```vue
+<template>
+    <slot />
+    <KoreModals />
+</template>
+```
+
+`open()` recibe el componente, sus props y las opciones del modal, que son las mismas [props de `KoreModal`](#props), además de `class` y `aria-label`:
+
+```vue
+<script setup lang="ts">
+import { KoreButton, useModal } from '@kore-ui/vue';
+import EditarUsuario from './EditarUsuario.vue';
+
+const modal = useModal();
+
+async function editar(id: number) {
+    const usuario = await modal.open(EditarUsuario, { id }, { title: 'Editar usuario', size: 'lg' });
+    if (usuario) console.log('Guardado', usuario.nombre);
+}
+</script>
+
+<template>
+    <KoreButton label="Editar" @click="editar(7)" />
+</template>
+```
+
+El componente que se abre no lleva `KoreModal` dentro. Para cerrarse emite `close`, y lo que mande es el resultado. TypeScript saca de ahí el tipo:
+
+```vue
+<script setup lang="ts">
+import { KoreButton } from '@kore-ui/vue';
+
+defineProps<{ id: number }>();
+const emit = defineEmits<{ close: [usuario?: { nombre: string }] }>();
+</script>
+
+<template>
+    <KoreButton label="Guardar" @click="emit('close', { nombre: 'Ana' })" />
+</template>
+```
+
+La promesa se resuelve siempre. Vale `undefined` si el usuario cierra sin responder, si se cambia de página o si se desmonta `<KoreModals />`. Si no hay ningún `<KoreModals />` montado también, con un error en la consola.
+
+| Método | Descripción |
 |---|---|
-| `default`, `header`, `footer` | `{ close }` |
+| `open(componente, props?, opciones?)` | Lo abre y devuelve la promesa del resultado |
+| `closeAll()` | Cierra todos los abiertos con `open()`, sin consultar `beforeClose` |
 
-`header` sustituye al título y la descripción. `close()` resuelve `true` si se ha cerrado.
+Fuera de un componente se usa la instancia: `const kore = createKoreUi()` y `kore.modal.open(…)`.
 
-| Evento | Cuándo |
+### Desde dentro del componente
+
+`useModalInstance()` da más control que el evento `close`:
+
+```ts
+import { useModalInstance } from '@kore-ui/vue';
+
+const instancia = useModalInstance<{ nombre: string }>();
+
+// No dejar que se cierre con cambios sin guardar.
+instancia.beforeClose((motivo) => motivo === 'api' || !hayCambios.value);
+
+const cerrado = await instancia.close({ nombre: 'Ana' }); // false si `beforeClose` lo ha impedido
+```
+
+Así TypeScript no puede deducir el resultado, y se indica al abrir: `modal.open<{ nombre: string }>(EditarUsuario, { id })`.
+
+### Al cambiar de página
+
+Los modales de `useModal()` se cierran al cambiar de página, sin consultar `beforeClose`. Cuenta solo la ruta: filtrar o paginar (`?page=2`) no los cierra. Funciona con Inertia y con el botón de volver del navegador. Con otro router, llama a `modal.closeAll()` al navegar.
+
+## Tipos
+
+| `type` | Descripción |
 |---|---|
-| `opened` | Ha terminado de abrirse |
-| `close` (motivo) | Empieza a cerrarse |
-| `closed` | Ha terminado de cerrarse, animación incluida |
+| `modal` | Ventana centrada, para formularios y contenido general. El de fábrica |
+| `drawer` | Panel pegado a un borde: `position` es `right` (de fábrica), `left`, `top` o `bottom` |
+| `bottom-sheet` | Hoja que sale de abajo y se cierra arrastrándola |
+| `fullscreen` | Ocupa la pantalla entera |
 
-Motivos: `escape`, `backdrop`, `button` (el botón de cerrar), `swipe` y `api` (`close()` o `v-model:open` a `false`).
+```vue
+<KoreModal v-model:open="abierto" type="drawer" position="left" title="Filtros" size="md">
+```
 
-El contenido no se monta hasta que se abre.
+### Hoja inferior
+
+Se cierra arrastrando el asa más de 80 px hacia abajo. Con `snapPoints` se para en varias alturas:
+
+```vue
+<KoreModal v-model:open="abierto" type="bottom-sheet" title="Detalle" :snap-points="[0.4, 0.9]">
+```
+
+Un número hasta `1` es la parte de la pantalla que ocupa; mayor que `1`, píxeles. Se abre en el punto más bajo y, al soltar, se para en el más cercano. También se cambia de punto al tocar el asa o con el teclado. `v-model:snap` es el punto actual, contado de menor a mayor desde `0`.
+
+## Tamaños
+
+`size` es el ancho máximo: `sm`, `md`, `lg`, `xl`, `2xl` a `7xl` y `full`. El de fábrica es `2xl`, y se cambia en `overlay.size`. Los cajones de arriba y de abajo usan `full` si no se indica otro. `fullscreen` lo ignora.
 
 ## Impedir el cierre
 
-```vue
-<KoreModal
-    v-model:open="abierto"
-    :before-close="(motivo) => motivo === 'api' || !form.isDirty || confirmar('¿Descartar los cambios?')"
->
-```
-
-Con `false`, o una promesa de `false`, no se cierra. Mientras la promesa está pendiente se ignoran otros intentos. No se consulta si pones `v-model:open` a `false`: eso ya es una orden.
-
-`persistent` ignora Escape, el clic fuera y el gesto de deslizar; el panel responde con un pequeño movimiento. Se cierra con el botón o desde el código.
-
-## Abrir un componente: `useModal()`
-
-Una vez, en el layout:
+`beforeClose` recibe el motivo y decide. Con `false`, o una promesa de `false`, no se cierra:
 
 ```vue
-<KoreModals />
+<script setup lang="ts">
+import { KoreModal, KoreTextarea, useConfirm } from '@kore-ui/vue';
+import { ref } from 'vue';
+
+const abierto = ref(false);
+const nota = ref('');
+const confirmar = useConfirm();
+</script>
+
+<template>
+    <KoreModal v-model:open="abierto" title="Nota" :before-close="() => !nota || confirmar('¿Descartar los cambios?')">
+        <KoreTextarea v-model="nota" label="Nota" />
+    </KoreModal>
+</template>
 ```
 
-```ts
-const modal = useModal();
+| Motivo | Qué ha pasado |
+|---|---|
+| `escape` | Se ha pulsado Escape |
+| `backdrop` | Se ha pulsado fuera |
+| `button` | Se ha pulsado el botón de cerrar |
+| `swipe` | Se ha arrastrado la hoja inferior |
+| `api` | Se ha llamado a `close()`, o `v-model:open` ha pasado a `false` |
 
-const usuario = await modal.open(EditarUsuario, { id: 7 }, { title: 'Editar', size: 'lg' });
-if (usuario) lista.actualizar(usuario);
-```
+Mientras la promesa está pendiente se ignoran otros intentos. Poner `v-model:open` a `false` no consulta `beforeClose`.
 
-El tercer argumento admite todas las props de `KoreModal`, `class` y `aria-label` (para las que no llevan `title`). La promesa se resuelve siempre: con `undefined` si se descarta, si se cambia de página, si se desmonta `<KoreModals />` o si no hay ninguno montado (en ese caso, además, con un error en consola).
-
-El componente devuelve su resultado emitiendo `close`, y de ahí sale el tipo:
-
-```ts
-const emit = defineEmits<{ close: [usuario?: Usuario] }>();
-emit('close', guardado);
-```
-
-O con la instancia, que también permite proteger los cambios desde dentro:
-
-```ts
-const instancia = useModalInstance<Usuario>();
-instancia.beforeClose((motivo) => motivo === 'api' || !form.isDirty);
-await instancia.close(guardado); // false si beforeClose lo ha impedido
-```
-
-En ese caso el tipo se indica al abrir: `modal.open<Usuario>(EditarUsuario, …)`.
-
-Se pueden abrir varios, uno sobre otro. `modal.closeAll()` los cierra todos sin consultar `beforeClose`. Fuera de un componente: `kore.modal.open(…)`.
-
-Al cambiar de página se cierran los que se abrieron en la anterior, sin consultar `beforeClose`. Cuenta la ruta: filtrar o paginar (`?page=2`) no los cierra. Funciona con Inertia y con el botón de volver; con otro router, llama a `modal.closeAll()` al navegar.
-
-## Hoja inferior
-
-El asa se arrastra hacia abajo para cerrar (más de 80 px).
-
-```vue
-<KoreModal v-model:open="abierto" type="bottom-sheet" :snap-points="[0.4, 0.9]">
-```
-
-Hasta `1` es la parte de la pantalla que ocupa; más de `1`, píxeles. Se abre en el punto más bajo y al soltar se para en el más cercano. También se cambia tocando el asa o, con el foco en ella, con las flechas, Inicio y Fin.
+`persistent` ignora Escape, el clic fuera y el arrastre: el panel responde con un pequeño movimiento. Solo se cierra con el botón o desde el código.
 
 ## Uno sobre otro
 
-Solo se ve el velo del de arriba. Escape y el clic fuera cierran solo el de arriba, sea un modal o la lista de un select. El foco vuelve en cadena y el scroll de la página se libera al cerrar el último. Si la página se desmonta con el modal abierto, se suelta todo, y la nueva no hereda el scroll de la anterior. Dentro de un `<KeepAlive>` se esconde al salir y vuelve con lo escrito.
+Se pueden abrir varios. El de debajo sigue a la vista y no se puede usar hasta que se cierra el de encima. Escape y el clic fuera cierran solo el de arriba, sea un modal o la lista de un select. Al cerrar, el foco vuelve al control que abrió cada uno, y la página recupera el scroll con el último.
 
-Un clic que empieza dentro y acaba fuera (seleccionar texto) no lo cierra.
+Un clic que empieza dentro del panel y acaba fuera, como al seleccionar texto, no lo cierra.
 
-## Accesibilidad
+## Mientras carga
 
-- `aria-labelledby` y `aria-describedby` solo apuntan a nodos que existen. Con `header` propio, `title` pasa a `aria-label`; sin `title`, pon tú `aria-label` o `aria-labelledby`.
-- Todo lo que cuelga de `<body>` queda `inert` salvo el modal de arriba. Un widget de terceros que se añada a `<body>` y deba usarse con el modal abierto necesita el atributo `data-kore-layer`. Los toasts ya lo llevan.
+`loading` tapa el contenido y el pie, y lo anuncia. El botón de cerrar sigue activo:
 
-## SSR
+```vue
+<KoreModal v-model:open="abierto" title="Factura" :loading="cargando">
+```
 
-El servidor no pinta el modal aunque nazca abierto: se abre al montar en el navegador.
+## Contenido de borde a borde
+
+`flush` quita los márgenes del contenido, del pie y del slot `header`, por ejemplo para una imagen o una tabla. Sin `title`, el botón de cerrar va sobre el contenido:
+
+```vue
+<KoreModal v-model:open="abierto" flush aria-label="Foto del producto">
+    <img src="/fotos/silla.jpg" alt="Silla de roble" />
+</KoreModal>
+```
+
+## Animaciones
+
+Cada tipo entra y sale con una transición de CSS. Con `:animated="false"` aparece y desaparece al instante, y con movimiento reducido en el sistema la transición no se nota. La duración sale de las variables del tema:
+
+```css
+:root {
+    --kore-duration-base: 180ms;
+    --kore-duration-slow: 280ms;
+}
+```
+
+Las usan también los demás componentes. No se pueden pasar clases de animación propias.
+
+## Dónde aterrizan los atributos
+
+Los atributos que no son props (`class`, `data-*`, `aria-label`) van al panel.
+
+## Con SSR
+
+El servidor no pinta el modal aunque nazca abierto: se abre al montarse en el navegador.
+
+## Props
+
+| Prop | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `v-model:open` | `boolean` | `false` | Si está abierto |
+| `type` | `modal \| drawer \| bottom-sheet \| fullscreen` | `modal` | Tipo de ventana |
+| `size` | `sm \| md \| lg \| xl \| 2xl \| 3xl \| 4xl \| 5xl \| 6xl \| 7xl \| full` | el de `overlay.size` | Ancho máximo. `full` en los cajones de arriba y abajo; `fullscreen` lo ignora |
+| `position` | `right \| left \| top \| bottom` | `right` | De qué lado sale un `drawer` |
+| `title` | `string` | — | Título, y nombre para los lectores de pantalla |
+| `description` | `string` | — | Texto bajo el título |
+| `closable` | `boolean` | `true` | Botón de cerrar |
+| `flush` | `boolean` | `false` | Contenido, pie y slot `header` sin márgenes |
+| `closeOnClickAway` | `boolean` | el de `overlay` | Cerrar al pulsar fuera |
+| `closeOnEscape` | `boolean` | el de `overlay` | Cerrar con Escape |
+| `backdropBlur` | `boolean` | el de `overlay` | Desenfocar la página de detrás |
+| `persistent` | `boolean` | `false` | Ignora Escape, el clic fuera y el arrastre |
+| `destroyOnClose` | `boolean` | `true` | `false` conserva el contenido y lo escrito en él |
+| `beforeClose` | `(motivo) => boolean \| Promise<boolean>` | — | Con `false` no se cierra |
+| `loading` | `boolean` | `false` | Tapa el contenido y el pie |
+| `initialFocus` | `string \| (() => HTMLElement \| null)` | — | Qué se enfoca al abrir. Sin él, `[autofocus]` o el primer control del contenido, y el panel si ese control queda a más de una pantalla |
+| `returnFocus` | `boolean \| string \| (() => HTMLElement \| null)` | `true` | A dónde vuelve el foco al cerrar. `true`, a donde estaba |
+| `snapPoints` | `number[]` | — | Alturas en las que se para una hoja inferior |
+| `v-model:snap` | `number` | `0` | Punto actual de `snapPoints`, de menor a mayor |
+| `role` | `dialog \| alertdialog` | `dialog` | Papel para los lectores de pantalla |
+| `animated` | `boolean` | `true` | `false` apaga la transición |
+
+## Slots
+
+| Slot | Datos | Descripción |
+|---|---|---|
+| `default` | `{ close }` | El contenido |
+| `header` | `{ close }` | En el lugar del título y la descripción |
+| `footer` | `{ close }` | El pie, con los botones a la derecha |
+
+`close()` devuelve una promesa: `true` si se ha cerrado.
+
+## Eventos
+
+| Evento | Datos | Descripción |
+|---|---|---|
+| `opened` | — | Ha terminado de abrirse |
+| `close` | `motivo` | Empieza a cerrarse |
+| `closed` | — | Ha terminado de cerrarse, animación incluida |
+
+## Métodos
+
+Con una `ref` al componente:
+
+| Método | Descripción |
+|---|---|
+| `close()` | Lo cierra, consultando `beforeClose`. Devuelve la promesa de si se ha cerrado |
 
 ## Configuración
 
-```ts
-createKoreUi({ overlay: { closeOnClickAway: true, closeOnEscape: true, backdropBlur: false } });
-```
+Los valores de toda la aplicación van en `createKoreUi({ overlay: { … } })`:
 
-## Novedades frente a kore-ui
+| Clave | Tipo | De fábrica | Descripción |
+|---|---|---|---|
+| `size` | `string` | `2xl` | Ancho máximo |
+| `closeOnClickAway` | `boolean` | `true` | Cerrar al pulsar fuera |
+| `closeOnEscape` | `boolean` | `true` | Cerrar con Escape |
+| `backdropBlur` | `boolean` | `false` | Desenfocar la página de detrás |
 
-- `useModal()`, con resultado tipado.
-- `beforeClose` asíncrono y con motivo. Sustituye a `kore:before-close`.
-- Cajón por arriba y por abajo.
-- `persistent`, `loading`, `initialFocus`, `returnFocus`, `snapPoints`.
-- Cabecera, pie y botón de cerrar incluidos.
-- `opened` y `closed`.
+`type` y `position` se indican en cada modal.
 
-## Diferencias con el original
+## Teclado
 
-- Es declarativo: no hay gestor, ni `kore:open`, ni `skipBack` o `closeWith`.
-- Un modal sobre otro no oculta al de debajo.
-- De `overlay.defaults` está `size`; `type` y `position` se ponen en cada modal. `z_index` no existe: el orden lo llevan las capas.
-- Escape cierra solo el de arriba. No existe `escape_closes_all`, que venía activo.
-- `destroyOnClose` es `true`. En el original era `false`, pero al cerrar el último se destruían todos.
-- El scroll y el foco se devuelven al empezar a cerrar, no al acabar la animación.
-- Las animaciones son las utilidades del tema (`kore-pop`, `kore-drawer`…). No se pueden pasar clases de animación propias.
-- El tipo `confirm` es [`KoreConfirm`](../feedback/confirm.md).
-- La rueda del ratón desplaza un modal alto también con el puntero fuera del panel.
-- El contenedor no lleva `aria-live`, que repetía todo el contenido.
+| Tecla | Acción |
+|---|---|
+| Escape | Cierra el de arriba |
+| Tab, Mayús + Tab | Recorre los controles del modal, sin salir de él |
+| Flecha arriba, flecha abajo | Con el foco en el asa de una hoja con `snapPoints`, cambia de altura |
+| Inicio, Fin | En el asa, la altura menor y la mayor |
+
+## Accesibilidad
+
+- El título y la descripción se unen con `aria-labelledby` y `aria-describedby`. Con el slot `header`, `title` pasa a `aria-label`. Sin `title`, pon tú `aria-label` o `aria-labelledby`.
+- Con el modal abierto, lo demás que cuelga de `<body>` queda `inert`. Un widget de otra librería que se añada a `<body>` y deba usarse a la vez necesita el atributo `data-kore-layer`. Los avisos de [KoreToaster](../feedback/toast.md) ya lo llevan.
