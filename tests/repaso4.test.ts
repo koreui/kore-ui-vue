@@ -17,6 +17,8 @@ import KoreCard from '../src/components/KoreCard.vue';
 import KoreChart from '../src/components/KoreChart.vue';
 import KoreCheckbox from '../src/components/KoreCheckbox.vue';
 import KoreDataTable from '../src/components/KoreDataTable.vue';
+import KoreBreadcrumbs from '../src/components/KoreBreadcrumbs.vue';
+import KoreSpeedDial from '../src/components/KoreSpeedDial.vue';
 import KoreCheckboxGroup from '../src/components/KoreCheckboxGroup.vue';
 import KoreFloatLabel from '../src/components/KoreFloatLabel.vue';
 import KoreKeyValue from '../src/components/KoreKeyValue.vue';
@@ -289,6 +291,42 @@ describe('lo que rompía el arreglo de `required`', () => {
     it('KoreUpload: cuenta lo que se envía, no lo que se ve', async () => {
         const form = inForm(() => h(KoreUpload, { name: 'f', label: 'F', required: true, upload: async () => 1, modelValue: 'ruta/foto.jpg' }));
         expect(form.checkValidity()).toBe(true);
+    });
+});
+
+describe('lo que arreglos anteriores no tenían sujeto', () => {
+    it('la casilla que frena no se anuncia, no se envía y vale fuera del formulario', () => {
+        const form = inForm(() => h(KoreSelect, { name: 's', label: 'S', required: true, options: ['a'], form: 'otro' } as never));
+        const guard = form.querySelector('[data-kore-required]')!;
+        expect([guard.getAttribute('aria-hidden'), guard.getAttribute('name'), guard.getAttribute('form'), guard.getAttribute('tabindex')]).toEqual(['true', null, 'otro', '-1']);
+    });
+
+    it('reiniciar quita el aviso', async () => {
+        const form = inForm(() => h(KoreSelect, { name: 's', label: 'S', required: true, options: ['a'] }));
+        form.checkValidity();
+        await settle();
+        expect(form.querySelector('[role="alert"]')).not.toBeNull();
+        form.reset();
+        await settle();
+        expect(form.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('un archivo fijo o un select nativo no llevan la casilla', () => {
+        for (const props of [{ component: KoreUpload, static: true }, { component: KoreSelect, native: true, options: ['a'] }]) {
+            const { component, ...rest } = props;
+            const form = inForm(() => h(component as never, { name: 's', label: 'S', required: true, ...rest }));
+            expect(form.querySelector('[data-kore-required]')).toBeNull();
+            mounted!.unmount();
+        }
+    });
+
+    it('las migas y el menú flotante no enlazan `javascript:`', () => {
+        const items = [{ label: 'Mala', href: 'javascript:alert(1)' }, { label: 'Buena', href: '/a' }, { label: 'Fin' }];
+        for (const component of [KoreBreadcrumbs, KoreSpeedDial]) {
+            const wrapper = mount(component as never, { props: { items, ariaLabel: 'M', label: 'M' } as never, attachTo: document.body });
+            expect(document.body.innerHTML).not.toContain('javascript:');
+            wrapper.unmount();
+        }
     });
 });
 
