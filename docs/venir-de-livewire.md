@@ -109,3 +109,21 @@ Documento: [KoreProgress y KoreProgressCircle](ui/progress.md).
 Documento: [KoreProse](ui/prose.md).
 
 Son nuevos `formats`, `as` y las funciones `sanitizeHtml`, `markdownToHtml` y `htmlToMarkdown`. El conversor de markdown cubre además las listas anidadas. No hace falta `KoreUi\Editor\HtmlSanitizer`: sanea el componente.
+
+## KoreSkeleton
+
+Documento: [KoreSkeleton](ui/skeleton.md).
+
+Los `<x-kore::skeleton.card>` y demás son `<KoreSkeletonCard>`. `animation` no admite `true` ni `false`. Sueltas, la tarjeta sale con borde y sombra salvo que el aspecto general diga otra cosa. `KoreSkeletonTable` no tiene `responsive`, `density="comfortable"` es `relaxed`, como en [KoreTable](ui/table.md), y sale de `ui.table.density`.
+
+## KoreSortable
+
+Documento: [KoreSortable](ui/sortable.md).
+
+No hay `mode` ni `handler`: el orden está en el `v-model` y se guarda desde `moved`. El elemento es un slot, no `sortable.item`. La animación no tiene duración configurable. `accepts`, el teclado y el slot `empty` son nuevos.
+
+## KoreSpeedDial
+
+Documento: [KoreSpeedDial](ui/speed-dial.md).
+
+`wireClick` es `onClick`, y el icono es un componente o un nombre registrado. Son nuevos `labels`, `v-model:open`, `disabled`, el `target`, `color` y `disabled` de cada acción, y los colores `success`, `warning` e `info`.

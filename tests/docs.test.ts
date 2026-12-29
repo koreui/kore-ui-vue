@@ -17,6 +17,9 @@ const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: k
     'ui/progress.md': { componentes: ['KoreProgress', 'KoreProgressCircle'] },
     'ui/prose.md': { componentes: ['KoreProse'] },
     'ui/result.md': { componentes: ['KoreResult'] },
+    'ui/skeleton.md': { componentes: ['KoreSkeleton', 'KoreSkeletonCard', 'KoreSkeletonStats', 'KoreSkeletonTable', 'KoreSkeletonStepper', 'KoreSkeletonChart'] },
+    'ui/sortable.md': { componentes: ['KoreSortable'] },
+    'ui/speed-dial.md': { componentes: ['KoreSpeedDial'] },
     'ui/loading.md': { componentes: ['KoreLoading'] },
     'ui/page-loading.md': { componentes: ['KorePageLoading'] },
 };
