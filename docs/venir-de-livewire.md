@@ -79,3 +79,56 @@ El motor es el crate `kore-calendar-core` en lugar de PHP, y no hay una clase qu
 | `date-param`, `view-param` | `useCalendarVisit({ dateParam, viewParam })` |
 
 El cronograma pinta solo las filas que se ven sin pedir nada al servidor, así que no hay `window`.
+
+## KoreAccordion
+
+Documento: [KoreAccordion](ui/accordion.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `<x-kore::accordion.item>` | `<KoreAccordionItem>` |
+| `wire:model` en un solo sentido, como cadena JSON | `v-model` en los dos sentidos, con el `id` o un array |
+
+Además, los títulos son encabezados, el contenido puede ser `lazy` y lo cerrado queda fuera del tabulador. El panel mide 4 px más: es lo que necesita el anillo de foco de su primera línea para no cortarse.
+
+## KoreAlert
+
+Documento: [KoreAlert](ui/alert.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| El slot `iconSlot` | El slot `icon` |
+| Una alerta cerrada no se puede reabrir | `v-model:open` |
+
+Además, `timeout` espera mientras se tenga el ratón encima o el foco dentro, y el slot `action` recibe `close`.
+
+## KoreAvatar
+
+Documento: [KoreAvatar](ui/avatar.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| El `size` del grupo solo decide el solapamiento | Es también el de sus avatares |
+| El slot `overflow` para el recuento | `items`, `max` y `total` lo calculan; el slot sigue estando |
+
+Además, `alt` y `color`, y una imagen que no carga deja paso a las iniciales.
+
+## KoreBadge
+
+Documento: [KoreBadge](ui/badge.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `label` se ignora con `dot` | `label` es su nombre para lectores de pantalla |
+
+Además, `max` escribe `99+`.
+
+## KoreBoolean
+
+Documento: [KoreBoolean](ui/boolean.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `value` es `false` si no se pasa | `value` es obligatorio, y `null` es «sin valor» |
+
+Además, `showLabel` escribe el texto al lado.

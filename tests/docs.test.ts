@@ -12,6 +12,11 @@ import { resolveConfig, type KoreConfig } from '../src/config';
 const CUBIERTOS: Record<string, { componentes: (keyof typeof kore)[]; config?: keyof KoreConfig }> = {
     'form/input.md': { componentes: ['KoreInput'] },
     'data/datatable.md': { componentes: ['KoreDataTable'], config: 'datatable' },
+    'ui/accordion.md': { componentes: ['KoreAccordion', 'KoreAccordionItem'] },
+    'ui/alert.md': { componentes: ['KoreAlert'] },
+    'ui/avatar.md': { componentes: ['KoreAvatar', 'KoreAvatarGroup'] },
+    'ui/badge.md': { componentes: ['KoreBadge'] },
+    'ui/boolean.md': { componentes: ['KoreBoolean'] },
 };
 
 const COLUMNAS = ['Tipo', 'De fábrica', 'Descripción'];
