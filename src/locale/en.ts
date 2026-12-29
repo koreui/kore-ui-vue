@@ -292,6 +292,10 @@ export const en: KoreMessages = {
         "move_item": "Move :item: drag it or use the arrow keys",
         "moved_to": "Moved to :list, position :to of :total",
         "transfer_available": "Available",
-        "transfer_selected": "Selected"
+        "transfer_selected": "Selected",
+        "spotlight_placeholder": "Search actions, pages...",
+        "spotlight_continue": "Press Enter to continue",
+        "spotlight_count": ":count results",
+        "theme_current": "Theme: :mode"
     }
 };

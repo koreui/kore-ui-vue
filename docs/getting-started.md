@@ -54,6 +54,11 @@ Los mismos ajustes que `config/kore-ui.php`, con los mismos valores de fábrica.
 | `ui.size`, `form.size` | `'md'` | Tamaño por defecto |
 | `ui.button` | `{ variant: 'solid', color: 'primary' }` | Aspecto por defecto del botón |
 | `link` | `'a'` | Con qué se pinta lo que tiene `href`. Con el `Link` de Inertia, navega sin recargar |
+| `currentUrl`, `cookies` | — | Con SSR, para que la barra y el tema lleguen pintados: [KoreShell](shell/shell.md#con-ssr) |
+| `theme` | `{ default: 'system' }` | [Tema](theme/theme.md) de la primera visita |
+| `shell.sidebar`, `shell.navbar` | — | [Barra lateral y cabecera](shell/shell.md) |
+| `spotlight` | `{ shortcut: 'k', debounce: 300, … }` | [Búsqueda rápida](shell/spotlight.md) |
+| `breadcrumbs` | `{ size: 'md', jsonLd: false, … }` | [Migas](ui/breadcrumbs.md) |
 | `ui.look` | `{ bordered, shadow, padding, compact }` | [Aspecto común](ui/look.md). `ui.<componente>` cambia uno solo |
 | `form.select` | `{ debounce: 300, minSearch: 2 }` | Búsqueda remota |
 | `form.number` | `{ currency: 'USD', locale: 'es', precision: null }` | Moneda y manera de escribir los números. `locale` sigue al idioma: con `en`, `'en'` |
@@ -98,7 +103,7 @@ Si el servidor devuelve errores de validación, falla con el primero, y el diál
 
 ## Tema oscuro
 
-Clase `dark` o `data-theme="dark"` en `<html>`, como en kore-ui. Los colores se cambian redefiniendo los tokens `--kore-*`.
+Clase `dark` o `data-theme="dark"` en `<html>`, como en kore-ui. `KoreThemeSwitch` y `useTheme()` la ponen y lo recuerdan: [Tema](theme/theme.md). Los colores se cambian redefiniendo los tokens `--kore-*`.
 
 ## Movimiento
 

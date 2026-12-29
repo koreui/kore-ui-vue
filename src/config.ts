@@ -1,8 +1,11 @@
+import { ChevronRight } from '@lucide/vue';
 import { inject, type Component, type InjectionKey } from 'vue';
 import { en } from './locale/en';
 import { es, type KoreMessages } from './locale/es';
 import type { KoreCarouselVisible } from './components/KoreCarousel.vue';
 import type { KoreEditorTool } from './components/KoreEditor.vue';
+import type { KoreBreakpoint } from './composables/shell';
+import type { KoreThemeMode } from './composables/theme';
 import type { KoreBadgeVariant, KoreTone } from './utils/palette';
 import type { KorePlacement } from './utils/floating';
 
@@ -29,6 +32,8 @@ export interface KoreConfig {
     icons: Record<string, Component>;
     /** Con qué se pinta lo que tiene `href`. Con el `Link` de Inertia, navega sin recargar. */
     link: Component | string;
+    /** La dirección de la página. Con Inertia, `() => usePage().url`: el servidor la necesita para marcar el menú. */
+    currentUrl: (() => string) | null;
     /** `false` apaga el movimiento en toda la aplicación. */
     motion: boolean;
     ui: {
@@ -73,6 +78,8 @@ export interface KoreConfig {
         tab: { variant: 'line' | 'pill' | 'enclosed' };
         table: Pick<KoreLook, 'bordered' | 'shadow' | 'compact'> & { density: 'compact' | 'normal' | 'relaxed' };
         timeline: { variant: 'left' | 'right' | 'alternate' };
+        toolbar: { variant: 'default' | 'bordered' };
+        speedDial: { icon: KoreIconSource | null; direction: 'up' | 'down' | 'left' | 'right'; size: KoreSize };
         /** `delay`, en milisegundos. */
         tooltip: { position: KorePlacement; delay: number };
     };
@@ -140,12 +147,49 @@ export interface KoreConfig {
         swipeToDismiss: boolean;
     };
     confirm: { size: KoreSize; closeOnEscape: boolean; closeOnClickAway: boolean };
+    /** El de la primera visita. */
+    theme: { default: KoreThemeMode };
+    shell: {
+        sidebar: {
+            collapsible: boolean;
+            collapsed: boolean;
+            width: string;
+            collapsedWidth: string;
+            /** Por debajo, la barra es un cajón. */
+            breakpoint: KoreBreakpoint;
+            /** Recordar si está reducida, en la cookie `kore_sidebar`. */
+            persist: boolean;
+            /** Marcar sola la página actual. */
+            smart: boolean;
+            overlay: boolean;
+            rail: boolean;
+            expandOnHover: boolean;
+            badgeMax: number;
+        };
+        navbar: { sticky: boolean; bordered: boolean | null };
+    };
+    breadcrumbs: { separator: string | Component; size: 'xs' | KoreSize; jsonLd: boolean | string };
+    spotlight: {
+        /** La tecla que la abre, con Ctrl o ⌘. `false`, ninguna. */
+        shortcut: string | false;
+        showResultsWithoutInput: boolean;
+        showRecent: boolean;
+        recentCount: number;
+        maxHistory: number;
+        maxResults: number;
+        /** Milisegundos. */
+        debounce: number;
+    };
 }
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends Record<string, unknown> ? DeepPartial<T[K]> : T[K] };
 
-export type KoreOptions = DeepPartial<Omit<KoreConfig, 'messages' | 'icons' | 'link'>> & {
+export type KoreOptions = DeepPartial<Omit<KoreConfig, 'messages' | 'icons' | 'link' | 'currentUrl' | 'breadcrumbs'>> & {
     link?: Component | string;
+    currentUrl?: () => string;
+    /** Las que leyó el servidor. Sin ellas, con SSR la barra y el tema se colocan al hidratar. */
+    cookies?: { kore_sidebar?: string | null; kore_theme?: string | null } | null;
+    breadcrumbs?: Partial<KoreConfig['breadcrumbs']>;
     /** Paquete de textos. De fábrica, español. */
     locale?: 'es' | 'en' | KoreMessages;
     /** Textos sueltos que sustituyen a los del paquete. */
@@ -166,6 +210,7 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
         },
         icons: options.icons ?? {},
         link: options.link ?? 'a',
+        currentUrl: options.currentUrl ?? null,
         motion: options.motion ?? true,
         ui: {
             size: options.ui?.size ?? 'md',
@@ -196,6 +241,8 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             tab: { variant: 'line', ...options.ui?.tab },
             table: { density: 'normal', bordered: null, shadow: null, compact: null, ...options.ui?.table },
             timeline: { variant: 'left', ...options.ui?.timeline },
+            toolbar: { variant: 'default', ...options.ui?.toolbar },
+            speedDial: { icon: null, direction: 'up', size: 'sm', ...options.ui?.speedDial },
             tooltip: { position: 'top', delay: 200, ...options.ui?.tooltip },
         },
         form: {
@@ -238,6 +285,35 @@ export function resolveConfig(options: KoreOptions = {}): KoreConfig {
             ...options.toast,
         },
         confirm: { size: 'md', closeOnEscape: true, closeOnClickAway: false, ...options.confirm },
+        theme: { default: 'system', ...options.theme },
+        shell: {
+            sidebar: {
+                collapsible: true,
+                collapsed: false,
+                width: '16rem',
+                collapsedWidth: '4rem',
+                breakpoint: 'lg',
+                persist: true,
+                smart: true,
+                overlay: true,
+                rail: false,
+                expandOnHover: false,
+                badgeMax: 99,
+                ...options.shell?.sidebar,
+            },
+            navbar: { sticky: true, bordered: null, ...options.shell?.navbar },
+        },
+        breadcrumbs: { separator: ChevronRight, size: 'md', jsonLd: false, ...options.breadcrumbs },
+        spotlight: {
+            shortcut: 'k',
+            showResultsWithoutInput: true,
+            showRecent: true,
+            recentCount: 5,
+            maxHistory: 10,
+            maxResults: 50,
+            debounce: 300,
+            ...options.spotlight,
+        },
     };
 }
 

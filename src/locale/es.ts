@@ -290,7 +290,11 @@ export const es = {
         "move_item": "Mover :item: arrastra o usa las flechas",
         "moved_to": "Movida a :list, posición :to de :total",
         "transfer_available": "Disponibles",
-        "transfer_selected": "Seleccionados"
+        "transfer_selected": "Seleccionados",
+        "spotlight_placeholder": "Buscar acciones, páginas...",
+        "spotlight_continue": "Pulsa Intro para continuar",
+        "spotlight_count": ":count resultados",
+        "theme_current": "Tema: :mode"
     }
 };
 

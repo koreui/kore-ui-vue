@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- Navegación y shell: `KoreShell`, `KoreSidebar` y sus piezas con `useSidebar()`, `KoreNavbar`, `KoreToolbar`, `KoreBreadcrumbs`, `KoreSpeedDial`, `KoreSpotlight` con `useSpotlight()` y `useSpotlightItems()`, y `KoreThemeSwitch` con `useTheme()`. `createKoreUi` gana `currentUrl` y `cookies`, para que el servidor pinte el menú y el tema como los dejó el usuario.
 - Un modal, una confirmación o el velo de página abiertos desde un popover salen por encima, y los avisos se siguen viendo. Todos los paneles se cierran al pulsar en un iframe o en la pista de un `KoreRange`.
 - Colecciones: `KoreTree`, `KoreSortable`, `KoreOrderList`, `KoreTransfer`, `KoreKanban`, `KoreSplitter` y `KoreCarousel`, con sus piezas. Las listas se ordenan también en fila y en rejilla, y el tablero guarda los cambios de uno en uno.
 - Interactivos: `KoreDropdown`, `KorePopover`, `KoreTooltip`, `KoreTab`, `KoreAccordion` y `KoreStepper`, con sus piezas, y `KoreSkeletonStepper`.

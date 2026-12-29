@@ -4,6 +4,9 @@ import { createConfirmStore, KORE_CONFIRM, type ConfirmStore } from './composabl
 import { createLayerStack, KORE_LAYERS } from './composables/layers';
 import { createModalStore, KORE_MODALS, type ModalStore } from './composables/modal';
 import { createPageLoadingStore, KORE_PAGE_LOADING, type PageLoadingStore } from './composables/page-loading';
+import { createShellStore, KORE_SHELL } from './composables/shell';
+import { createSpotlightStore, KORE_SPOTLIGHT, type SpotlightStore } from './composables/spotlight';
+import { createThemeStore, KORE_THEME, type ThemeStore } from './composables/theme';
 import { createToastStore, KORE_TOASTS, type ToastStore } from './composables/toast';
 
 export interface KoreUi {
@@ -14,6 +17,8 @@ export interface KoreUi {
     confirm: ConfirmStore;
     modal: ModalStore;
     pageLoading: PageLoadingStore;
+    spotlight: SpotlightStore;
+    theme: ThemeStore;
 }
 
 /**
@@ -30,6 +35,9 @@ export function createKoreUi(options: KoreOptions = {}): KoreUi {
     const modal = createModalStore();
     const pageLoading = createPageLoadingStore();
     const layers = createLayerStack();
+    const spotlight = createSpotlightStore();
+    const theme = createThemeStore(config.theme.default, options.cookies?.kore_theme);
+    const shell = createShellStore(options.cookies?.kore_sidebar);
 
     return {
         config,
@@ -37,6 +45,8 @@ export function createKoreUi(options: KoreOptions = {}): KoreUi {
         confirm,
         modal,
         pageLoading,
+        spotlight,
+        theme,
         install(app) {
             app.provide(KORE_CONFIG, config);
             app.provide(KORE_TOASTS, toast);
@@ -44,6 +54,10 @@ export function createKoreUi(options: KoreOptions = {}): KoreUi {
             app.provide(KORE_MODALS, modal);
             app.provide(KORE_PAGE_LOADING, pageLoading);
             app.provide(KORE_LAYERS, layers);
+            app.provide(KORE_SPOTLIGHT, spotlight);
+            app.provide(KORE_THEME, theme);
+            app.provide(KORE_SHELL, shell);
+            app.onUnmount(theme.stop);
 
             // Toda la aplicación sin movimiento, igual que `'motion' => false` en Blade.
             if (!config.motion && typeof document !== 'undefined') {
