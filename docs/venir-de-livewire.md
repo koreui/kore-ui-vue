@@ -458,3 +458,118 @@ Documento: [KoreUpload](form/upload.md).
 | `form.upload.delete_method` | No hay |
 
 Además hay `validate`, `existing` junto a archivos nuevos, `parallel`, `v-model:uploading` y slots. Quitar un archivo cancela su subida, y los reintentos no repiten un rechazo del servidor.
+
+## KoreLoading y KorePageLoading
+
+Documentos: [KoreLoading](ui/loading.md) y [KorePageLoading](ui/page-loading.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `wire:loading` sobre `<x-kore::loading>` | `v-if="cargando"` |
+| `$dispatch('kore-page-loading', { text })` | `usePageLoading().open(texto)` |
+| `$dispatch('kore-page-loading-close')` | `usePageLoading().close()` |
+
+`during()` es nuevo. Con `overlay`, el velo sigue las esquinas de su contenedor y hay 8 px más entre el giro y el texto. En `KorePageLoading`, el conjunto queda centrado: en kore-ui el texto sale 16 px más arriba.
+
+## KoreTransfer
+
+Documento: [KoreTransfer](form/transfer.md).
+
+Son nuevos marcar todos, el doble clic, el teclado de las listas, las opciones deshabilitadas, el slot `item` y que en el móvil una lista quede encima de la otra. Sin `v-model` no hay campo oculto con JSON: con `name` se envía `nombre[]`.
+
+## KoreProgress
+
+Documento: [KoreProgress y KoreProgressCircle](ui/progress.md).
+
+`<x-kore::progress.circle>` es `<KoreProgressCircle>`. Son nuevos `format`, el slot del círculo y, en el círculo, `max`, `label` e `indeterminate`.
+
+## KoreProse
+
+Documento: [KoreProse](ui/prose.md).
+
+Son nuevos `formats`, `as` y las funciones `sanitizeHtml`, `markdownToHtml` y `htmlToMarkdown`. El conversor de markdown cubre además las listas anidadas. No hace falta `KoreUi\Editor\HtmlSanitizer`: sanea el componente.
+
+## KoreSkeleton
+
+Documento: [KoreSkeleton](ui/skeleton.md).
+
+Los `<x-kore::skeleton.card>` y demás son `<KoreSkeletonCard>`. `animation` no admite `true` ni `false`. Sueltas, la tarjeta sale con borde y sombra salvo que el aspecto general diga otra cosa. `KoreSkeletonTable` no tiene `responsive`, `density="comfortable"` es `relaxed`, como en [KoreTable](ui/table.md), y sale de `ui.table.density`.
+
+## KoreSortable
+
+Documento: [KoreSortable](ui/sortable.md).
+
+No hay `mode` ni `handler`: el orden está en el `v-model` y se guarda desde `moved`. El elemento es un slot, no `sortable.item`. La animación no tiene duración configurable. `accepts`, el teclado y el slot `empty` son nuevos.
+
+## KoreSpeedDial
+
+Documento: [KoreSpeedDial](ui/speed-dial.md).
+
+`wireClick` es `onClick`, y el icono es un componente o un nombre registrado. Son nuevos `labels`, `v-model:open`, `disabled`, el `target`, `color` y `disabled` de cada acción, y los colores `success`, `warning` e `info`.
+
+## KoreSplitter
+
+Documento: [KoreSplitter](ui/splitter.md).
+
+`stateKey` usa la misma clave de `localStorage`. Son nuevos `v-model:sizes`, `resized`, `collapsible`, `disabled`, el doble clic, las teclas Inicio, Fin, Intro y Mayús, y los paneles que entran y salen con `v-if`.
+
+## KoreStats
+
+Documento: [KoreStats](ui/stats.md).
+
+La cifra se escribe con `form.number.locale`, no con el idioma del navegador. `trend` `up` y `down` sí pintan la variación, y el slot sale también en `compact`. Sin animación, la cifra conserva su formato. Son nuevos `format`, `change`, `invertTrend` y la animación al cambiar el valor.
+
+## KoreStepper
+
+Documento: [KoreStepper](ui/stepper.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `selected="pago"` | `v-model` con `ref('pago')` |
+| `wire:model="paso"` | `v-model="paso"`, en los dos sentidos |
+| `x-on:click="next()"`, `isFirst()` | `@click="next"`, `isFirst`, del slot `navigation` |
+
+Son nuevos `beforeChange`, `lazy`, los estados `complete` y `pending`, y que «Siguiente» salte los pasos deshabilitados.
+
+## KoreTab
+
+Documento: [KoreTab](ui/tab.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `selected="perfil"` | `v-model` con `ref('perfil')` |
+| `wire:model="pestana"` | `v-model="pestana"`, en los dos sentidos |
+| `scrollable` | No existe: la lista se desplaza siempre que no cabe |
+| `lazy` | `lazy="unmount"`; `lazy` a secas conserva el panel |
+
+Son nuevos `beforeClose`, `@close`, `activation`, `block` y los slots `label`, `actions` y `empty`.
+
+## KoreTimeline
+
+Documento: [KoreTimeline](ui/timeline.md).
+
+El `color` del contenedor sí cambia los marcadores. Son nuevos `items` y el slot `item`.
+
+## KoreToolbar
+
+Documento: [KoreToolbar](ui/toolbar.md).
+
+Con `role="toolbar"` las flechas, Inicio y Fin recorren los controles. Es nuevo `wrap`.
+
+## KoreTooltip
+
+Documento: [KoreTooltip](ui/tooltip.md).
+
+Las mismas props. Es nuevo que en pantalla táctil salga al mantener el dedo.
+
+## KoreTree
+
+Documento: [KoreTree](ui/tree.md).
+
+| Con Livewire | Con Vue |
+|---|---|
+| `expandedKeys` | `v-model:expanded` |
+| `selectedKeys` | `v-model:selected` |
+| Evento `tree-selection-change` | `@update:selected` |
+
+El filtro abre las ramas con resultados. Los nodos pueden cambiar sin recargar y puede haber varios árboles en el mismo contenedor. Son nuevos `cascade`, `loadChildren`, `expandOnClick`, `nodeKey`, `nodeLabel`, `nodeChildren`, `disabled` e `icon` en un nodo, los slots `node` y `empty`, y los métodos.
