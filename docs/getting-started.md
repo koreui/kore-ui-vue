@@ -13,7 +13,7 @@ Cómo añadir la librería a una aplicación con Vue 3 y Tailwind CSS, con Inert
 ## Instalación
 
 ```bash
-npm install https://github.com/koreui/kore-ui-vue/releases/download/v0.1.0/kore-ui-vue-0.1.0.tgz @lucide/vue
+npm install https://github.com/koreui/kore-ui-vue/releases/download/v0.1.1/kore-ui-vue-0.1.1.tgz @lucide/vue
 ```
 
 `@lucide/vue` son los iconos de los ejemplos. Sirve cualquier componente de icono.

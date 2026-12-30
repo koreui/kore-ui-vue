@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar
+## 0.1.1 (2026-12-29)
 
 - La librería se publica en un archivo por módulo: cada página de tu aplicación carga solo los componentes que usa. Antes, una página con un botón cargaba también la tabla y los gráficos si otra los usaba. No cambia cómo se importa.
 - `KoreInput` y `KoreDataTable`: documentos nuevos, con todas las props, y una guía para quien viene de la versión Livewire.

@@ -1,6 +1,6 @@
 {
     "name": "@kore-ui/vue",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "private": true,
     "description": "KoreUi para Vue 3 e Inertia: los mismos componentes y tokens, sin Livewire ni Alpine",
     "keywords": ["vue", "inertia", "tailwindcss", "components", "ui", "laravel"],
